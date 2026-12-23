@@ -208,7 +208,7 @@ header.top .wrap{display:flex;align-items:center;gap:20px;min-height:60px}
 nav.links{display:flex;gap:18px;margin-left:auto;font-size:15px}nav.links a{color:var(--muted);text-decoration:none}nav.links a:hover{color:var(--text)}
 .lang{font-size:14px;border:1px solid var(--border);padding:4px 10px;border-radius:999px;text-decoration:none;color:var(--text)}
 .hero{margin:28px 0 0;border-radius:28px;color:#fff;background:radial-gradient(120% 140% at 12% 0%,#6366f1 0%,#4338ca 52%,#2e2a8a 100%);box-shadow:0 24px 60px rgba(55,48,163,.35);overflow:hidden}
-.hero .wrap{padding:56px 40px 44px;text-align:center}.hero h1{font-size:clamp(32px,6vw,60px);line-height:1.05;letter-spacing:-.03em;margin:0 auto;max-width:780px;text-wrap:balance}
+.hero .wrap{padding:56px 40px 44px;text-align:center}.hero h1{font-size:clamp(32px,6vw,60px);line-height:1.05;letter-spacing:-.03em;margin:0 auto;max-width:780px;text-wrap:balance}.hero h1 span{display:inline-block}
 .hero p.sub{font-size:clamp(17px,2.4vw,21px);line-height:1.5;color:#e0e7ff;max-width:640px;margin:18px auto 0;text-wrap:balance}
 .hero img.demo{display:block;width:min(100%,680px);height:auto;margin:36px auto 0}
 .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px}
@@ -285,7 +285,7 @@ function landing(c, config) {
   return frame(c, config, {
     file: 'index.html', title: c.title, description: c.description,
     main: rel => `<div class="wrap"><div class="hero"><div class="wrap">
-<h1>${esc(c.heroTitle)}</h1><p class="sub">${esc(c.heroSub)}</p>
+<h1>${c.heroTitle.split(/(?<=\.) /).map(part => `<span>${esc(part)}</span>`).join(' ')}</h1><p class="sub">${esc(c.heroSub)}</p>
 <img class="demo" src="${rel}img/demo.svg" alt="${esc(c.demoAlt)}" width="640" height="250">
 <div class="cta">${install}<a class="btn ghost" href="${sale ? '#price' : '#how'}">${esc(c.ctaSecondary)}</a></div>
 <p class="note">${esc(c.note)}</p>
