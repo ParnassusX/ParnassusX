@@ -56,4 +56,5 @@ test('the zip is readable by an ordinary unzip and holds the same bytes', () => 
     .find(([command, ...args]) => spawnSync(command, args).status === 0);
   assert.ok(opened, 'no ordinary tool could open the zip');
   for (const { name, data } of files) assert.ok(data.equals(fs.readFileSync(path.join(dir, 'out', name))), name);
+  fs.rmSync(dir, { recursive: true, force: true });
 });
