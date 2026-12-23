@@ -7,7 +7,8 @@
     "test": "node --test tests/layout.test.js tests/arrange.test.js tests/screens.test.js tests/pro.test.js tests/package.test.js tests/preview.test.js tests/library.test.js tests/roast-ux.test.js tests/i18n.test.js tests/site.test.js",
     "test:e2e": "node tests/run-e2e.js",
     "package": "node tools/package.js",
-    "site": "node tools/build-site.js"
+    "site": "node tools/build-site.js",
+    "test:live": "node tools/live-check.js"
   },
   "license": "UNLICENSED"
 }

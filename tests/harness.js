@@ -32,10 +32,18 @@ async function until(ask, right, timeout = 8000, every = 150) {
   return answer;
 }
 
+// Folders made for a test, removed when it ends.
+const temporary = [];
+function temporaryFolder(prefix) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  temporary.push(dir);
+  return dir;
+}
+
 // A copy of the extension with a few files changed, for tests that need another
 // configuration. edits: { 'lib/config.js': text => newText }
 function extensionCopy(edits) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wlm-ext-'));
+  const dir = temporaryFolder('wlm-ext-');
   for (const entry of ['manifest.json', 'background.js', 'background', 'lib', 'locales', '_locales', 'icons', 'library', 'style.css',
     'popup.html', 'popup.js', 'sidepanel.html', 'sidepanel.js', 'sidepanel-screens.js', 'welcome.html', 'welcome.js']) {
     fs.cpSync(path.join(EXT_DIR, entry), path.join(dir, entry), { recursive: true });
@@ -47,14 +55,14 @@ function extensionCopy(edits) {
   return dir;
 }
 
-async function start({ extension = EXT_DIR, screens = [LAPTOP], profile = null, args = [], locale, env } = {}) {
-  const userData = profile || fs.mkdtempSync(path.join(os.tmpdir(), 'wlm-profile-'));
+async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = false, profile = null, args = [], locale, env } = {}) {
+  const userData = profile || temporaryFolder('wlm-profile-');
   const ctx = await chromium.launchPersistentContext(userData, {
     headless: false, executablePath: process.env.CHROME_BIN || undefined, viewport: null, locale, env,
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--no-first-run',
       // The new headless mode is the whole browser without a visible window, and
       // the only one that can simulate monitors.
-      '--headless=new', `--screen-info=${screens.map(s => `{${s.left},${s.top} ${s.width}x${s.height}${s.ratio ? ` devicePixelRatio=${s.ratio}` : ''}}`).join('')}`,
+      ...(headed ? [] : ['--headless=new', `--screen-info=${screens.map(s => `{${s.left},${s.top} ${s.width}x${s.height}${s.ratio ? ` devicePixelRatio=${s.ratio}` : ''}}`).join('')}`]),
       ...args],
   });
   const first = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 20000 });
@@ -143,8 +151,16 @@ function main(name, test) {
   test().then(() => {
     const failed = results.filter(r => !r.ok).length;
     console.log(`\n${name}: ${results.length - failed}/${results.length} checks passed`);
-    process.exit(failed ? 1 : 0);
-  }).catch(error => { console.error(`${name}: the test itself failed:`, error); process.exit(2); });
+    return failed ? 1 : 0;
+  }).catch((error) => {
+    console.error(`${name}: the test itself failed:`, error);
+    return 2;
+  }).then((code) => {
+    for (const dir of temporary) {
+      try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (error) { console.log(`left behind: ${dir}`); }
+    }
+    process.exit(code);
+  });
 }
 
 module.exports = { EXT_DIR, SHOTS: process.env.SCREENSHOT_DIR, LAPTOP, DESK, wait, until, check, same, start, desk, pages, extensionCopy, main };
