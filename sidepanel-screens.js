@@ -5,10 +5,14 @@ const ScreensTab = (() => {
   const byId = id => document.getElementById(id);
   // Set by sidepanel.js: the names of the saved layouts, for the menus.
   let layoutNames = () => [];
+  // What is on the page. The memory is refreshed all the time while people work;
+  // drawing it again when nothing moved would only restart the animations.
+  let shown = null;
 
   async function report(message) {
     const response = await send(message);
     if (response.message) toast(response.message, response.success ? 'success' : 'error');
+    if (!response.success) shown = null; // put the controls back as they were
     await render();
     return response;
   }
@@ -134,6 +138,9 @@ const ScreensTab = (() => {
   async function render() {
     const { status, mode, pro, current, setups, offer } = await send({ action: 'getScreens' });
     if (status !== 'success') return;
+    const signature = JSON.stringify([mode, pro, current, offer, setups.map(setup => ({ ...setup, lastSeen: formatDate(setup.lastSeen) })), layoutNames()]);
+    if (signature === shown) return;
+    shown = signature;
     const here = setups.find(setup => setup.key === current);
     renderCurrent(mode === 'off' ? null : here);
 

@@ -1,12 +1,12 @@
 {
   "appName": {
-    "message": "Window Layout Manager"
+    "message": "Sash: gestore di layout delle finestre"
   },
   "appDescription": {
-    "message": "Salva e ripristina layout di finestre e tab come layout."
+    "message": "Colleghi il monitor e ogni finestra del browser torna al suo posto. Salva layout di finestre e tab e riaprili con un clic."
   },
   "actionTitle": {
-    "message": "Window Layout Manager"
+    "message": "Sash"
   },
   "cmd1": {
     "message": "Applica il layout della scorciatoia 1"

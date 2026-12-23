@@ -35,9 +35,13 @@ main('Layouts', async () => {
 
     // ---- By default nothing is ever closed ----
     const extra = await sw.evaluate(b => chrome.windows.create({ url: b + '/unrelated' }).then(w => w.id), base);
+    await sw.evaluate(async (b) => {
+      const [tab] = (await chrome.tabs.query({})).filter(t => t.url === b + '/c');
+      await chrome.windows.update(tab.windowId, { left: 700, top: 300, width: 600, height: 500 });
+    }, base);
     const windowsBefore = (await normalWindows()).length;
     const safeApply = await send(panel, { action: 'applyPreset', presetName: 'Work' });
-    check('by default apply closes nothing', safeApply.status === 'success' && (await normalWindows()).length === windowsBefore, safeApply);
+    check('by default apply moves windows and closes nothing', /1 window moved\.$/.test(safeApply.message) && (await normalWindows()).length === windowsBefore, safeApply);
     check('and what it did can be undone', (await send(panel, { action: 'getLastSession' })).session.name === 'Work');
     await sw.evaluate(id => chrome.windows.remove(id), extra);
     await sw.evaluate(() => chrome.storage.sync.set({ presetBehavior: 'close_all' }));

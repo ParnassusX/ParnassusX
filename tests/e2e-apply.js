@@ -54,9 +54,13 @@ main('Apply', async () => {
     await page.evaluate(id => chrome.tabs.remove(id), await tabId('/doc-b'));
     await move(talk, { left: 700, top: 200, width: 700, height: 500 });
     await move(docs, { left: 100, top: 100, width: 700, height: 500 });
+    const groupOf = path => page.evaluate(url => chrome.tabs.query({}).then(ts => ts.find(t => t.url === url).groupId), web.base + path);
+    const group = await page.evaluate(ids => chrome.tabs.group({ tabIds: ids.tabs, createProperties: { windowId: ids.window } }), { tabs: [mailTab, await tabId('/news')], window: news });
     await apply('Work');
+    check('a tab that changes window leaves its group', (await groupOf('/mail')) !== group && (await groupOf('/news')) === group);
     const undone = await ask({ action: 'undoLastApply' });
     const after = await layoutOf();
+    check('undo puts it back in its group', (await groupOf('/mail')) === group, [await groupOf('/mail'), group]);
     check('undo restores places, tabs, pins and what was open', undone.success && same(after, messy), { before: messy, after });
     check('the typed text survives the round trip too', (await mailPage.evaluate(() => window.draft)) === 'half a sentence');
     check('there is nothing left to undo', (await ask({ action: 'getLastSession' })).session === null);

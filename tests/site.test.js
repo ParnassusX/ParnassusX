@@ -2,63 +2,77 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { render } = require('../tools/build-site.js');
+const CONFIG = require('../lib/config.js');
 
 const site = path.join(__dirname, '..', 'site');
-function pages(dir = site) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
-    const full = path.join(dir, e.name);
-    if (e.isDirectory()) return e.name === 'img' ? [] : pages(full);
-    return e.name.endsWith('.html') ? [full] : [];
+const early = render({ ...CONFIG, checkoutUrl: '', productId: '', storeUrl: '', siteUrl: '', sellerName: '', contactEmail: '' });
+const SALE = { ...CONFIG, checkoutUrl: 'https://seller.gumroad.com/l/pro', productId: 'p==', storeUrl: 'https://chromewebstore.google.com/detail/x', siteUrl: 'https://example.com/', sellerName: 'Ada Rossi', contactEmail: 'help@example.com' };
+const sale = render(SALE);
+const each = check => [['early access', early], ['for sale', sale]].forEach(([kind, files]) => Object.entries(files).forEach(([name, html]) => check(html, `${kind}: ${name}`, name)));
+
+test('the committed site is the one the current configuration produces', () => {
+  for (const [name, html] of Object.entries(render())) {
+    assert.equal(fs.readFileSync(path.join(site, name), 'utf8'), html, `${name} is out of date: run npm run site`);
+  }
+});
+
+test('there are three pages in each language', () => {
+  assert.deepEqual(Object.keys(early).sort(), ['index.html', 'it/index.html', 'it/privacy.html', 'it/terms.html', 'privacy.html', 'terms.html']);
+});
+
+test('every local link, image and anchor resolves', () => {
+  each((html, label, name) => {
+    for (const [, target] of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+      if (/^(https?:|mailto:)/.test(target)) continue;
+      const [file, anchor] = target.split('#');
+      const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(name), file || path.posix.basename(name)));
+      assert.ok(resolved in early || fs.existsSync(path.join(site, resolved)), `${label} links to a missing file: ${target}`);
+      if (anchor) assert.ok(early[resolved].includes(`id="${anchor}"`), `${label}: nothing is called #${anchor}`);
+    }
   });
-}
-
-test('the site has the four pages', () => {
-  const names = pages().map(p => path.relative(site, p)).sort();
-  assert.deepEqual(names, ['index.html', 'it/index.html', 'it/privacy.html', 'privacy.html']);
 });
 
-test('every local link and image resolves to a file', () => {
-  for (const page of pages()) {
-    const html = fs.readFileSync(page, 'utf8');
-    for (const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
-      const target = match[1];
-      if (/^(https?:|mailto:|#)/.test(target)) continue;
-      const file = path.resolve(path.dirname(page), target.split('#')[0] || '.');
-      const resolved = fs.existsSync(file) && fs.statSync(file).isDirectory() ? path.join(file, 'index.html') : file;
-      assert.ok(fs.existsSync(resolved), `${path.relative(site, page)} links to a missing file: ${target}`);
+test('the pages load nothing from elsewhere, run no scripts and describe themselves', () => {
+  const links = new Set([SALE.checkoutUrl, SALE.storeUrl]);
+  each((html, label) => {
+    assert.equal(/<script|<iframe|@import/i.test(html), false, `${label} runs or embeds something`);
+    for (const [tag, , address] of html.matchAll(/<\w+[^>]*\b(src|href)="(https?:[^"]+)"[^>]*>/g)) {
+      const harmless = /^<link rel="(canonical|alternate)"/.test(tag) || (/^<a /.test(tag) && links.has(address));
+      assert.ok(harmless, `${label} reaches out: ${tag}`);
     }
+    assert.match(html, /<html lang="(en|it)">/, label);
+    assert.match(html, /<title>[^<]{10,}<\/title>/, label);
+    assert.match(html, /<meta name="description" content="[^"]{40,}"/, label);
+    assert.doesNotMatch(html, /undefined|\$\{|\[object/, label);
+    for (const [img] of html.matchAll(/<img\b[^>]*>/g)) assert.match(img, /\balt="/, `${label}: ${img}`);
+  });
+});
+
+test('in early access no price is shown and nothing can be bought', () => {
+  for (const [name, html] of Object.entries(early)) {
+    if (!name.endsWith('index.html')) continue;
+    assert.equal(html.includes(CONFIG.priceLabel), false, name);
+    assert.doesNotMatch(html, /gumroad\.com/);
   }
 });
 
-test('the pages load nothing from outside, run no scripts and set a language', () => {
-  for (const page of pages()) {
-    const html = fs.readFileSync(page, 'utf8');
-    const name = path.relative(site, page);
-    assert.equal(/<script/i.test(html), false, `${name} has a script`);
-    // The store URL, when configured, is a link the user clicks, not a resource.
-    const loaded = [...html.matchAll(/\b(?:src|href)="(https?:[^"]+)"/g)].filter(m => !/chromewebstore/.test(m[1]));
-    assert.deepEqual(loaded.map(m => m[1]), [], `${name} loads an external resource`);
-    assert.match(html, /<html lang="(en|it)">/, `${name} lacks a language`);
-    assert.match(html, /<title>[^<]{10,}<\/title>/, `${name} lacks a title`);
-    assert.match(html, /<meta name="description" content="[^"]{40,}"/, `${name} lacks a description`);
+test('when it is for sale the buyer finds the price, the seller, the refund and who is not selling', () => {
+  for (const folder of ['', 'it/']) {
+    const home = sale[`${folder}index.html`];
+    assert.ok(home.includes(SALE.priceLabel) && home.includes(`href="${SALE.checkoutUrl}"`) && home.includes(`href="${SALE.storeUrl}"`));
+    const terms = sale[`${folder}terms.html`];
+    for (const needed of [SALE.sellerName, SALE.contactEmail, SALE.priceLabel, `${SALE.refundDays}`, 'Google', 'Gumroad']) assert.ok(terms.includes(needed), `${folder}terms.html does not mention ${needed}`);
+    assert.ok(home.includes('terms.html'), 'the terms are linked from the home page');
   }
 });
 
-test('every image has alt text (decorative ones use an empty alt)', () => {
-  for (const page of pages()) {
-    const html = fs.readFileSync(page, 'utf8');
-    for (const img of html.match(/<img\b[^>]*>/g) || []) {
-      assert.match(img, /\balt="/, `${path.relative(site, page)} has an image without alt: ${img.slice(0, 60)}`);
-    }
-  }
-});
-
-test('the privacy policy says what is stored and what is not sent', () => {
-  const en = fs.readFileSync(path.join(site, 'privacy.html'), 'utf8');
-  assert.match(en, /does not send any data/i);
-  assert.match(en, /URL/);
-  const it = fs.readFileSync(path.join(site, 'it', 'privacy.html'), 'utf8');
-  assert.match(it, /Non invia alcun dato/);
+test('the privacy policy names what is stored, where, and the only request', () => {
+  assert.match(early['privacy.html'], /does not send your windows, tabs, layouts or habits to anyone/);
+  assert.match(early['privacy.html'], /fingerprints/);
+  assert.match(early['privacy.html'], /sent to Gumroad to check that the key is valid/);
+  assert.match(early['privacy.html'], /Limited Use/);
+  assert.match(early['it/privacy.html'], /Non invia alcun dato/);
 });
 
 test('the store images exist at the sizes the Chrome Web Store asks for', () => {

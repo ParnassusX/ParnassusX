@@ -1,11 +1,13 @@
 {
-  "name": "window-layout-manager",
+  "name": "sash-window-layout-manager",
   "version": "0.9.0",
   "private": true,
-  "description": "Chrome MV3 extension that saves and restores window and tab layouts.",
+  "description": "Chrome extension that puts browser windows back in place when monitors are connected, and saves window layouts.",
   "scripts": {
-    "test": "node --test tests/layout.test.js tests/arrange.test.js tests/screens.test.js tests/pro.test.js tests/preview.test.js tests/library.test.js tests/roast-ux.test.js tests/i18n.test.js tests/site.test.js",
-    "test:e2e": "node tests/run-e2e.js"
+    "test": "node --test tests/layout.test.js tests/arrange.test.js tests/screens.test.js tests/pro.test.js tests/package.test.js tests/preview.test.js tests/library.test.js tests/roast-ux.test.js tests/i18n.test.js tests/site.test.js",
+    "test:e2e": "node tests/run-e2e.js",
+    "package": "node tools/package.js",
+    "site": "node tools/build-site.js"
   },
   "license": "UNLICENSED"
 }

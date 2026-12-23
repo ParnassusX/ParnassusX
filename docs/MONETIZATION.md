@@ -1,96 +1,59 @@
-# Piano di monetizzazione: Window Layout Manager
+# Come si vende Sash
 
-Bozza. Nessuna cifra qui è un dato di mercato misurato. Le cifre marcate **[verificare]** vanno controllate sulle pagine ufficiali prima di decidere.
+Dicembre 2026. Sostituisce il piano precedente, che puntava su un abbonamento con sincronizzazione cloud: costava un server da mantenere e nessuno lo aveva chiesto. I numeri con una fonte hanno il link; le stime sono dichiarate come stime.
 
-## 1. Principio
+## Cosa si vende, e a chi
 
-Il tier gratuito deve restare utile da solo: salvare e ripristinare layout in locale, senza limiti artificiali. Chi paga, paga per una cosa che il gratuito non fa: **sincronizzazione tra dispositivi e backup**. Limitare il numero di preset nel gratuito è la tentazione sbagliata: fa percepire il prodotto come rotto e danneggia la recensione nello store.
+Una cosa sola: **colleghi il monitor e le finestre del browser tornano a posto da sole.** La compra chi stacca e riattacca un portatile ogni giorno e lavora nel browser con molte finestre.
 
-## 2. Costi fissi
-
-| Voce | Costo | Stato |
+| | Gratis, per sempre | Pro, $15 una volta |
 |---|---|---|
-| Registrazione sviluppatore Chrome Web Store | **$5 una tantum** (un solo pagamento per account, copre tutte le estensioni) | Noto; confermare sulla pagina ufficiale del Developer Program **[verificare]** |
-| Dominio + pagina di presentazione | circa 10–15 €/anno (stima) | Stima |
-| Infrastruttura sync (auth + database + storage) | 0 € sui piani gratuiti dei fornitori più comuni, oltre una certa soglia a pagamento | **[verificare]** prezzi e soglie al momento della scelta |
-| Partita IVA / registrazione attività in Italia | variabile; necessaria se si incassa direttamente | Da chiedere a un commercialista |
+| Finestre a posto quando tornano gli schermi | con un clic | da sole |
+| Layout legato a una scrivania | con un clic | si apre da solo |
+| Layout salvati, scorciatoie, Split View, libreria, backup, annulla | sì, senza limiti | sì |
 
-Il costo di lancio è quindi sotto i 30 € prima di incassare il primo euro.
+La differenza si spiega in cinque parole: **gratis un clic, Pro nessuno.** Chi non paga ha un prodotto che funziona, e ogni volta che collega il monitor rivede cosa farebbe Pro.
 
-## 3. Tier
+**Prova: 14 giorni, contati dalla prima volta che le finestre vengono rimesse a posto**, non dall'installazione. Chi installa e non collega nulla per due settimane non ha ancora visto niente.
 
-**Gratuito (per sempre)**
-- Salvataggio e ripristino di layout in locale, preset illimitati.
-- Scorciatoie da tastiera, import/export JSON.
-- Nessun account richiesto.
+## Perché $15 una volta sola
 
-**Pro**
-- Sincronizzazione dei preset tra i dispositivi con lo stesso account Google o un account dell'estensione.
-- Backup automatico con cronologia delle ultime versioni di un preset (es. ultime 10).
-- Priorità sulle richieste di funzioni.
+- Per lo stesso fastidio, fuori dal browser, la gente paga già: [Moom 4 costa $15](https://manytricks.com/blog/?p=6385), [DisplayFusion $34](https://www.displayfusion.com/Purchase/Standard), [Display Maid circa $6](https://apps.apple.com/us/app/display-maid/id450063525), [Putback da $5 al mese](https://setapp.com/apps/putback).
+- Non ci sono costi che continuano (nessun server), quindi un abbonamento non sarebbe giustificabile.
+- Quelle app spostano le finestre di tutti i programmi, Sash solo quelle del browser: più di $15 è difficile da difendere.
 
-**Prezzo ipotizzato**
-- $24/anno oppure $3/mese **[ipotesi: da validare con un test di prezzo reale, non con sondaggi]**.
-- Lifetime a $29 è una tentazione da evitare: con il sync il costo di server è continuo, un lifetime fa perdere soldi sui clienti di lunga durata.
+**La concorrenza dentro Chrome è gratuita e piccola**: [Automatic Save & Recall](https://chromewebstore.google.com/detail/automatic-save-recall-win/dhjcbaiegpcaeljdaceapofiljglmhko) (circa 400 utenti), [WorkspaceSnap](https://chromewebstore.google.com/detail/fdfjheoobaaieeimonlpcicjbncomhai) (67 utenti), [SnapzBack](https://chromewebstore.google.com/detail/cgekblkmfnfcabmlmmajjbjejjjgamib). Le loro schede parlano di salvare e ripristinare; in nessuna ho trovato scritto che lo facciano da sole quando si collega un monitor. Si può leggere in due modi: spazio libero, oppure poca domanda. Non lo so, e solo la pubblicazione lo dice.
 
-## 4. Pagamenti
+## Quanto può entrare
 
-Il vecchio sistema di pagamenti integrato nel Chrome Web Store non è più una strada pratica per nuove estensioni; i pagamenti avvengono su un servizio esterno e la licenza viene verificata dall'estensione con un token. Il dato da controllare prima di costruire è la policy attuale del Developer Program sui pagamenti esterni e sulle funzioni a pagamento **[verificare]**.
+Gumroad trattiene il [10% più $0,50 per vendita](https://checkoutpage.com/blog/gumroad-fees), quindi da $15 ne restano circa **$13** (da confermare: le fonti non concordano se le commissioni della carta siano incluse). Vende lui ai clienti UE e [versa lui l'IVA](https://gumroad.com/help/article/10-dealing-with-vat); le tasse sul tuo reddito restano a te.
 
-Fornitori da confrontare:
-
-| Opzione | Come funziona | Costo per vendita (stima) | Note |
+| Scenario (stime mie, non previsioni) | Utenti attivi | Comprano | Incasso totale |
 |---|---|---|---|
-| Lemon Squeezy / Paddle | *Merchant of record*: loro incassano, gestiscono IVA e vendite. | circa 5% + 0,50 $ **[verificare]** | Più semplice per un singolo sviluppatore; costo più alto; l'IVA è gestita da loro. |
-| Stripe diretto | Tu sei il venditore; Stripe incassa. | circa 2,9% + 0,30 $ per carta **[verificare]** | Più economico, ma IVA, fatturazione e partita IVA sono a carico tuo. |
-| Stripe Managed Payments | Stripe come merchant of record. | più alto dello Stripe diretto, con una commissione aggiuntiva **[verificare]** | Da valutare se disponibile per il tuo paese. |
+| Come i concorrenti di oggi | 500 | 1% = 5 | circa $65 |
+| Buono | 3.000 | 2% = 60 | circa $780 |
+| Molto buono | 20.000 | 3% = 600 | circa $7.800 |
 
-Raccomandazione: **Lemon Squeezy o Paddle per il primo anno**. Il costo in più è pagato per non gestire l'IVA europea da soli. Passare a Stripe diretto ha senso solo sopra qualche migliaio di euro di ricavi annui, quando il risparmio supera il costo del commercialista.
+Sono vendite singole: l'incasso si ripete solo se arrivano utenti nuovi. **È un'entrata accessoria, non uno stipendio.** Il costo per scoprirlo è $5 di registrazione allo store.
 
-## 5. Ricavo netto per cliente
+## Quando insistere e quando fermarsi
 
-Con $24/anno e commissione 5% + $0,50:
+L'estensione non ha statistiche, per scelta. Bastano il pannello dello store (installazioni, disinstallazioni) e Gumroad (vendite).
 
-- Incasso lordo: $24,00
-- Commissione: $1,20 + $0,50 = $1,70
-- **Netto: $22,30 per abbonamento annuo**
+- **Dopo 60 giorni, almeno 300 installazioni e 3 vendite**: insisti.
+- **Molte installazioni, zero vendite**: la gente lo vuole ma non lo paga. Prova $9 prima di aggiungere funzioni.
+- **Meno di 100 installazioni**: il problema non è il prodotto, è che nessuno lo cerca nello store. Lascialo gratis e passa oltre.
 
-Con $3/mese: $3 − $0,15 − $0,50 = $2,35 netti al mese.
+## Dove trovare chi compra
 
-## 6. Scenari (ipotesi, non previsioni)
+Nello store nessuno cerca "layout manager". Chi ha il problema scrive "windows move when I dock", come in [questa discussione](https://techcommunity.microsoft.com/discussions/windows11/multi-monitor-behavior-when-connecting-to-a-dock/3714445). Quindi: rispondere in quelle discussioni con il video di dieci secondi, Product Hunt, le comunità di chi usa portatile e monitor, e una pagina del sito per ciascuna domanda. Pubblicare e scrivere a nome tuo sono decisioni tue.
 
-I numeri sono utenti attivi, percentuale di paganti e ricavo netto annuo a $22,30 per abbonato. La percentuale di conversione è un'ipotesi: nel freemium tipico è spesso nell'ordine dell'1–3%; per una utility di nicchia è più probabile il limite basso.
+## Rischi
 
-| Scenario | Utenti attivi | Paganti (ipotesi) | Ricavo netto annuo (circa) |
-|---|---|---|---|
-| Basso | 2.000 | 1% = 20 | $446 |
-| Medio | 10.000 | 2% = 200 | $4.460 |
-| Alto | 50.000 | 3% = 1.500 | $33.450 |
+- **Il sistema operativo lo risolve.** Windows 11 ha già un'opzione, che molti trovano inaffidabile. Se migliora, Pro vale meno.
+- **Solo il browser.** Chi vuole spostare anche gli altri programmi comprerà un'app. Il sito lo dice apertamente, per evitare rimborsi.
+- **Il permesso `tabs`** fa comparire "può leggere la cronologia". Senza, l'estensione non può riaprire le pagine. È spiegato nel sito e nella scheda.
 
-Più due correzioni che il piano deve includere:
+## Correzione
 
-- **Abbandono (churn).** Gli abbonamenti annuali perdono una parte dei clienti ogni anno. Se perdi il 30–40% all'anno, i numeri sopra valgono solo per il primo ciclo. Serve una stima con dati reali prima di fare piani.
-- **Costi operativi del sync.** Server, supporto e tempo di sviluppo non sono gratuiti. Nello scenario basso, il ricavo copre a malapena il costo della manutenzione.
-
-Conclusione onesta: per un'estensione con questo tipo di utenza, il realistico nei primi 12 mesi è **poche centinaia di dollari l'anno**. Non è un progetto che si mantiene da solo senza una crescita degli utenti che al momento non è misurata.
-
-## 7. Prima di costruire il sync: validare
-
-Ordine consigliato, dal più economico al più costoso:
-
-1. **Store e misura (settimana 1–2).** Pubblicare la versione 0.2.0 (serve la registrazione da $5). Misurare installazioni e recensioni. Senza installazioni non c'è nulla da monetizzare. *Decisione dell'utente: pubblicare.*
-2. **Pagina e lista d'attesa (settimana 2–4).** Una pagina con l'elenco del Pro e un modulo "voglio il sync". Obiettivo di segnale: 100 iscritti spontanei. Sotto quella soglia, il sync non va costruito.
-3. **Prezzo reale (settimana 4–6).** Mostrare il prezzo a una parte dei visitatori e misurare il clic su "acquista". Costa zero se si usa un link a un checkout di Lemon Squeezy/Paddle senza sync: il pagamento è prematuro, ma il clic dice quanto vale.
-4. **Costruzione del sync.** Solo se i passi 2 e 3 danno segnale. Il sync usa la stessa struttura di preset già presente (`lib/layout.js` valida già i dati in ingresso, quindi il server può riusare la stessa validazione).
-
-## 8. Rischi di policy da controllare prima
-
-- Una funzione a pagamento non deve rendere inutilizzabile la funzione di base dell'estensione. Il piano sopra la rispetta.
-- Il sync trasferisce URL di navigazione. Serve un'informativa chiara su quali dati escono dal dispositivo, e un'opzione per cancellarli. Verificare i requisiti di privacy dello store **[verificare]**.
-- Se si raccolgono dati di utilizzo per decidere il prezzo, va dichiarato. Il piano non ne ha bisogno: basta contare le installazioni e i clic.
-
-## 9. Cosa decide l'utente
-
-- Pubblicare (costo $5) o no.
-- Forma giuridica per incassare: fornitore MoR (più costoso, nessuna partita IVA) o Stripe diretto (più economico, con partita IVA).
-- Se il sync è l'unico Pro o se si aggiunge altro.
+Il piano di ottobre consigliava Lemon Squeezy. **Era un consiglio da non seguire più**: [non accetta nuovi negozi dal 16 novembre 2026 e smette di incassare il 31 marzo 2027](https://freemius.com/blog/lemon-squeezy-alternatives/). Per questo il codice usa Gumroad. Cambiare fornitore significa cambiare `lib/pro.js` e l'indirizzo in `manifest.json`.

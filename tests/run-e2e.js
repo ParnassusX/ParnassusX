@@ -4,7 +4,7 @@ const { spawn } = require('child_process');
 const os = require('os');
 const path = require('path');
 
-const ALL = ['layouts', 'apply', 'screens', 'setups', 'pro', 'ui', 'it'];
+const ALL = ['layouts', 'apply', 'screens', 'setups', 'devices', 'pro', 'ui', 'it'];
 const chosen = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const queue = [...chosen];
 const slots = Math.min(queue.length, os.cpus().length * 2); // they mostly wait

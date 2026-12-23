@@ -1,12 +1,12 @@
 {
   "appName": {
-    "message": "Window Layout Manager"
+    "message": "Sash: Window Layout Manager"
   },
   "appDescription": {
-    "message": "Save and restore window and tab layouts as layouts."
+    "message": "Plug in your monitor and every browser window goes back to its place. Save window and tab layouts and reopen them in one click."
   },
   "actionTitle": {
-    "message": "Window Layout Manager"
+    "message": "Sash"
   },
   "cmd1": {
     "message": "Apply the layout in shortcut slot 1"

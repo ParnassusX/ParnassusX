@@ -104,6 +104,23 @@ main('Sets of screens', async () => {
     check('after a restart it still goes back to its place at the desk', same(again, [2200, 160, 1100, 850]), again);
     check('names survive a restart', (await d.screens()).setups.some(s => s.title === 'Home desk'));
 
+    // ---- One screen, another resolution: how to try it without a monitor ----
+    await d.settled(2, s => s.done);
+    await wait(1200);
+    await d.monitors.unplug(DESK.left);
+    await d.settled(1);
+    await wait(1200);
+    await d.move(docsAgain, { left: 1000, top: 200, width: 800, height: 700 });
+    await until(d.memory, m => Object.values(m.setups[m.current].places).some(p => p.left === 1000));
+    await d.monitors.resize(0, 1280, 800);
+    await d.move(docsAgain, { left: 100, top: 50, width: 800, height: 700 });
+    await until(d.screens, s => s.setups[0].screens[0].width === 1280);
+    await wait(1200);
+    await d.monitors.resize(0, 1920, 1080);
+    const sharp = await until(() => d.box(docsAgain), b => same(b, [1000, 200, 800, 700]), 9000);
+    check('changing the resolution and back works like unplugging a monitor', same(sharp, [1000, 200, 800, 700]), sharp);
+    await wait(1200);
+
     // ---- Switched off ----
     await d.ask({ action: 'setScreenMode', mode: 'off' });
     const frozen = JSON.stringify((await d.memory()).setups);

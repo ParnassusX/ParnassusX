@@ -1,0 +1,51 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { shippedFiles, problems, zip } = require('../tools/package.js');
+const CONFIG = require('../lib/config.js');
+
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const shipped = new Set(shippedFiles());
+
+test('every file the extension mentions is in the package', () => {
+  const needed = new Set();
+  JSON.stringify(JSON.parse(read('manifest.json')), (key, value) => {
+    if (typeof value === 'string' && /\.(js|html|png)$/.test(value)) needed.add(value);
+    return value;
+  });
+  for (const match of read('background.js').match(/importScripts\(([\s\S]*?)\);/)[1].matchAll(/'([^']+)'/g)) needed.add(match[1]);
+  for (const page of ['popup.html', 'sidepanel.html', 'welcome.html']) {
+    needed.add(page);
+    for (const match of read(page).matchAll(/\b(?:src|href)="([^"#:]+)"/g)) needed.add(match[1]);
+  }
+  for (const script of ['sidepanel.js', 'background.js', 'welcome.js']) {
+    for (const match of read(script).matchAll(/(?:fetch|getURL)\('([^']+)'\)/g)) needed.add(match[1]);
+  }
+  assert.deepEqual([...needed].filter(file => !shipped.has(file)), []);
+  assert.ok(needed.size > 25, 'the search itself still works');
+});
+
+test('nothing that is not needed is in the package', () => {
+  for (const file of shipped) assert.doesNotMatch(file, /^(tests|tools|docs|site|store|dist|node_modules)\/|\.md$|package\.json/);
+});
+
+test('a half configured sale is refused', () => {
+  assert.deepEqual(problems({ ...CONFIG, checkoutUrl: '', productId: '' }), [], 'early access is a valid state');
+  assert.match(problems({ ...CONFIG, checkoutUrl: 'https://x.test', productId: '' })[0], /only one of/);
+  const sale = { ...CONFIG, checkoutUrl: 'https://x.test', productId: 'p', sellerName: '', contactEmail: '' };
+  assert.equal(problems(sale).length, 2, 'seller and contact are missing');
+  assert.deepEqual(problems({ ...sale, sellerName: 'A', contactEmail: 'a@b.test' }), []);
+  assert.match(problems({ ...CONFIG, brand: 'Other' })[0], /does not start with "Other"/);
+});
+
+test('the zip is readable by an ordinary unzip and holds the same bytes', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wlm-zip-'));
+  const files = ['manifest.json', 'icons/icon16.png', 'locales/it.js'].map(name => ({ name, data: fs.readFileSync(path.join(root, name)) }));
+  fs.writeFileSync(path.join(dir, 'a.zip'), zip(files));
+  execFileSync('python3', ['-I', '-c', 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; z.extractall(sys.argv[2])', path.join(dir, 'a.zip'), path.join(dir, 'out')]);
+  for (const { name, data } of files) assert.ok(data.equals(fs.readFileSync(path.join(dir, 'out', name))), name);
+});

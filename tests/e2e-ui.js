@@ -207,6 +207,10 @@ main('Interface', async () => {
     await panel.press('dialog input', 'Enter');
     await until(() => panel.locator('#setup-now .preset-name').textContent(), text => text === 'Kitchen table');
     check('a set of screens gets the name the user types', (await panel.locator('#setup-now .preset-name').textContent()) === 'Kitchen table');
+    await panel.evaluate(() => { document.querySelector('#setup-now .preview').dataset.same = 'yes'; });
+    await sw.evaluate(() => capture());
+    await wait(300);
+    check('nothing is drawn again when nothing moved', (await panel.locator('#setup-now .preview').getAttribute('data-same')) === 'yes');
     await panel.locator('#setup-now select').selectOption('layout:Alpha');
     await until(() => send(panel, { action: 'getScreens' }), s => s.setups[0].layout === 'Alpha');
     const linked = (await send(panel, { action: 'getScreens' })).setups[0];

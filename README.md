@@ -1,100 +1,55 @@
-# Window Layout Manager
+# Sash
 
-A Chrome extension (Manifest V3) that saves the layout of your windows and tabs as named presets, and restores them later. Presets adapt when your screens change.
+**Plug in your monitor and every browser window goes back to where it was.** A Chrome extension (Manifest V3) that remembers the arrangement of your windows on each set of screens, and saves window and tab layouts you can reopen with one click. English and Italian.
 
-Status: early version. Tested in Chromium on a single display. Multi-monitor placement is covered by unit tests, not by a real multi-screen run.
+Version 0.9.0. Tested in Chrome 159 with simulated monitors; not yet tried on real Windows and macOS hardware ([what is and is not verified](docs/READINESS.md)).
 
 ## What it does
 
-**First run.** A welcome page opens on install and asks one question: what should happen to the windows that are already open when a layout is applied. Until that is answered, nothing is ever closed.
+**When your screens change.** Each set of screens (desk, home, laptop only) has its own arrangement, recorded as you work. When a set returns, windows go back to the same screen, position, size and state. It also works after Chrome restarts, when windows are recognised by the pages they show. Full-screen windows are never touched. Minimized ones go to their place when you open them. A window left out of sight is brought back. Every move can be undone. It can also ask first, or be switched off.
 
-**Save.** Click the toolbar icon (it opens the popup; the side panel is for managing), name the layout, press Save. Every normal window with web tabs is captured: position, size, state, screen, and each tab's address, title, pinned and active state. Minimized windows and non-web tabs (`chrome://`, `file://`, extension pages) are skipped.
+**Layouts.** Save the open windows and tabs under a name, then apply it from the popup, the side panel or Ctrl+Shift+1, 2, 3 (Command on Mac). What is open moves to its place without reloading, what is missing opens, nothing opens twice and nothing is closed. Two other behaviours are available: also close the rest, or always open a new copy. Undo takes back everything an apply did.
 
-**Apply.** The popup shows your first three presets for quick apply. The side panel lists all of them, with a thumbnail, window and tab counts, and a list of the tabs to check before you apply.
+**A layout for a set of screens.** Choose one in the Screens tab and it opens when those screens connect.
 
-**Smart.** The popup notices when your open windows match a saved preset, says what changed, and offers to update it. For a new layout it suggests a name from the sites you have open. Thumbnails are coloured by site and carry its initial.
+**Also.** Split View pairs (where Chrome offers them to extensions), scaling to screens of another size, six ready-made layouts, search, earlier versions, undo for the last ten edits, backup to a file, light and dark themes.
 
-**Big layouts.** A layout with more than 10 tabs loads only each window's front tab; the others keep their title and load when you open them (a setting).
+## Free and Pro
 
-**Languages.** English and Italian, following the browser language.
+Everything works for free with a click. Pro removes the click: windows go back, and linked layouts open, by themselves. One payment through Gumroad, after a trial that starts the first time windows are put back. Until `checkoutUrl` and `productId` are filled in in `lib/config.js`, the extension is in early access: everything is unlocked and no price is shown. See [docs/LAUNCH.md](docs/LAUNCH.md).
 
-**Undo.** Applying a layout with "Close other windows first" closes windows. Before it does, the current windows are remembered. The popup and side panel then offer **Undo**, which brings them back without closing anything else.
+## Privacy
 
-**Versions.** *Update* replaces a preset with the current layout, and keeps the previous version (up to three). *Restore previous version* swaps back, and can be undone the same way.
+No account, no analytics, no server. For the screens it stores positions and 32-bit hashes of the open pages, never addresses. Layouts hold addresses and titles, on this device. Private windows are never captured. The only request it can make is the license check, when the user presses Activate. Full text: [site/privacy.html](site/privacy.html).
 
-**Library.** Six ready-made layouts for common work: code review, writing with sources, daily planning, presentation prep, reading session, meeting focus. Add any of them to your presets. You can rename a library copy and edit it like any other preset.
+Permissions: `windows`, `tabs`, `storage`, `system.display`, `sidePanel`; `api.gumroad.com` is optional and asked for at activation. Reasons in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
 
-**Screens.** Layouts remember the screen they were saved on.
-- If the screen is missing, windows go to the primary screen.
-- If the screen is the same size, windows return to their exact position.
-- If the screen is a different size, the layout is scaled proportionally (*Scale to the current screen*, on by default).
-- Positions are always kept inside the visible work area.
-- When screens change while the side panel is open, the list refreshes and a banner explains which presets are scaled.
-
-**Undo for every change.** Delete, rename, duplicate, update, restore a version, remove a tab, import and library additions can all be undone. A banner in the side panel names the last change and has an Undo button. The last ten changes are kept.
-
-**Manage.** Search across names, tab titles and URLs. Rename, duplicate, update, restore an earlier version, remove a single tab from a preset, delete. Lists are ordered by most recent use. Light, dark and system themes.
-
-**Shortcuts.** Ctrl+Shift+1, 2 and 3 (Command on Mac) apply the preset in each slot. Assign a slot from a preset's ⋯ menu; a badge shows it on the card. Slots without a preset fall back to alphabetical order. Change the key combinations in `chrome://extensions/shortcuts`.
-
-**Apply behaviour** (Settings tab):
-- *Close other windows first* (default). The window you are using stays open. Undo brings the closed windows back, one apply at a time: only the most recent apply can be undone.
-- *Keep windows with pinned tabs*: closes the others, but leaves windows that have a pinned tab.
-- *Add alongside*: opens the layout without closing anything. Windows can end up duplicated.
-
-## Storage
-
-- Presets, their history and the last-apply snapshot are stored in `chrome.storage.local`, on this device only.
-- Settings (apply behaviour, scaling, theme) are in `chrome.storage.sync`, so they follow your Chrome profile.
-- Presets saved by the first version are upgraded when they are read. Nothing needs to be migrated by hand.
-- Every write goes through one queue, so simultaneous saves cannot overwrite each other.
-- Nothing is sent anywhere. There is no account and no sync.
-
-## Permissions
-
-- `windows`, `tabs`: read window geometry and tab addresses and titles. `tabs` is what makes Chrome show the "read your browsing history" warning. Without it, tab addresses are not available.
-- `storage`: presets and settings, on this device.
-- `system.display`: list the connected screens and detect changes, used for placing windows and scaling.
-- `sidePanel`: the side panel UI.
-
-## Install (unpacked)
-
-1. Open `chrome://extensions` and turn on "Developer mode".
-2. Click "Load unpacked" and select this folder.
-3. Pin the icon from the Extensions menu if you want it in the toolbar.
-
-## Tests
+## Commands
 
 ```
-npm test                      # unit tests: layout, scaling, history, search, slots, previews, library (no install)
-npm i --no-save playwright    # once, for the browser tests
-xvfb-run -a npm run test:e2e     # message-level checks in Chromium
-xvfb-run -a npm run test:e2e:ui  # click-driven checks: every button and dialog path
-xvfb-run -a npm run test:e2e:it  # the same pages in Italian: no translatable English text left
-# CHROME_BIN picks a binary; SCREENSHOT_DIR saves screenshots for review
+npm test                 # unit tests, nothing to install
+npm run test:e2e         # every flow in real Chrome, about a minute (needs Playwright; CHROME_BIN picks the browser)
+npm run package          # dist/sash-<version>.zip for the store, dist/extension to load unpacked
+npm run site             # rebuild site/ from lib/config.js
+LANG_CODE=en node tools/store-assets.js    # store images from the real interface (en or it)
 ```
 
-To regenerate the PNG icons from `icons/icon.svg`: `CHROME_BIN=... node tools/render-icons.js`.
+To try it: `npm run package`, open `chrome://extensions`, turn on Developer mode, Load unpacked, choose `dist/extension`. No second monitor? Change the display resolution instead: it counts as another set of screens.
 
 ## Files
 
-- `background.js`: service worker. Capture, save, apply, undo, shortcuts, and the message API.
-- `lib/layout.js`: pure logic: URL filtering, placement and scaling, preset entries and history. Covered by unit tests.
-- `lib/preview.js`: schematic SVG thumbnails of a layout.
-- `lib/ui.js`: shared UI helpers: messaging, icons, dialogs.
-- `popup.*`, `sidepanel.*`, `style.css`: the interface.
-- `lib/ui.js`: shared UI helpers: messages, icons, dialogs with inline validation, toasts with actions, menus.
-- `lib/i18n.js`, `locales/it.js`, `_locales/`: the translator, the Italian dictionary, and the manifest strings.
-- `welcome.*`: the first-run page.
-- `store/`: Chrome Web Store images (five screenshots, small tile, marquee), in English and Italian. Regenerate with `tools/store-assets.js`.
-- `site/`: a static landing page and privacy policy in both languages. Regenerate with `tools/build-site.js` (set `STORE_URL` and `CONTACT_EMAIL`).
-- `tools/`: icon renderer, store-image generator, site builder, string extractor for the translations.
-- `library/presets.json`: built-in layouts, drawn for a 1920×1040 reference screen.
-- `icons/`: `icon.svg` is the source; the PNG sizes are generated from it.
-- `docs/ROAST.md`: review of the first version and what was fixed.
-- `docs/ROAST-UX.md`: review of the interface and flows, with what was verified and what is still open.
-- `docs/INSPIRATION.md`: open source projects looked at, and which ideas were taken.
-- `docs/READINESS.md`: honest verdict on whether the app is ready to publish and to sell.
-- `docs/PRIVACY.md`, `docs/STORE-LISTING.md`: the store submission texts. `site/privacy.html` is the publishable policy.
-- `docs/MONETIZATION.md`: draft plan for a paid tier.
-- `docs/strategy/`: early concept notes. They are not validated and do not describe what is built.
+| Path | What it is |
+|---|---|
+| `lib/config.js` | Name, price, seller, addresses. The only file to edit before selling. |
+| `lib/screens.js`, `lib/arrange.js`, `lib/layout.js`, `lib/pro.js` | The logic, without browser calls: what is remembered, which window is which, where things go, what is unlocked. |
+| `background.js`, `background/` | The service worker: saved layouts, moving windows, watching screens, the license. |
+| `popup.*`, `sidepanel*`, `welcome.*`, `style.css`, `lib/ui.js`, `lib/preview.js` | The interface. |
+| `lib/i18n.js`, `locales/`, `_locales/` | Translation. A test fails when a string is missing or unused. |
+| `library/presets.json` | The ready-made layouts. |
+| `tests/` | Unit tests, and end-to-end tests with a harness that plugs and unplugs monitors. |
+| `site/`, `store/`, `tools/` | Website, store images, and the scripts that generate them. |
+| `docs/` | [Launch steps](docs/LAUNCH.md), [how it sells](docs/MONETIZATION.md), [verdict](docs/READINESS.md), [store texts](docs/STORE-LISTING.md), earlier reviews. `docs/strategy/` holds early concept notes that do not describe what is built. |
+
+In the stored data and in message names a layout is still called a *preset*, so that existing data keeps working.
+
+Proprietary, all rights reserved: see [LICENSE](LICENSE).

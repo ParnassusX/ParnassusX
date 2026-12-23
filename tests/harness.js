@@ -7,7 +7,8 @@ const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const EXT_DIR = path.resolve(__dirname, '..');
+// EXTENSION_DIR=dist/extension runs the same tests on what goes to the store.
+const EXT_DIR = path.resolve(process.env.EXTENSION_DIR || path.join(__dirname, '..'));
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const LAPTOP = { left: 0, top: 0, width: 1920, height: 1080 };
@@ -53,7 +54,7 @@ async function start({ extension = EXT_DIR, screens = [LAPTOP], profile = null, 
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--no-first-run',
       // The new headless mode is the whole browser without a visible window, and
       // the only one that can simulate monitors.
-      '--headless=new', `--screen-info=${screens.map(s => `{${s.left},${s.top} ${s.width}x${s.height}}`).join('')}`,
+      '--headless=new', `--screen-info=${screens.map(s => `{${s.left},${s.top} ${s.width}x${s.height}${s.ratio ? ` devicePixelRatio=${s.ratio}` : ''}}`).join('')}`,
       ...args],
   });
   const first = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 20000 });
@@ -86,7 +87,11 @@ async function start({ extension = EXT_DIR, screens = [LAPTOP], profile = null, 
       const target = (await monitors.list()).find(s => s.left === left && s.top === top);
       await (await devtools()).send('Emulation.removeScreen', { screenId: target.id });
     },
-    plug: async ({ left, top, width, height }) => { await (await devtools()).send('Emulation.addScreen', { left, top, width, height }); },
+    resize: async (left, width, height) => {
+      const target = (await monitors.list()).find(s => s.left === left);
+      await (await devtools()).send('Emulation.updateScreen', { screenId: target.id, width, height });
+    },
+    plug: async (screen) => { await (await devtools()).send('Emulation.addScreen', screen); },
   };
   const workersRunning = async () => (await (await devtools()).send('Target.getTargets')).targetInfos.filter(t => t.type === 'service_worker').length;
   async function putWorkerToSleep() {

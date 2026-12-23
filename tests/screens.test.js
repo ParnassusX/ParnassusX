@@ -97,6 +97,18 @@ test('a window that could not be moved does not lose its place', () => {
   assert.equal(memory.setups[key].places[ids[1]].left, 2000);
 });
 
+test('rounding on scaled screens does not add up over many connections', () => {
+  const { memory, key, ids } = remember([LAPTOP, DESK], [win(1, ['https://a.test/'], [2980, 76, 1204, 903])]);
+  for (let day = 1; day <= 30; day++) {
+    const place = memory.setups[key].places[ids[1]];
+    // Every move comes back one pixel larger than asked.
+    S.recordPlaces(memory, key, [win(1, ['https://a.test/'], [place.left, place.top, place.width, place.height + 1])], ids, 1000 + day);
+  }
+  assert.equal(memory.setups[key].places[ids[1]].height, 903);
+  S.recordPlaces(memory, key, [win(1, ['https://a.test/'], [2990, 76, 1204, 903])], ids, 5000);
+  assert.equal(memory.setups[key].places[ids[1]].left, 2990, 'a real move is still recorded');
+});
+
 test('maximized windows are judged by screen, not by exact pixels', () => {
   const place = { left: 1920, top: 0, width: 2560, height: 1400, state: 'maximized' };
   assert.equal(S.inPlace({ left: 1920, top: 0, width: 2560, height: 1440, state: 'maximized' }, place), true);

@@ -1,160 +1,249 @@
-// Builds the static site (landing page and privacy policy, English and Italian)
-// into site/. Plain HTML and CSS, no scripts, no external requests, no tracking.
-//   STORE_URL=https://chromewebstore.google.com/detail/... CONTACT_EMAIL=you@example.com node tools/build-site.js
-// Without STORE_URL the install button says "Coming soon"; without CONTACT_EMAIL
-// the contact line is left out. Both are needed before the store submission.
+// Builds the static website into site/: landing page, privacy policy and terms of
+// sale, in English and Italian. Plain HTML and CSS: no scripts, no requests to
+// other sites, no tracking.    npm run site
+// Name, price, seller, contact and addresses come from lib/config.js. Without a
+// store address the button says "Coming soon"; without a checkout no price shows.
 const fs = require('fs');
 const path = require('path');
+const CONFIG = require('../lib/config.js');
+const PRO = require('../lib/pro.js');
 
 const root = path.resolve(__dirname, '..');
-const OUT = path.join(root, 'site');
-const STORE_URL = process.env.STORE_URL || '';
-const CONTACT_EMAIL = process.env.CONTACT_EMAIL || '';
-
 const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const COPY = {
-  en: {
-    lang: 'en', other: { code: 'it', label: 'Italiano', path: 'it/' }, self: '',
-    title: 'Window Layout Manager: save and restore your window layouts',
-    description: 'Save how your browser is arranged and bring it back in one click. Adapts to your screens, and every change can be undone. Private: everything stays on your device.',
-    nav: { features: 'Features', how: 'How it works', faq: 'Questions', privacy: 'Privacy' },
-    heroTitle: 'Your windows, exactly how you left them.',
-    heroSub: 'Save how your browser is arranged, and bring it back in one click. Wherever your screens are.',
-    heroAlt: 'The toolbar popup, where a layout is saved with a name, next to the side panel that lists saved layouts with a thumbnail of each.',
-    cta: 'Add to Chrome', ctaSoon: 'Coming soon to the Chrome Web Store', ctaSecondary: 'See how it works',
-    freeNote: 'Free. No account. Works in Chrome 123 and later.',
-    featuresTitle: 'Made for the way you actually work',
-    features: [
-      ['Save a layout, restore it in one click', 'Windows, tabs, pinned tabs, positions and the screen each window was on. Apply from the toolbar, the side panel or Ctrl+Shift+1, 2, 3.'],
-      ['Adapts to your screens', 'A different screen size or a missing monitor? Windows keep their place proportionally and always stay on screen.'],
-      ['Undo anything', 'Delete, rename, update, import, even a layout that closed your windows. One click brings it back.'],
-      ['Ready-made layouts', 'Start from code review, writing with sources, planning, presentations, reading or meetings, then make them yours.'],
-      ['Knows what you have open', 'It notices when your windows match a saved layout, offers to update it, and suggests a name from the sites you have open.'],
-      ['Private by design', 'Everything stays on your device. No account, no analytics, no tracking, no remote code.'],
-    ],
-    howTitle: 'Three steps',
-    how: [['Arrange', 'Open the windows and tabs the way you work.'], ['Save', 'Click the toolbar icon, name the layout, press Save.'], ['Apply', 'One click, or a shortcut. Undo is always there.']],
-    galleryTitle: 'A look inside',
-    faqTitle: 'Questions',
-    faq: [
-      ['Does it send my data anywhere?', 'No. Layouts are stored in your browser on your device. The extension has no account, no analytics and makes no network requests of its own. See the privacy policy for the details.'],
-      ['Why does it ask for the "tabs" permission?', 'To read the address and title of each tab so it can save them, and to open tabs when a layout is restored. Without it the extension cannot know which pages are open. It never reads the content of a page.'],
-      ['What are the other permissions for?', '"windows" reads and sets window position, size and state. "system.display" reads your screen layout so windows are placed on the right screen. "storage" keeps your presets and settings. "sidePanel" shows the manager in Chrome\'s side panel.'],
-      ['What happens to windows that are already open when I apply a layout?', 'You choose once: replace them, replace them but keep windows with pinned tabs, or add the layout alongside. Until you choose, nothing is closed, and Undo brings back anything that was.'],
-      ['Which tabs are saved?', 'Web pages (http and https). Browser pages, local files and extension pages are skipped, and a layout imported from a file is filtered the same way.'],
-      ['Is it free?', 'Yes.'],
-    ],
-    footer: 'Window Layout Manager', privacyLink: 'Privacy policy', contact: 'Contact',
-    privacy: {
-      title: 'Privacy policy', updated: 'Last updated: October 2026',
-      intro: 'Window Layout Manager saves the arrangement of your browser windows and tabs so you can restore it later.',
-      sections: [
-        ['What the extension stores', [
-          'When you save a layout, it stores on your device the web address (URL) and title of each tab in your open windows, and each window\'s position, size and state, and the size and position of your screens.',
-          'It also stores your settings (how to apply a layout, screen scaling, theme) and a short history of your own changes so you can undo them.',
-          'Tabs that are not web pages (for example chrome:// pages and local files) are not saved.']],
-        ['Where it is stored', [
-          'Layouts and the change history are kept in the browser\'s local extension storage, on this device only.',
-          'Settings are kept in Chrome\'s extension sync storage, which follows your Chrome profile if you have Chrome Sync turned on. Layouts are not stored there.']],
-        ['What it does not do', [
-          'It does not send any data to the developer or to any third party. It has no account, no analytics, no advertising and no remote code. It does not read the content of web pages.']],
-        ['Your control', [
-          'You can delete any layout from the extension, and you can export all layouts to a file you keep. Removing the extension removes its local data.',
-          'An exported file contains your tab URLs and titles. Treat it like your browsing history when you share it.']],
-        ['Changes', ['If this policy changes in a way that affects how your data is handled, the change will be described in the store listing and in the release notes.']],
+// Text for one configuration. Kept as a function so the tests can build the site
+// both for early access and for sale.
+function copy(config) {
+  const { brand, priceLabel: price, trialDays, refundDays, contactEmail, sellerName } = config;
+  const sale = PRO.forSale(config);
+  const updated = { en: 'Last updated: 23 December 2026', it: 'Ultimo aggiornamento: 23 dicembre 2026' };
+  return {
+    en: {
+      lang: 'en', other: { code: 'it', label: 'Italiano' },
+      title: `${brand}: your browser windows go back when you plug in your monitor`,
+      description: `${brand} remembers where every Chrome window was on each set of screens, and puts them back when those screens return. Save window layouts too. Nothing leaves your computer.`,
+      nav: [['#how', 'How it works'], ['#price', 'Price'], ['#faq', 'Questions']],
+      heroTitle: 'Plug in your monitor. Your windows go back.',
+      heroSub: `${brand} remembers where every browser window was at your desk, at home and on the laptop alone. When those screens return, so does everything on them.`,
+      demoAlt: 'A monitor is unplugged and its windows pile up on the laptop. It is plugged in again and every window returns to its place.',
+      cta: 'Add to Chrome', ctaSoon: 'Coming soon to the Chrome Web Store', ctaSecondary: sale ? 'See the price' : 'How it works',
+      note: 'Chrome 123 or later. No account.',
+      problemTitle: 'You know the drill',
+      problem: 'You unplug for a meeting and every window lands on the laptop in a heap. You come back, plug in, and drag them all to where they were. Again. Every day.',
+      howTitle: 'It works from the first minute',
+      how: [
+        ['Install it and forget it', 'There is nothing to set up. Arrange your windows as you like; the places are remembered as you work.'],
+        ['Unplug, move, plug in', 'Each set of screens has its own arrangement: desk, home, meeting room, laptop only.'],
+        ['Everything is back', 'Same screen, same position, same size, maximized windows included. Not what you wanted? Undo.'],
       ],
-    },
-  },
-  it: {
-    lang: 'it', other: { code: 'en', label: 'English', path: '../' }, self: 'it/',
-    title: 'Window Layout Manager: salva e ripristina i layout delle finestre',
-    description: 'Salva come è disposto il tuo browser e ripristinalo con un clic. Si adatta ai tuoi schermi e ogni modifica si può annullare. Privato: tutto resta sul tuo dispositivo.',
-    nav: { features: 'Funzioni', how: 'Come funziona', faq: 'Domande', privacy: 'Privacy' },
-    heroTitle: 'Le tue finestre, esattamente come le avevi lasciate.',
-    heroSub: 'Salva come è disposto il tuo browser e ripristinalo con un clic. Ovunque siano i tuoi schermi.',
-    heroAlt: 'Il popup della barra, dove si salva un layout con un nome, accanto al pannello laterale che elenca i layout salvati con una miniatura di ciascuno.',
-    cta: 'Aggiungi a Chrome', ctaSoon: 'Presto sul Chrome Web Store', ctaSecondary: 'Come funziona',
-    freeNote: 'Gratuito. Nessun account. Funziona con Chrome 123 e successivi.',
-    featuresTitle: 'Pensata per come lavori davvero',
-    features: [
-      ['Salva un layout, ripristinalo con un clic', 'Finestre, tab, tab fissati, posizioni e lo schermo su cui era ogni finestra. Applica dalla barra, dal pannello laterale o con Ctrl+Maiusc+1, 2, 3.'],
-      ['Si adatta ai tuoi schermi', 'Schermo di dimensioni diverse o monitor scollegato? Le finestre mantengono la posizione in proporzione e restano sempre visibili.'],
-      ['Annulla qualsiasi cosa', 'Elimina, rinomina, aggiorna, importa, perfino un layout che ha chiuso le tue finestre. Un clic e torna tutto.'],
-      ['Layout pronti', 'Parti da revisione del codice, scrittura con fonti, pianificazione, presentazioni, lettura o riunioni, poi rendili tuoi.'],
-      ['Sa cosa hai aperto', 'Si accorge quando le tue finestre corrispondono a un layout salvato, propone di aggiornarlo e suggerisce un nome dai siti aperti.'],
-      ['Privata per progetto', 'Tutto resta sul tuo dispositivo. Nessun account, nessuna analisi, nessun tracciamento, nessun codice remoto.'],
-    ],
-    howTitle: 'Tre passi',
-    how: [['Disponi', 'Apri finestre e tab come lavori di solito.'], ['Salva', "Clicca l'icona nella barra, dai un nome al layout, premi Salva."], ['Applica', 'Un clic, o una scorciatoia. Puoi sempre annullare.']],
-    galleryTitle: 'Uno sguardo dentro',
-    faqTitle: 'Domande',
-    faq: [
-      ['Invia i miei dati da qualche parte?', "No. I layout sono salvati nel browser, sul tuo dispositivo. L'estensione non ha account né analisi e non fa richieste di rete per conto suo. I dettagli sono nell'informativa sulla privacy."],
-      ['Perché chiede il permesso «tabs»?', "Per leggere indirizzo e titolo di ogni tab e salvarli, e per aprire i tab quando ripristina un layout. Senza, l'estensione non può sapere quali pagine sono aperte. Non legge mai il contenuto di una pagina."],
-      ['A cosa servono gli altri permessi?', "«windows» legge e imposta posizione, dimensione e stato delle finestre. «system.display» legge la disposizione degli schermi per mettere le finestre sullo schermo giusto. «storage» conserva preset e impostazioni. «sidePanel» mostra il gestore nel pannello laterale di Chrome."],
-      ['Cosa succede alle finestre già aperte quando applico un layout?', 'Scegli una volta: sostituirle, sostituirle mantenendo le finestre con tab fissati, oppure aggiungere il layout accanto. Finché non scegli, non viene chiuso nulla, e Annulla riporta indietro ciò che fosse stato chiuso.'],
-      ['Quali tab vengono salvati?', 'Le pagine web (http e https). Pagine del browser, file locali e pagine di estensioni vengono saltati, e un layout importato da file viene filtrato allo stesso modo.'],
-      ['È gratuita?', 'Sì.'],
-    ],
-    footer: 'Window Layout Manager', privacyLink: 'Informativa sulla privacy', contact: 'Contatto',
-    privacy: {
-      title: 'Informativa sulla privacy', updated: 'Ultimo aggiornamento: ottobre 2026',
-      intro: 'Window Layout Manager salva la disposizione delle finestre e dei tab del tuo browser per poterla ripristinare in seguito.',
-      sections: [
-        ["Cosa conserva l'estensione", [
-          "Quando salvi un layout, conserva sul tuo dispositivo l'indirizzo web (URL) e il titolo di ogni tab delle tue finestre aperte, la posizione, la dimensione e lo stato di ogni finestra, e la dimensione e la posizione dei tuoi schermi.",
-          'Conserva anche le impostazioni (come applicare un layout, adattamento allo schermo, tema) e una breve cronologia delle tue modifiche, così puoi annullarle.',
-          'I tab che non sono pagine web (per esempio le pagine chrome:// e i file locali) non vengono salvati.']],
-        ['Dove viene conservato', [
-          "I layout e la cronologia delle modifiche stanno nella memoria locale delle estensioni del browser, solo su questo dispositivo.",
-          'Le impostazioni stanno nella memoria di sincronizzazione delle estensioni di Chrome, che segue il tuo profilo se hai attivato la sincronizzazione. I layout non sono conservati lì.']],
-        ['Cosa non fa', [
-          "Non invia alcun dato allo sviluppatore né a terzi. Non ha account, analisi, pubblicità né codice remoto. Non legge il contenuto delle pagine web."]],
-        ['Il tuo controllo', [
-          "Puoi eliminare qualsiasi layout dall'estensione ed esportare tutti i layout in un file che conservi tu. Rimuovendo l'estensione si rimuovono i suoi dati locali.",
-          "Un file esportato contiene URL e titoli dei tuoi tab. Trattalo come la cronologia di navigazione quando lo condividi."]],
-        ['Modifiche', ["Se questa informativa cambia in modo da influire sul trattamento dei tuoi dati, la modifica sarà descritta nella scheda dello store e nelle note di rilascio."]],
+      featuresTitle: 'And when one arrangement is not enough',
+      features: [
+        ['Layouts you can name', 'Save the windows and tabs of a task and reopen them with one click or a shortcut.'],
+        ['Nothing is reloaded', 'What is already open moves to its place, with whatever you were typing. Only what is missing opens. Nothing opens twice.'],
+        ['A layout for each desk', 'Choose a layout for a set of screens and it opens when you connect them.'],
+        ['Split View too', 'Two pages side by side in one window come back side by side, in the versions of Chrome that allow it.'],
+        ['Undo, always', 'Windows moved, closed or opened, layouts deleted or changed: one click takes it back.'],
+        ['Polite', 'A full-screen presentation is never touched. A minimized window waits until you open it.'],
       ],
+      galleryTitle: 'A look inside',
+      gallery: { popup: 'The toolbar popup after a monitor was connected: five windows are back in place, with an Undo button.', screens: 'The Screens tab, with a drawing of the desk and its five windows.', layouts: 'The list of saved layouts, right after one was applied.' },
+      priceTitle: sale ? 'Pay once' : 'Free during early access',
+      plans: sale ? [
+        { name: 'Free', price: '$0', text: 'For as long as you like.', points: ['Windows go back with one click', 'Unlimited layouts and sets of screens', 'Shortcuts, Split View, ready-made layouts', 'Undo, backup and restore'] },
+        { name: 'Pro', price, text: 'Once. No subscription.', points: ['Windows go back by themselves', 'Layouts open by themselves on the screens you choose', `${trialDays} days free, counted from the first time it helps you`, `Your money back within ${refundDays} days`], main: true },
+      ] : [
+        { name: 'Early access', price: '$0', text: 'Everything is unlocked.', points: ['Windows go back by themselves', 'Unlimited layouts and sets of screens', 'Shortcuts, Split View, ready-made layouts', 'Undo, backup and restore'], main: true },
+      ],
+      buy: `Get Pro, ${price}`, priceNote: sale ? 'You buy from us through Gumroad, not from Google. Install the extension first: the trial needs no card.' : 'When there is a price, it will be announced here and in the extension. Nothing will be charged without your say.',
+      faqTitle: 'Questions',
+      faq: [
+        ['Does it move the windows of other programs?', 'No. A browser extension can only see browser windows. If you want every program to follow, you need a desktop app; if your work happens in the browser, this is enough.'],
+        ['What does it send over the internet?', sale ? 'Nothing while you use it. If you buy Pro, the license key is sent to Gumroad once, when you activate it. There is no account, no analytics and no tracking.' : 'Nothing. There is no account, no analytics and no tracking.'],
+        ['What does it store about my screens?', 'The position of each window and short fingerprints of the open pages, to recognise a window after a restart. No addresses and no titles. Layouts that you save do contain addresses and titles: that is their purpose.'],
+        ['Why does Chrome say it can read my browsing history?', 'That is how Chrome describes the "tabs" permission. It is needed to read the address and title of open tabs, to save and reopen them. The content of pages is never read.'],
+        ['And private windows?', 'They are never saved in a layout. If you allow the extension in Incognito, their position is remembered, nothing else.'],
+        ['What happens on screens it has never seen?', 'It leaves your windows where they are and starts remembering. Only a window that ended up out of sight is brought back.'],
+        ...(sale ? [['What happens when the trial ends?', 'Nothing disappears. Windows go back with one click on the icon instead of by themselves.'], ['On how many computers can I use one key?', 'On all of your own. It is one payment per person.']] : []),
+      ],
+      footer: { privacy: 'Privacy', terms: 'Terms of sale', contact: 'Contact', by: 'Made by' },
+      privacy: {
+        title: 'Privacy policy', updated: updated.en,
+        intro: `${brand} arranges browser windows. It works on your computer, without an account and without telling anyone what you do.`,
+        sections: [
+          ['What it keeps, and where', [
+            'Places. For each set of screens: the size and position of the screens, the position, size and state of each window, and short fingerprints (32-bit hashes) of the pages it shows, used to recognise the window after a restart. No address and no title. Kept on this computer.',
+            'Layouts. Only when you save one: the address (URL) and title of each web tab, and the position, size and state of each window. Kept on this computer, with a short history so that you can undo.',
+            'Undo. The last layout you applied can be undone, so the addresses of the windows it closed are kept on this computer until you undo it or apply another one.',
+            'Settings, the start of the trial and the license key. Kept in Chrome\'s sync storage, so they follow you if Chrome Sync is on.']],
+          ['What it never does', [
+            'It does not send your windows, tabs, layouts or habits to anyone. It has no analytics, no advertising and no remote code, and it does not read the content of pages.',
+            'Private (Incognito) windows are never saved in a layout, and no fingerprint of their pages is taken.']],
+          ['The one request it can make', [
+            'If you buy a Pro license and press Activate, the license key and the product number are sent to Gumroad to check that the key is valid. Chrome asks for your permission first, and the permission is given back right after. This happens once per activation. As with any web request, Gumroad can see your IP address. Gumroad handles the payment under its own privacy policy; we receive from Gumroad what is needed for the sale, such as your email address.']],
+          ['Your control', [
+            'You can delete a layout, forget a set of screens or switch the memory off at any time. Removing the extension removes everything it kept on this computer.',
+            'A backup file that you export contains the addresses and titles of your tabs. Treat it like your browsing history.']],
+          ['Limited use', [`The use of information received from Chrome APIs follows the Chrome Web Store User Data Policy, including its Limited Use requirements.`]],
+          ['Changes', ['If this policy changes in a way that affects your data, the change is described in the store listing and in the release notes.']],
+        ],
+      },
+      terms: {
+        title: 'Terms of sale and refunds', updated: updated.en,
+        intro: sale ? `What you buy when you buy ${brand} Pro, and how to get your money back.` : `${brand} is in early access. Nothing is for sale yet. These terms will apply to ${brand} Pro when it is.`,
+        sections: [
+          ['Who sells', [sellerName ? `${brand} is made and sold by ${sellerName}. Payments are handled by Gumroad. Google does not sell this product and is not a party to the purchase.` : 'Payments are handled by Gumroad. Google does not sell this product and is not a party to the purchase.']],
+          ['What you get', [
+            `A license key for ${brand} Pro, for one person, on all the computers that person uses. It unlocks the automatic features: windows that go back by themselves, and layouts that open by themselves on the screens you choose.`,
+            `It is one payment of ${price}. If tax applies where you live, Gumroad shows the total before you pay. It is not a subscription and nothing renews. The key does not expire. It includes updates for as long as the extension is maintained.`,
+            'Everything else in the extension is free and does not need a key.']],
+          ['Try it first', [`The automatic features are free for ${trialDays} days, counted from the first time windows are put back. No card is needed.`]],
+          ['Refunds', [
+            `Changed your mind? Write within ${refundDays} days of the purchase and you get all of it back, whatever the reason. Reply to the Gumroad receipt${contactEmail ? ` or write to ${contactEmail}` : ''}.`,
+            'If you are a consumer in the European Union this is at least what your right of withdrawal gives you, and nothing here takes away your rights under the law.']],
+          ['What to expect', [
+            `${brand} moves browser windows through the functions Chrome offers to extensions. It cannot move the windows of other programs, and a future version of Chrome may change what is possible.`,
+            'It is provided as it is. To the extent the law allows, we are not liable for indirect damage, and our liability is limited to what you paid.']],
+        ],
+      },
     },
-  },
-};
+    it: {
+      lang: 'it', other: { code: 'en', label: 'English' },
+      title: `${brand}: le finestre del browser tornano a posto quando colleghi il monitor`,
+      description: `${brand} ricorda dov'era ogni finestra di Chrome su ogni insieme di schermi e la rimette a posto quando quegli schermi tornano. Salva anche layout di finestre. Niente lascia il tuo computer.`,
+      nav: [['#how', 'Come funziona'], ['#price', 'Prezzo'], ['#faq', 'Domande']],
+      heroTitle: 'Colleghi il monitor. Le finestre tornano a posto.',
+      heroSub: `${brand} ricorda dov'era ogni finestra del browser alla scrivania, a casa e sul solo portatile. Quando quegli schermi tornano, torna tutto quello che c'era sopra.`,
+      demoAlt: 'Un monitor viene staccato e le sue finestre si ammucchiano sul portatile. Viene ricollegato e ogni finestra torna al suo posto.',
+      cta: 'Aggiungi a Chrome', ctaSoon: 'Presto sul Chrome Web Store', ctaSecondary: sale ? 'Guarda il prezzo' : 'Come funziona',
+      note: 'Chrome 123 o successivo. Nessun account.',
+      problemTitle: 'La scena la conosci',
+      problem: 'Stacchi il portatile per una riunione e tutte le finestre ci cadono sopra in un mucchio. Torni, ricolleghi il monitor e le trascini una per una dove stavano. Di nuovo. Ogni giorno.',
+      howTitle: 'Funziona dal primo minuto',
+      how: [
+        ['La installi e te ne dimentichi', "Non c'è nulla da configurare. Disponi le finestre come vuoi: le posizioni si ricordano mentre lavori."],
+        ['Stacchi, ti sposti, ricolleghi', 'Ogni insieme di schermi ha la sua disposizione: scrivania, casa, sala riunioni, solo portatile.'],
+        ['È tutto di nuovo lì', 'Stesso schermo, stessa posizione, stessa dimensione, finestre massimizzate comprese. Non era quello che volevi? Annulla.'],
+      ],
+      featuresTitle: 'E quando una disposizione sola non basta',
+      features: [
+        ['Layout con un nome', "Salva le finestre e i tab di un'attività e riaprili con un clic o una scorciatoia."],
+        ['Niente viene ricaricato', 'Ciò che è già aperto va al suo posto, con quello che stavi scrivendo. Si apre solo ciò che manca. Niente si apre due volte.'],
+        ['Un layout per ogni scrivania', 'Scegli un layout per un insieme di schermi e si apre quando li colleghi.'],
+        ['Anche le schermate divise', 'Due pagine affiancate nella stessa finestra tornano affiancate, nelle versioni di Chrome che lo permettono.'],
+        ['Annulla, sempre', 'Finestre spostate, chiuse o aperte, layout eliminati o modificati: un clic e torna com\'era.'],
+        ['Educata', 'Una presentazione a schermo intero non si tocca mai. Una finestra ridotta a icona aspetta che la riapra tu.'],
+      ],
+      galleryTitle: 'Uno sguardo dentro',
+      gallery: { popup: 'Il popup della barra dopo aver collegato un monitor: cinque finestre sono di nuovo a posto, con il pulsante Annulla.', screens: 'La scheda Schermi, con il disegno della scrivania e delle sue cinque finestre.', layouts: "L'elenco dei layout salvati, subito dopo averne applicato uno." },
+      priceTitle: sale ? 'Paghi una volta' : "Gratis durante l'accesso anticipato",
+      plans: sale ? [
+        { name: 'Gratis', price: '$0', text: 'Per tutto il tempo che vuoi.', points: ['Le finestre tornano a posto con un clic', 'Layout e insiemi di schermi senza limiti', 'Scorciatoie, schermate divise, layout pronti', 'Annulla, backup e ripristino'] },
+        { name: 'Pro', price, text: 'Una volta sola. Nessun abbonamento.', points: ['Le finestre tornano a posto da sole', 'I layout si aprono da soli sugli schermi che scegli', `${trialDays} giorni gratis, contati dalla prima volta che ti serve`, `Soldi indietro entro ${refundDays} giorni`], main: true },
+      ] : [
+        { name: 'Accesso anticipato', price: '$0', text: 'È tutto sbloccato.', points: ['Le finestre tornano a posto da sole', 'Layout e insiemi di schermi senza limiti', 'Scorciatoie, schermate divise, layout pronti', 'Annulla, backup e ripristino'], main: true },
+      ],
+      buy: `Prendi Pro, ${price}`, priceNote: sale ? "Compri da noi tramite Gumroad, non da Google. Prima installa l'estensione: per la prova non serve una carta." : "Quando ci sarà un prezzo verrà annunciato qui e nell'estensione. Niente verrà addebitato senza che tu lo decida.",
+      faqTitle: 'Domande',
+      faq: [
+        ['Sposta anche le finestre degli altri programmi?', "No. Un'estensione vede solo le finestre del browser. Se vuoi che ogni programma ti segua serve un'app per il computer; se lavori nel browser, questa basta."],
+        ['Cosa invia su internet?', sale ? "Niente mentre la usi. Se compri Pro, la chiave di licenza viene inviata a Gumroad una volta, quando la attivi. Nessun account, nessuna statistica, nessun tracciamento." : 'Niente. Nessun account, nessuna statistica, nessun tracciamento.'],
+        ['Cosa conserva dei miei schermi?', 'La posizione di ogni finestra e brevi impronte delle pagine aperte, per riconoscere una finestra dopo un riavvio. Nessun indirizzo e nessun titolo. I layout che salvi tu contengono invece indirizzi e titoli: servono a quello.'],
+        ['Perché Chrome dice che può leggere la cronologia?', 'È il modo in cui Chrome descrive il permesso «tabs». Serve a leggere indirizzo e titolo dei tab aperti, per salvarli e riaprirli. Il contenuto delle pagine non viene mai letto.'],
+        ['E le finestre in incognito?', "Non finiscono mai in un layout. Se permetti l'estensione in incognito, se ne ricorda la posizione e nient'altro."],
+        ['Cosa succede su schermi mai visti prima?', 'Lascia le finestre dove sono e comincia a ricordare. Riporta indietro solo una finestra finita fuori vista.'],
+        ...(sale ? [['Cosa succede quando finisce la prova?', "Non sparisce niente. Le finestre tornano a posto con un clic sull'icona invece che da sole."], ['Su quanti computer vale una chiave?', 'Su tutti i tuoi. È un pagamento a persona.']] : []),
+      ],
+      footer: { privacy: 'Privacy', terms: 'Condizioni di vendita', contact: 'Contatto', by: 'Realizzata da' },
+      privacy: {
+        title: 'Informativa sulla privacy', updated: updated.it,
+        intro: `${brand} dispone le finestre del browser. Lavora sul tuo computer, senza account e senza raccontare a nessuno cosa fai.`,
+        sections: [
+          ['Cosa conserva, e dove', [
+            "Posizioni. Per ogni insieme di schermi: dimensione e posizione degli schermi, posizione, dimensione e stato di ogni finestra, e brevi impronte (hash a 32 bit) delle pagine che mostra, usate per riconoscere la finestra dopo un riavvio. Nessun indirizzo e nessun titolo. Restano su questo computer.",
+            "Layout. Solo quando ne salvi uno: indirizzo (URL) e titolo di ogni tab web, e posizione, dimensione e stato di ogni finestra. Restano su questo computer, con una breve cronologia per poter annullare.",
+            "Annulla. L'ultimo layout applicato si può annullare, quindi gli indirizzi delle finestre che ha chiuso restano su questo computer finché non lo annulli o ne applichi un altro.",
+            "Impostazioni, inizio della prova e chiave di licenza. Stanno nella memoria di sincronizzazione di Chrome, così ti seguono se la sincronizzazione è attiva."]],
+          ['Cosa non fa mai', [
+            "Non invia alcun dato su finestre, tab, layout o abitudini a nessuno. Non ha statistiche, pubblicità né codice remoto, e non legge il contenuto delle pagine.",
+            "Le finestre in incognito non finiscono mai in un layout, e delle loro pagine non viene presa nemmeno l'impronta."]],
+          ["L'unica richiesta che può fare", [
+            "Se compri una licenza Pro e premi Attiva, la chiave di licenza e il numero del prodotto vengono inviati a Gumroad per controllare che la chiave sia valida. Chrome ti chiede prima il permesso, che viene restituito subito dopo. Succede una volta per attivazione. Come per ogni richiesta web, Gumroad può vedere il tuo indirizzo IP. Gumroad gestisce il pagamento secondo la propria informativa; da Gumroad riceviamo ciò che serve alla vendita, come il tuo indirizzo email."]],
+          ['Il tuo controllo', [
+            "Puoi eliminare un layout, dimenticare un insieme di schermi o spegnere la memoria quando vuoi. Rimuovendo l'estensione si rimuove tutto ciò che ha conservato su questo computer.",
+            'Un file di backup che esporti contiene indirizzi e titoli dei tuoi tab. Trattalo come la tua cronologia di navigazione.']],
+          ['Uso limitato', ["L'uso delle informazioni ricevute dalle API di Chrome rispetta la User Data Policy del Chrome Web Store, compresi i requisiti di uso limitato (Limited Use)."]],
+          ['Modifiche', ['Se questa informativa cambia in modo da influire sui tuoi dati, la modifica viene descritta nella scheda dello store e nelle note di rilascio.']],
+        ],
+      },
+      terms: {
+        title: 'Condizioni di vendita e rimborsi', updated: updated.it,
+        intro: sale ? `Cosa compri quando compri ${brand} Pro, e come riavere i soldi.` : `${brand} è in accesso anticipato. Per ora non è in vendita nulla. Queste condizioni varranno per ${brand} Pro quando lo sarà.`,
+        sections: [
+          ['Chi vende', [sellerName ? `${brand} è realizzata e venduta da ${sellerName}. I pagamenti sono gestiti da Gumroad. Google non vende questo prodotto e non è parte dell'acquisto.` : "I pagamenti sono gestiti da Gumroad. Google non vende questo prodotto e non è parte dell'acquisto."]],
+          ['Cosa ottieni', [
+            `Una chiave di licenza per ${brand} Pro, per una persona, su tutti i computer che quella persona usa. Sblocca le funzioni automatiche: finestre che tornano a posto da sole e layout che si aprono da soli sugli schermi che scegli.`,
+            `È un solo pagamento di ${price}. Se nel tuo paese si applicano imposte, Gumroad mostra il totale prima del pagamento. Non è un abbonamento e nulla si rinnova. La chiave non scade. Comprende gli aggiornamenti finché l'estensione viene mantenuta.`,
+            "Tutto il resto dell'estensione è gratuito e non richiede una chiave."]],
+          ['Prima provala', [`Le funzioni automatiche sono gratis per ${trialDays} giorni, contati dalla prima volta che le finestre vengono rimesse a posto. Non serve una carta.`]],
+          ['Rimborsi', [
+            `Hai cambiato idea? Scrivi entro ${refundDays} giorni dall'acquisto e riavrai l'intera somma, qualunque sia il motivo. Rispondi alla ricevuta di Gumroad${contactEmail ? ` o scrivi a ${contactEmail}` : ''}.`,
+            "Se sei un consumatore nell'Unione Europea, questo è almeno ciò che ti dà il diritto di recesso, e nulla qui limita i tuoi diritti di legge."]],
+          ['Cosa aspettarti', [
+            `${brand} sposta le finestre del browser con le funzioni che Chrome offre alle estensioni. Non può spostare le finestre di altri programmi, e una versione futura di Chrome può cambiare ciò che è possibile.`,
+            'È fornita così com\'è. Nei limiti di legge non rispondiamo di danni indiretti, e la nostra responsabilità è limitata a quanto hai pagato.']],
+        ],
+      },
+    },
+  };
+}
 
 const CSS = `
 :root{color-scheme:light dark;--accent:light-dark(#4f46e5,#a5b4fc);--accent-strong:light-dark(#4338ca,#c7d2fe);--on-accent:light-dark(#fff,#0e1020);--bg:light-dark(#f6f6fb,#0e1020);--surface:light-dark(#fff,#171a30);--border:light-dark(#dcdff0,#2c3158);--text:light-dark(#14142b,#e9ebf7);--muted:light-dark(#585d7a,#a3a9cc);--soft:light-dark(#e0e7ff,#2a2e63);--font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:var(--font);color:var(--text);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased}
-a{color:var(--accent-strong)}a:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+a{color:var(--accent-strong)}a:focus-visible,.btn:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
 .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
 header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
 header.top .wrap{display:flex;align-items:center;gap:20px;min-height:60px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);text-decoration:none}.brand img{width:30px;height:30px;border-radius:8px}
 nav.links{display:flex;gap:18px;margin-left:auto;font-size:15px}nav.links a{color:var(--muted);text-decoration:none}nav.links a:hover{color:var(--text)}
 .lang{font-size:14px;border:1px solid var(--border);padding:4px 10px;border-radius:999px;text-decoration:none;color:var(--text)}
-.hero{margin:32px 0 0;border-radius:28px;color:#fff;background:radial-gradient(120% 140% at 12% 0%,#6366f1 0%,#4338ca 52%,#2e2a8a 100%);box-shadow:0 24px 60px rgba(55,48,163,.35);overflow:hidden}
-.hero .wrap{padding:64px 40px 0;text-align:center}.hero h1{font-size:clamp(32px,6vw,58px);line-height:1.06;letter-spacing:-.03em;margin:0 auto;max-width:760px;text-wrap:balance}
-.hero p.sub{font-size:clamp(17px,2.4vw,21px);color:#e0e7ff;max-width:600px;margin:18px auto 0;text-wrap:balance}
-.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:30px}
+.hero{margin:28px 0 0;border-radius:28px;color:#fff;background:radial-gradient(120% 140% at 12% 0%,#6366f1 0%,#4338ca 52%,#2e2a8a 100%);box-shadow:0 24px 60px rgba(55,48,163,.35);overflow:hidden}
+.hero .wrap{padding:56px 40px 44px;text-align:center}.hero h1{font-size:clamp(32px,6vw,60px);line-height:1.05;letter-spacing:-.03em;margin:0 auto;max-width:780px;text-wrap:balance}
+.hero p.sub{font-size:clamp(17px,2.4vw,21px);line-height:1.5;color:#e0e7ff;max-width:640px;margin:18px auto 0;text-wrap:balance}
+.hero img.demo{display:block;width:min(100%,680px);height:auto;margin:36px auto 0}
+.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border-radius:14px;font-weight:650;font-size:16px;text-decoration:none;border:1px solid transparent}
 .btn.primary{background:#fff;color:#2e2a8a}.btn.primary:hover{background:#eef0ff}.btn.ghost{color:#fff;border-color:rgba(255,255,255,.45)}.btn.ghost:hover{background:rgba(255,255,255,.12)}
 .btn.disabled{background:rgba(255,255,255,.18);color:#fff;cursor:default;border-color:rgba(255,255,255,.25)}
-.note{margin-top:14px;font-size:14px;color:#c7d2fe}
-.hero img.shot{display:block;width:min(100%,900px);height:auto;margin:20px auto 0}
-section{padding:72px 0 0}h2{font-size:clamp(26px,4vw,36px);letter-spacing:-.02em;line-height:1.15;margin:0 0 28px;text-align:center;text-wrap:balance}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.btn.accent{background:var(--accent);color:var(--on-accent);width:100%}.btn.accent:hover{background:var(--accent-strong)}
+.note{margin:14px 0 0;font-size:14px;color:#c7d2fe}
+section{padding:76px 0 0;scroll-margin-top:40px}h2{font-size:clamp(26px,4vw,38px);letter-spacing:-.02em;line-height:1.15;margin:0 0 28px;text-align:center;text-wrap:balance}
+.lead{max-width:640px;margin:-10px auto 0;text-align:center;font-size:clamp(18px,2.4vw,22px);color:var(--muted);text-wrap:pretty}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px}.card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--muted)}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;counter-reset:s}.step{display:flex;gap:14px;align-items:flex-start}
-.step .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700}.step h3{margin:0;font-size:18px}.step p{margin:2px 0 0;color:var(--muted)}
-.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}.gallery img{width:100%;height:auto;display:block;border-radius:16px;border:1px solid var(--border)}
-details{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin-bottom:10px}summary{cursor:pointer;font-weight:650;font-size:17px}details p{margin:10px 0 0;color:var(--muted)}
-footer{margin-top:80px;border-top:1px solid var(--border);padding:28px 0 48px;color:var(--muted);font-size:14px}footer .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:center}footer a{color:var(--muted)}
-.doc{max-width:720px;margin:48px auto 0;padding:0 24px}.doc h1{font-size:clamp(30px,5vw,42px);letter-spacing:-.02em;margin:0 0 6px}.doc h2{text-align:left;font-size:22px;margin:36px 0 10px}.doc p{margin:0 0 12px;color:var(--muted)}.doc .updated{font-size:14px}
-@media (max-width:640px){nav.links a:not(:last-child){display:none}.hero .wrap{padding:44px 20px 0}.cta .btn{width:100%}}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px}.step{display:flex;gap:14px;align-items:flex-start}
+.step .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700}.step h3{margin:2px 0 0;font-size:18px;line-height:1.3}.step p{margin:4px 0 0;color:var(--muted)}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-radius:28px;background:radial-gradient(120% 140% at 12% 0%,#6366f1 0%,#4338ca 52%,#2e2a8a 100%);padding:16px}.gallery img{width:100%;height:auto;display:block}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;max-width:760px;margin:0 auto}.plans.one{max-width:400px}
+.plan{display:flex;flex-direction:column;gap:14px;padding:26px}.plan.main{border:2px solid var(--accent)}.plan .price{font-size:44px;font-weight:750;letter-spacing:-.03em;line-height:1;color:var(--text)}.plan ul{list-style:none;margin:0;padding:0;display:grid;align-content:start;gap:8px;flex:1}.plan li{padding-left:26px;position:relative}.plan li::before{content:"";position:absolute;left:3px;top:.42em;width:12px;height:6px;border-left:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(-45deg)}
+.small{font-size:14px;color:var(--muted);text-align:center;max-width:560px;margin:18px auto 0;text-wrap:balance}
+.faq{max-width:760px;margin:0 auto}details{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin-bottom:10px}summary{cursor:pointer;font-weight:650;font-size:17px}details p{margin:10px 0 0;color:var(--muted)}
+footer{margin-top:80px;border-top:1px solid var(--border);padding:28px 0 48px;color:var(--muted);font-size:14px}footer .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}footer a{color:var(--muted)}
+.doc{max-width:720px;margin:48px auto 0;padding:0 24px}.doc h1{font-size:clamp(30px,5vw,42px);letter-spacing:-.02em;line-height:1.1;margin:0 0 10px}.doc h2{text-align:left;font-size:22px;margin:36px 0 10px}.doc p{margin:0 0 12px;color:var(--muted)}.doc .updated{font-size:14px}
+@media (max-width:720px){.gallery{grid-template-columns:1fr}.gallery img{max-width:380px;margin:0 auto}nav.links a:not([href$="#price"]){display:none}.hero .wrap{padding:40px 20px 32px}.cta .btn{width:100%}section{padding-top:60px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 `;
 
-const IMAGES = ['screenshot-1.jpg', 'screenshot-2.jpg', 'screenshot-3.jpg', 'screenshot-4.jpg', 'screenshot-5.jpg'];
+const PAGES = ['index.html', 'privacy.html', 'terms.html'];
+const GALLERY = ['popup', 'screens', 'layouts'];
 
-function head(c, title, description, rel) {
+function frame(c, config, { file, title, description, main, doc }) {
+  const rel = c.lang === 'en' ? '' : '../'; // images and the style sheet are shared
+  const home = file === 'index.html' ? '' : 'index.html';
+  const other = c.other.code === 'it' ? `it/${file}` : `../${file}`;
+  const base = config.siteUrl.replace(/\/$/, '');
+  const address = lang => `${base}/${lang === 'it' ? 'it/' : ''}${file === 'index.html' ? '' : file}`;
+  const f = c.footer;
   return `<!doctype html>
 <html lang="${c.lang}">
 <head>
@@ -162,95 +251,102 @@ function head(c, title, description, rel) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="icon" href="${rel}img/icon.png">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:type" content="website">
+${base ? `<meta property="og:image" content="${esc(base)}/img/${c.lang}/share.jpg">
+<link rel="canonical" href="${esc(address(c.lang))}">
+<link rel="alternate" hreflang="en" href="${esc(address('en'))}">
+<link rel="alternate" hreflang="it" href="${esc(address('it'))}">
+` : ''}<link rel="icon" href="${rel}img/icon.png">
 <link rel="stylesheet" href="${rel}style.css">
-</head>`;
-}
-
-function header(c, rel, pagePath) {
-  // Page links stay in the same language folder; only images and the stylesheet use `rel`.
-  const home = pagePath === 'index.html' ? '' : 'index.html';
-  const switchTo = c.other.code === 'it' ? `it/${pagePath}` : `../${pagePath}`;
-  return `<header class="top"><div class="wrap">
-<a class="brand" href="index.html"><img src="${rel}img/icon.png" alt="" width="30" height="30"><span>Window Layout Manager</span></a>
-<nav class="links" aria-label="Main"><a href="${home}#features">${esc(c.nav.features)}</a><a href="${home}#how">${esc(c.nav.how)}</a><a href="${home}#faq">${esc(c.nav.faq)}</a><a href="privacy.html">${esc(c.nav.privacy)}</a></nav>
-<a class="lang" href="${switchTo}" hreflang="${c.other.code}" lang="${c.other.code}">${esc(c.other.label)}</a>
-</div></header>`;
-}
-
-function footer(c, rel) {
-  const contact = CONTACT_EMAIL ? `<a href="mailto:${esc(CONTACT_EMAIL)}">${esc(c.contact)}: ${esc(CONTACT_EMAIL)}</a>` : '';
-  return `<footer><div class="wrap"><span>${esc(c.footer)}</span><a href="privacy.html">${esc(c.privacyLink)}</a>${contact}</div></footer>`;
-}
-
-function landing(c, rel) {
-  const cta = STORE_URL
-    ? `<a class="btn primary" href="${esc(STORE_URL)}">${esc(c.cta)}</a>`
-    : `<span class="btn disabled" role="note">${esc(c.ctaSoon)}</span>`;
-  const features = c.features.map(([t, d]) => `<div class="card"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('\n');
-  const steps = c.how.map(([t, d], i) => `<div class="step"><span class="n" aria-hidden="true">${i + 1}</span><div><h3>${esc(t)}</h3><p>${esc(d)}</p></div></div>`).join('\n');
-  const faq = c.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n');
-  const gallery = IMAGES.slice(1).map((f, i) => `<img src="${rel}img/${c.lang}/${f}" alt="${esc(c.features[[1, 1, 2, 5][i]][0])}" loading="lazy" width="1280" height="800">`).join('\n');
-  return `${head(c, c.title, c.description, rel)}
+</head>
 <body>
-${header(c, rel, 'index.html')}
-<main>
-<div class="wrap"><div class="hero"><div class="wrap">
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html"><img src="${rel}img/icon.png" alt="" width="30" height="30"><span>${esc(config.brand)}</span></a>
+<nav class="links" aria-label="${esc(config.brand)}">${c.nav.map(([to, label]) => `<a href="${home}${to}">${esc(label)}</a>`).join('')}</nav>
+<a class="lang" href="${other}" hreflang="${c.other.code}" lang="${c.other.code}">${esc(c.other.label)}</a>
+</div></header>
+<main${doc ? ' class="doc"' : ''}>
+${main(rel)}
+</main>
+<footer><div class="wrap"><span>${config.sellerName ? `${esc(f.by)} ${esc(config.sellerName)}` : esc(config.brand)}</span><a href="privacy.html">${esc(f.privacy)}</a><a href="terms.html">${esc(f.terms)}</a>${config.contactEmail ? `<a href="mailto:${esc(config.contactEmail)}">${esc(f.contact)}: ${esc(config.contactEmail)}</a>` : ''}</div></footer>
+</body></html>
+`;
+}
+
+function landing(c, config) {
+  const sale = PRO.forSale(config);
+  const card = ([title, text]) => `<div class="card"><h3>${esc(title)}</h3><p>${esc(text)}</p></div>`;
+  const plan = p => `<div class="card plan${p.main ? ' main' : ''}"><h3>${esc(p.name)}</h3><div class="price">${esc(p.price)}</div><p>${esc(p.text)}</p><ul>${p.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${p.main && sale ? `<a class="btn accent" href="${esc(config.checkoutUrl)}">${esc(c.buy)}</a>` : ''}</div>`;
+  const install = config.storeUrl
+    ? `<a class="btn primary" href="${esc(config.storeUrl)}">${esc(c.cta)}</a>`
+    : `<span class="btn disabled" role="note">${esc(c.ctaSoon)}</span>`;
+  return frame(c, config, {
+    file: 'index.html', title: c.title, description: c.description,
+    main: rel => `<div class="wrap"><div class="hero"><div class="wrap">
 <h1>${esc(c.heroTitle)}</h1><p class="sub">${esc(c.heroSub)}</p>
-<div class="cta">${cta}<a class="btn ghost" href="#how">${esc(c.ctaSecondary)}</a></div>
-<p class="note">${esc(c.freeNote)}</p>
-<img class="shot" src="${rel}img/${c.lang}/hero.png" alt="${esc(c.heroAlt)}">
+<img class="demo" src="${rel}img/demo.svg" alt="${esc(c.demoAlt)}" width="640" height="250">
+<div class="cta">${install}<a class="btn ghost" href="${sale ? '#price' : '#how'}">${esc(c.ctaSecondary)}</a></div>
+<p class="note">${esc(c.note)}</p>
 </div></div></div>
-<div class="wrap"><section id="features"><h2>${esc(c.featuresTitle)}</h2><div class="grid">
-${features}
-</div></section>
+<div class="wrap">
+<section><h2>${esc(c.problemTitle)}</h2><p class="lead">${esc(c.problem)}</p></section>
 <section id="how"><h2>${esc(c.howTitle)}</h2><div class="steps">
-${steps}
+${c.how.map(([title, text], i) => `<div class="step"><span class="n" aria-hidden="true">${i + 1}</span><div><h3>${esc(title)}</h3><p>${esc(text)}</p></div></div>`).join('\n')}
 </div></section>
 <section><h2>${esc(c.galleryTitle)}</h2><div class="gallery">
-${gallery}
+${GALLERY.map(name => `<img src="${rel}img/${c.lang}/${name}.png" alt="${esc(c.gallery[name])}" loading="lazy">`).join('\n')}
 </div></section>
-<section id="faq"><h2>${esc(c.faqTitle)}</h2>
-${faq}
-</section></div>
-</main>
-${footer(c, rel)}
-</body></html>
-`;
+<section><h2>${esc(c.featuresTitle)}</h2><div class="grid">
+${c.features.map(card).join('\n')}
+</div></section>
+<section id="price"><h2>${esc(c.priceTitle)}</h2><div class="plans${c.plans.length === 1 ? ' one' : ''}">
+${c.plans.map(plan).join('\n')}
+</div><p class="small">${esc(c.priceNote)}</p></section>
+<section id="faq"><h2>${esc(c.faqTitle)}</h2><div class="faq">
+${c.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n')}
+</div></section>
+</div>`,
+  });
 }
 
-function privacy(c, rel) {
-  const p = c.privacy;
-  const body = p.sections.map(([h, paras]) => `<h2>${esc(h)}</h2>\n${paras.map(t => `<p>${esc(t)}</p>`).join('\n')}`).join('\n');
-  const contact = CONTACT_EMAIL ? `<h2>${esc(c.contact)}</h2>\n<p><a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a></p>` : '';
-  return `${head(c, `${p.title} · Window Layout Manager`, p.intro, rel)}
-<body>
-${header(c, rel, 'privacy.html')}
-<main class="doc"><h1>${esc(p.title)}</h1><p class="updated">${esc(p.updated)}</p>
-<p>${esc(p.intro)}</p>
-${body}
-${contact}
-</main>
-${footer(c, rel)}
-</body></html>
-`;
+function documentPage(c, config, file, d) {
+  return frame(c, config, {
+    file, title: `${d.title} · ${config.brand}`, description: d.intro, doc: true,
+    main: () => `<h1>${esc(d.title)}</h1><p class="updated">${esc(d.updated)}</p>
+<p>${esc(d.intro)}</p>
+${d.sections.map(([title, paragraphs]) => `<h2>${esc(title)}</h2>\n${paragraphs.map(p => `<p>${esc(p)}</p>`).join('\n')}`).join('\n')}`,
+  });
 }
 
-function write(file, content) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, content);
-  console.log('wrote', path.relative(root, file));
+// Returns { 'it/index.html': html, ... } for a configuration.
+function render(config = CONFIG) {
+  const files = {};
+  for (const c of Object.values(copy(config))) {
+    const folder = c.lang === 'en' ? '' : `${c.lang}/`;
+    files[`${folder}index.html`] = landing(c, config);
+    files[`${folder}privacy.html`] = documentPage(c, config, 'privacy.html', c.privacy);
+    files[`${folder}terms.html`] = documentPage(c, config, 'terms.html', c.terms);
+  }
+  return files;
 }
 
-fs.rmSync(OUT, { recursive: true, force: true });
-write(path.join(OUT, 'style.css'), CSS.trim() + '\n');
-fs.mkdirSync(path.join(OUT, 'img'), { recursive: true });
-fs.copyFileSync(path.join(root, 'icons', 'icon128.png'), path.join(OUT, 'img', 'icon.png'));
-for (const lang of ['en', 'it']) {
-  fs.mkdirSync(path.join(OUT, 'img', lang), { recursive: true });
-  for (const f of [...IMAGES, 'hero.png']) fs.copyFileSync(path.join(root, 'store', lang, f), path.join(OUT, 'img', lang, f));
+function build() {
+  const out = path.join(root, 'site');
+  fs.rmSync(out, { recursive: true, force: true });
+  const write = (name, content) => { const file = path.join(out, name); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, content); };
+  write('style.css', CSS.trim() + '\n');
+  write('img/icon.png', fs.readFileSync(path.join(root, 'icons', 'icon128.png')));
+  write('img/demo.svg', fs.readFileSync(path.join(root, 'icons', 'demo.svg')));
+  for (const lang of ['en', 'it']) {
+    for (const name of GALLERY) write(`img/${lang}/${name}.png`, fs.readFileSync(path.join(root, 'store', lang, `${name}.png`)));
+    write(`img/${lang}/share.jpg`, fs.readFileSync(path.join(root, 'store', lang, 'promo-marquee.jpg')));
+  }
+  const files = render();
+  for (const [name, html] of Object.entries(files)) write(name, html);
+  console.log(`site/: ${Object.keys(files).length} pages, ${PRO.forSale(CONFIG) ? `for sale at ${CONFIG.priceLabel}` : 'early access, no price shown'}`);
 }
-write(path.join(OUT, 'index.html'), landing(COPY.en, ''));
-write(path.join(OUT, 'privacy.html'), privacy(COPY.en, ''));
-write(path.join(OUT, 'it', 'index.html'), landing(COPY.it, '../'));
-write(path.join(OUT, 'it', 'privacy.html'), privacy(COPY.it, '../'));
+
+if (require.main === module) build();
+module.exports = { render, PAGES };

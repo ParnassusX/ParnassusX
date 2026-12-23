@@ -27,7 +27,8 @@ main('Pro', async () => {
   const address = `http://127.0.0.1:${gumroad.address().port}`;
 
   const extension = extensionCopy({
-    'lib/config.js': text => text.replace(/checkoutUrl: '[^']*'/, `checkoutUrl: '${address}/buy'`).replace(/productId: '[^']*'/, "productId: 'test-product=='").replace(/verifyUrl: '[^']*'/, `verifyUrl: '${address}/v2/licenses/verify'`),
+    'lib/config.js': text => text.replace(/checkoutUrl: '[^']*'/, `checkoutUrl: '${address}/buy'`).replace(/productId: '[^']*'/, "productId: 'test-product=='").replace(/verifyUrl: '[^']*'/, `verifyUrl: '${address}/v2/licenses/verify'`)
+      .replace(/siteUrl: '[^']*'/, `siteUrl: '${address}/buy/site/'`).replace(/contactEmail: '[^']*'/, "contactEmail: 'help@example.com'"),
     'manifest.json': text => JSON.stringify({ ...JSON.parse(text), host_permissions: ['http://127.0.0.1/*'] }),
   });
   const d = await desk({ extension });
@@ -106,6 +107,9 @@ main('Pro', async () => {
     check('no further request is ever made', requests.length === 3, requests.length);
     await panel.click('#remove-key');
     check('the key can be taken off this browser', /trial is over/.test(await until(() => card.textContent(), text => /trial is over/.test(text))));
+    await panel.click('#tab-settings');
+    const links = await panel.locator('#about a').evaluateAll(as => as.map(a => a.getAttribute('href')));
+    check('the settings lead to privacy, terms and the seller', links.length === 3 && links[0] === `${address}/buy/site/privacy.html` && links[1] === `${address}/buy/site/terms.html` && links[2].startsWith('mailto:help@example.com'), links);
     check('no page reported an error', d.errors.length === 0, d.errors);
   } finally { await d.close(); gumroad.close(); }
 });
