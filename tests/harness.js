@@ -163,4 +163,4 @@ function main(name, test) {
   });
 }
 
-module.exports = { EXT_DIR, SHOTS: process.env.SCREENSHOT_DIR, LAPTOP, DESK, wait, until, check, same, start, desk, pages, extensionCopy, main };
+module.exports = { temporaryFolder, EXT_DIR, SHOTS: process.env.SCREENSHOT_DIR, LAPTOP, DESK, wait, until, check, same, start, desk, pages, extensionCopy, main };

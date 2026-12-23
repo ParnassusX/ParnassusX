@@ -1,16 +1,21 @@
-"""Changes a screen of this computer for a few seconds, then puts it back.
+"""Changes the screens of this computer for a short while, then puts them back.
 Used by tools/live-check.js. Windows only.
 
-    python live-check.py show             what would change; nothing is touched
-    python live-check.py resolution 6     a lower resolution for 6 seconds
-    python live-check.py unplug 6         only the main screen for 6 seconds
+    python live-check.py show           what would change; nothing is touched
+    python live-check.py resolution     a lower resolution on the external screen
+    python live-check.py unplug         only the main screen, as if unplugged
 
-The change is never written to the registry, and it is undone even when
-something fails. Windows of other programs that moved because of it are put back
-where they were. Their titles are never read out.
+With the last two it takes commands from its input, one per line: "away" makes the
+change, "home" takes it back, "end" finishes. It also finishes, and puts the
+screens back, when its input closes or nobody has spoken for a minute.
+
+The change is never written to the registry. Windows of other programs that moved
+because of it are put back where they were. Their titles are never read out.
 """
 import ctypes
+import queue
 import sys
+import threading
 import time
 from ctypes import wintypes
 
@@ -195,13 +200,35 @@ def put_back(saved):
 
 # ---- The check --------------------------------------------------------------
 
+PATIENCE_S = 60
+
+
 def say(*words):
     print(*words, flush=True)
 
 
+def commands():
+    """The lines of the input; "end" when it closes or stays silent for too long."""
+    lines = queue.Queue()
+
+    def listen():
+        for line in sys.stdin:
+            lines.put(line.strip())
+        lines.put('end')
+
+    threading.Thread(target=listen, daemon=True).start()
+    while True:
+        try:
+            line = lines.get(timeout=PATIENCE_S)
+        except queue.Empty:
+            line = 'end'
+        yield line
+        if line == 'end':
+            return
+
+
 def main():
     how = sys.argv[1] if len(sys.argv) > 1 else 'show'
-    seconds = float(sys.argv[2]) if len(sys.argv) > 2 else 6
     before = screens()
     external = next((name for name, main_screen, _ in before if not main_screen), None)
     target = external or before[0][0]
@@ -213,31 +240,46 @@ def main():
         say(f'would change {target} to {lower.width}x{lower.height}' if lower else f'{target} has no smaller mode')
         say(f'windows of other programs: {len(other_windows())}')
         return 0
-    if how == 'unplug' and not external:
-        say('NOTHING there is only one screen')
-        return 2
-    if how == 'resolution' and not lower:
-        say('NOTHING no smaller mode')
+    if (how == 'unplug' and not external) or (how == 'resolution' and not lower):
+        say('NOTHING this computer has no second screen' if how == 'unplug' else 'NOTHING no smaller resolution')
         return 2
 
     arrangement = read_arrangement()
     others = other_windows()
-    try:
+
+    def away():
         if how == 'unplug':
-            error = user32.SetDisplayConfig(0, None, 0, None, 0x80 | 0x1)  # apply, main screen only
-        else:
-            error = user32.ChangeDisplaySettingsExW(target, ctypes.byref(lower), None, 0, None)
-        say('CHANGED' if error == 0 else f'NOTHING error {error}')
-        time.sleep(seconds if error == 0 else 0)
-    finally:
+            return user32.SetDisplayConfig(0, None, 0, None, 0x80 | 0x1)  # apply, main screen only
+        return user32.ChangeDisplaySettingsExW(target, ctypes.byref(lower), None, 0, None)
+
+    def home():
+        if screens() == before:
+            return True
         if how == 'resolution':
             user32.ChangeDisplaySettingsExW(None, None, None, 0, None)  # back to the user's own settings
         if screens() != before:
             write_arrangement(arrangement)
-        say('RESTORED', 'same' if screens() == before else 'DIFFERENT')
-    time.sleep(7)  # let Windows and the extension finish first
-    moved, fixed = put_back(others)
-    say(f'OTHERS {len(others)} open, {moved} moved, {fixed} put back')
+        if screens() != before:
+            user32.SetDisplayConfig(0, None, 0, None, 0x80 | 0x4)  # apply, extended desktop as Windows remembers it
+        for _ in range(20):  # a monitor can take a moment to answer
+            if screens() == before:
+                return True
+            time.sleep(0.25)
+        return False
+
+    say('READY')
+    try:
+        for command in commands():
+            if command == 'away':
+                error = away()
+                say('AWAY' if error == 0 else f'NOTHING error {error}')
+            elif command == 'home':
+                say('HOME', 'same' if home() else 'DIFFERENT')
+    finally:
+        same = home()
+        time.sleep(3)  # let Windows finish first
+        moved, fixed = put_back(others)
+        say(f'END {"same" if same else "DIFFERENT"}; other windows: {len(others)} open, {moved} out of place, {fixed} put back')
     return 0
 
 
