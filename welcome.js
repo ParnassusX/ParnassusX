@@ -13,6 +13,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   automatic.addEventListener('change', () => send({ action: 'setScreenMode', mode: automatic.checked ? 'auto' : 'ask' }));
 
+  document.getElementById('startup').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://settings/onStartup' }));
+
   document.getElementById('finish').addEventListener('click', () => window.close());
 
   // Opening the side panel needs a user gesture, which this click provides.

@@ -3,7 +3,7 @@
     "message": "Sash: gestore di layout delle finestre"
   },
   "appDescription": {
-    "message": "Colleghi il monitor e ogni finestra del browser torna al suo posto. Salva layout di finestre e tab e riaprili con un clic."
+    "message": "Le finestre tornano al loro posto su ogni insieme di schermi, anche dopo aver chiuso Chrome. Salva e riapri layout di finestre."
   },
   "actionTitle": {
     "message": "Sash"

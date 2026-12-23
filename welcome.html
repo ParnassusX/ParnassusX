@@ -10,9 +10,9 @@
   <main class="welcome-page">
     <header class="hero">
       <p class="hero-brand"><img src="icons/icon128.png" alt="" width="28" height="28"> <span data-brand>Sash</span></p>
-      <h1>Plug in your monitor. Your windows go back.</h1>
+      <h1>Open your laptop at the desk. Your windows are already in place.</h1>
       <img class="hero-demo" src="icons/demo.svg" alt="A monitor is unplugged and its windows pile up on the laptop. It is plugged in again and every window returns to its place." width="640" height="250">
-      <p class="hero-sub">From now on {brand} remembers where every browser window was on each set of screens. There is nothing to set up.</p>
+      <p class="hero-sub">From now on {brand} remembers where every browser window was on each set of screens, even after Chrome is closed.</p>
     </header>
 
     <section class="card welcome-card">
@@ -21,6 +21,13 @@
         <input id="automatic" type="checkbox" checked>
       </label>
       <p id="trial-note" class="muted small"></p>
+    </section>
+
+    <section class="card welcome-card">
+      <div class="toggle">
+        <span><strong>One Chrome setting to check</strong><br><small class="muted">Chrome has to reopen your windows when it starts. In its settings, under On startup, choose “Continue where you left off”.</small></span>
+        <button id="startup" class="btn" type="button">Open the setting</button>
+      </div>
     </section>
 
     <section class="stack">

@@ -1,12 +1,12 @@
 # Sash
 
-**Plug in your monitor and every browser window goes back to where it was.** A Chrome extension (Manifest V3) that remembers the arrangement of your windows on each set of screens, and saves window and tab layouts you can reopen with one click. English and Italian.
+**Open your laptop at the desk and every browser window is already in its place, even if Chrome was closed.** A Chrome extension (Manifest V3) that remembers the arrangement of your windows on each set of screens, and saves window and tab layouts you can reopen with one click. English and Italian.
 
-Version 0.9.0. Tested in Chrome 159 with simulated monitors; not yet tried on real Windows and macOS hardware ([what is and is not verified](docs/READINESS.md)).
+Version 0.9.0. Measured on a Windows 11 laptop with an external monitor: while Chrome stays open Windows does this by itself; after Chrome was closed Windows puts back 0 windows of 3 and Sash 3 of 3. Not yet tried on macOS ([the measurement](docs/READINESS.md)).
 
 ## What it does
 
-**When your screens change.** Each set of screens (desk, home, laptop only) has its own arrangement, recorded as you work. When a set returns, windows go back to the same screen, position, size and state. It also works after Chrome restarts, when windows are recognised by the pages they show. Full-screen windows are never touched. Minimized ones go to their place when you open them. A window left out of sight is brought back. Every move can be undone. It can also ask first, or be switched off.
+**When your screens change.** Each set of screens (desk, home, laptop only) has its own arrangement, recorded as you work. When a set returns, windows go back to the same screen, position, size and state. It also works after Chrome was closed, when windows are recognised by the pages they show; Chrome has to be set to continue where you left off. Full-screen windows are never touched. Windows you minimized go to their place when you open them; those that Windows 11 minimized because their screen went away come back with it. A window left out of sight is brought back. Every move can be undone. It can also ask first, or be switched off.
 
 **Layouts.** Save the open windows and tabs under a name, then apply it from the popup, the side panel or Ctrl+Shift+1, 2, 3 (Command on Mac). What is open moves to its place without reloading, what is missing opens, nothing opens twice and nothing is closed. Two other behaviours are available: also close the rest, or always open a new copy. Undo takes back everything an apply did.
 
@@ -29,6 +29,7 @@ Permissions: `windows`, `tabs`, `storage`, `system.display`, `sidePanel`; `api.g
 ```
 npm test                 # unit tests, nothing to install
 npm run test:e2e         # every flow in real Chrome, about a minute (needs Playwright; CHROME_BIN picks the browser)
+npm run test:live        # Windows only: measures it on this computer's real screens (add "-- unplug")
 npm run package          # dist/sash-<version>.zip for the store, dist/extension to load unpacked
 npm run site             # rebuild site/ from lib/config.js
 LANG_CODE=en node tools/store-assets.js    # store images from the real interface (en or it)

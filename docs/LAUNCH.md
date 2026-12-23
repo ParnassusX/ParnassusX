@@ -2,20 +2,20 @@
 
 Tutto quello che si poteva fare senza di te è fatto. Restano i passi che richiedono il tuo nome, i tuoi soldi o il tuo monitor. In ordine.
 
-## 1. Provala sul tuo computer (15 minuti)
+## Il mio consiglio sull'ordine
 
-È stata provata in Chrome vero con monitor **simulati**. Windows e macOS spostano le finestre a modo loro, e questo lo può dire solo una prova dal vivo.
+Prima pubblicala **gratis** (passi 1, 2, 4 e 5): costa $5 e dice se interessa a qualcuno. Gumroad e commercialista (passi 3 e 6) solo dopo. Il perché è in [MONETIZATION.md](MONETIZATION.md).
 
-1. `npm run package`, poi in `chrome://extensions` attiva "Modalità sviluppatore" e carica `dist/extension`.
-2. Con il monitor collegato, disponi 3 o 4 finestre su due schermi, una massimizzata. Aspetta 5 secondi.
-3. Stacca il monitor, aspetta 10 secondi, ricollegalo. In circa 5 secondi le finestre devono essere tornate dov'erano.
-4. Ripeti chiudendo e riaprendo il coperchio, e con una finestra ridotta a icona.
-5. Chiudi Chrome senza monitor, riaprilo, ricollega il monitor.
-6. Se usi app web installate (Slack, Notion…), controlla che tornino anche quelle: ho provato solo una finestra dello stesso tipo.
+## 1. La prova dal vivo: fatta su Windows 11
 
-**Senza un secondo monitor** funziona lo stesso: cambia la risoluzione dello schermo, sposta le finestre, torna alla risoluzione di prima. Per Sash sono due insiemi di schermi diversi.
+Il 23 dicembre, sul tuo PC con il monitor esterno: 11 finestre su 11 al loro posto ([la misura](READINESS.md)). Resta da vedere, quando ti capita:
 
-Se qualcosa non torna, dimmi quale passo e quale sistema: è il controllo più importante di tutta la lista.
+1. Usala qualche giorno: `npm run package`, poi in `chrome://extensions` attiva "Modalità sviluppatore" e carica `dist/extension`.
+2. Nelle impostazioni di Chrome, alla voce "All'avvio", scegli **"Continua dal punto in cui avevi interrotto"**: le finestre le riapre Chrome, Sash le mette a posto.
+3. Il caso che conta: chiudi Chrome senza monitor, riaprilo con il monitor collegato.
+4. Se conosci qualcuno con un Mac, fagliela provare: lì non sappiamo ancora niente.
+
+Per rifare la misura automatica: `node tools/live-check.js unplug` (spegne il monitor esterno alcune volte per circa due minuti, poi rimette tutto com'era).
 
 ## 2. Decidi il nome
 

@@ -1,8 +1,9 @@
-// Less common hardware and windows: a laptop at 200% next to a monitor at 150%,
-// and a window of the kind installed web apps use.
+// Less common hardware and windows: a laptop at 200% next to a monitor at 150%, a
+// window of the kind installed web apps use, and a computer with a single screen,
+// following the steps the store reviewer is given in docs/STORE-LISTING.md.
 //   node tests/e2e-devices.js    (headless: needs no display)
 const http = require('http');
-const { DESK, check, wait, until, same, desk, main } = require('./harness.js');
+const { LAPTOP, DESK, check, wait, until, same, desk, main } = require('./harness.js');
 
 async function mixedScales() {
   // Sizes in device pixels: 1440x900 and 2560x1440 as Chrome reports them.
@@ -48,4 +49,25 @@ async function appWindow() {
   } finally { await d.close(); app.close(); }
 }
 
-main('Devices', () => Promise.all([mixedScales(), appWindow()]));
+async function reviewerSteps() {
+  let d = await desk({ screens: [LAPTOP] });
+  const { web, userData } = d;
+  try {
+    const first = await d.make('/first', [80, 60, 900, 700]);
+    const second = await d.make('/second', [1010, 60, 860, 700]);
+    await wait(2500);
+    await d.monitors.resize(0, 1280, 800);
+    await d.move(first, { left: 300, top: 20, width: 700, height: 600 });
+    await d.move(second, { left: 20, top: 90, width: 700, height: 600 });
+    await wait(4000);
+    await d.ctx.close();
+    d = await desk({ profile: userData, screens: [LAPTOP], args: ['--restore-last-session'] });
+    const find = path => d.page.evaluate(url => chrome.windows.getAll({ populate: true }).then(ws => ws.filter(w => w.tabs.some(t => (t.url || t.pendingUrl) === url)).map(w => [w.left, w.top, w.width, w.height])[0]), web.base + path);
+    const back = await until(async () => [await find('/first'), await find('/second')], w => same(w, [[80, 60, 900, 700], [1010, 60, 860, 700]]), 10000);
+    check('one screen: after another resolution and a restart, windows go back', same(back, [[80, 60, 900, 700], [1010, 60, 860, 700]]), back);
+    const { done } = await until(d.screens, s => s.done);
+    check('and the popup can say how many and offer Undo', done && done.count >= 2, done); // the first browser window counts too
+  } finally { await d.close(); web.close(); }
+}
+
+main('Devices', () => Promise.all([mixedScales(), appWindow(), reviewerSteps()]));

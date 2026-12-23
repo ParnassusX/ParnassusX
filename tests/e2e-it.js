@@ -90,7 +90,7 @@ main('Italian', async () => {
     const welcome = await ctx.newPage();
     await welcome.goto(`chrome-extension://${browser.id}/welcome.html`); await wait(700);
     const welcomeText = await welcome.evaluate(visibleStrings);
-    check('welcome page headline is Italian', welcomeText.includes('Colleghi il monitor. Le finestre tornano al loro posto.'), welcomeText.slice(0, 5));
+    check('welcome page headline is Italian', welcomeText.includes('Apri il portatile alla scrivania. Le finestre sono già a posto.'), welcomeText.slice(0, 5));
     const leftWelcome = await leftovers(welcome);
     check('welcome page: no translatable English text is left', leftWelcome.length === 0, leftWelcome);
     check('the document language is set', (await welcome.evaluate(() => document.documentElement.lang)) === 'it');

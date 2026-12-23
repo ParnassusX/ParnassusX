@@ -238,6 +238,9 @@ main('Interface', async () => {
     check('switching it off there means: ask me first', (await sw.evaluate(() => chrome.storage.sync.get('screenMode'))).screenMode === 'ask');
     await welcome.locator('#automatic').check(); await wait(300);
     check('and on again', (await sw.evaluate(() => chrome.storage.sync.get('screenMode'))).screenMode === 'auto');
+    await welcome.locator('#startup').click();
+    await until(() => ctx.pages().some(p => p.url() === 'chrome://settings/onStartup'), Boolean);
+    check('the button opens the Chrome setting that reopens windows', ctx.pages().some(p => p.url() === 'chrome://settings/onStartup'));
     check('no placeholder is left in the page', !/[{}]/.test(await welcome.locator('main').textContent()) && !/[{}]/.test(await welcome.title()), await welcome.title());
     await welcome.close();
 

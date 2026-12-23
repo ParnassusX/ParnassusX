@@ -1,39 +1,41 @@
-# È pronta? Verdetto del 23 dicembre 2026
+# È pronta? Verdetto del 23 dicembre 2026, dopo la prova dal vivo
 
-**In una riga.** Ora c'è qualcosa da vendere e il codice per venderlo. Mancano una prova dal vivo su Windows e macOS, e quattro campi che può riempire solo il proprietario. La lista è in [LAUNCH.md](LAUNCH.md).
+**In una riga.** Funziona su un PC Windows 11 vero, e il motivo per usarla è più stretto di quello che credevo: **finché Chrome resta aperto, Windows 11 fa già da solo la parte principale.** Sash serve quando Chrome viene chiuso.
 
-**[MISURATO]** provato in Chrome 159 vero, su Linux, con monitor simulati. **[NON SO]** non verificato.
+## La misura
 
-| Domanda | Verdetto | Perché |
+Portatile con Windows 11 (schermo al 125%) e un monitor esterno sopra (100%), Chrome 159. Il monitor è stato spento e riacceso via software, otto volte in due giri. Tre finestre stavano sul monitor: una lasciata stare, una spostata sul portatile nel frattempo, una massimizzata. "A posto" vuol dire stessa posizione, dimensione e stato.
+
+| | Windows da solo | Con Sash |
 |---|---|---|
-| Interessante? | **Sì, per chi stacca e riattacca il portatile ogni giorno** | Risolve da sola un fastidio quotidiano. Per chi ha un solo schermo resta un gestore di layout, e ce ne sono altri. |
-| Funziona? | **Sì, dove è stata provata** | Monitor staccato e ricollegato: ogni finestra torna al pixel, anche dopo un riavvio di Chrome. Con schermi a ingrandimento diverso (200% e 150%) entro 2 pixel. [MISURATO] |
-| Facile? | **Sì** | Non c'è nulla da configurare e la prima applicazione non fa più domande. |
-| Sicura per il lavoro? | **Sì** | Applicare un layout non chiude e non ricarica nulla; ciò che scrivevi resta. Tutto si annulla. [MISURATO] |
-| Vendibile? | **Sì, a configurazione fatta** | Prova, scadenza, acquisto e chiave provati contro una copia locale di Gumroad. [MISURATO] Mai contro quello vero. |
-| Si venderà? | **[NON SO]** | Per lo stesso problema la gente paga app per computer. Nessuno ha ancora dimostrato che pagherebbe un'estensione. |
+| Il monitor torna, Chrome sempre aperto | 3 su 3 | 3 su 3, senza che Sash debba muovere nulla |
+| Lo si stacca di nuovo: il portatile è come lasciato | 2 su 2 | 2 su 2 |
+| Chrome riavviato nel frattempo, poi il monitor torna | **0 su 3** | **3 su 3** |
+| Chrome chiuso sul portatile, riaperto alla scrivania | **0 su 3** | **3 su 3** |
 
-## Cosa è cambiato da ottobre
+Al primo giro Sash ne sistemava solo 1 su 3 nel caso che conta: Windows 11 riduce a icona le finestre del monitor che sparisce, e l'estensione le lasciava lì credendo che lo avesse voluto l'utente. Corretto, e coperto da test. Per rifare la misura: `node tools/live-check.js unplug`.
 
-Il verdetto di ottobre era "solido, ma niente da vendere". Da allora:
+## Il verdetto
 
-- **La funzione che si paga**: memoria per insieme di schermi, con rientro automatico.
-- **Layout sul posto**: prima chiudeva e riapriva le finestre, ora sposta quelle aperte.
-- **Split View** salvata e ripristinata, dove Chrome lo permette.
-- **Licenza a pagamento unico**, spenta finché non è configurata.
-- **Nome, prezzo, termini, rimborsi, informativa, pacchetto per lo store.**
+| Domanda | Risposta | Perché |
+|---|---|---|
+| Interessante? | **Per chi chiude il portatile la sera e lo riapre alla scrivania la mattina** | Lì Windows si arrende e Sash no. Per chi non chiude mai Chrome su Windows 11 aggiunge poco, oltre ai layout. |
+| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 198 controlli in Chrome su monitor simulati, 107 test sulla logica. |
+| Sicura per il lavoro? | **Sì** | Applicare un layout non chiude e non ricarica nulla. Tutto si annulla. |
+| Vendibile? | **Tecnicamente sì** | Prova, scadenza, acquisto e chiave provati contro una copia locale di Gumroad, mai contro quello vero. |
+| Si venderà? | **Meno di quanto stimavo prima della misura** | Il caso più comune è già coperto gratis da Windows 11. |
 
-Corretti strada facendo: l'ordine "ultimo usato" non funzionava nell'interfaccia; le finestre in incognito potevano finire in un layout; un secondo clic su Applica cancellava la possibilità di annullare; una presentazione a schermo intero sarebbe stata interrotta collegando un proiettore.
+## Cosa non sappiamo ancora
 
-## Cosa non è stato provato
+1. **macOS e Windows 10.** Non provati: né cosa fanno da soli, né cosa fa Sash.
+2. **Il cavo staccato a mano.** Per Windows è la stessa cosa che spegnerlo via software, ma nessuno l'ha guardato.
+3. **App web installate** (PWA): provata solo una finestra dello stesso tipo, in simulazione.
+4. **Gumroad vero**: chiave reale, acquisto reale.
+5. **Altri browser** basati su Chrome.
 
-1. **Windows e macOS veri.** Spostano le finestre con tempi loro. I controlli sono ripetuti per 2,5 secondi proprio per questo, ma solo una prova dal vivo dice se bastano.
-2. **App web installate** (PWA). Provata una finestra dello stesso tipo, che torna al suo posto; non un'app installata davvero.
-3. **Gumroad vero**: chiave reale, acquisto reale.
-4. **Altri browser** basati su Chrome. In teoria funziona, in pratica nessuno ha guardato.
+## Limiti
 
-## Limiti che restano
-
+- Le finestre le riapre Chrome, non Sash: va scelto "Continua dal punto in cui avevi interrotto" nelle impostazioni di avvio. La pagina di benvenuto lo dice e porta lì.
 - Sposta solo le finestre del browser, non quelle degli altri programmi.
 - Due scrivanie con monitor identici nella stessa posizione sono, per Sash, la stessa scrivania.
 - Non salva i gruppi di tab dentro un layout.

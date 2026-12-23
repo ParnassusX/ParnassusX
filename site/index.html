@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sash: your browser windows go back when you plug in your monitor</title>
-<meta name="description" content="Sash remembers where every Chrome window was on each set of screens, and puts them back when those screens return. Save window layouts too. Nothing leaves your computer.">
-<meta property="og:title" content="Sash: your browser windows go back when you plug in your monitor">
-<meta property="og:description" content="Sash remembers where every Chrome window was on each set of screens, and puts them back when those screens return. Save window layouts too. Nothing leaves your computer.">
+<title>Sash: browser windows that go back to their desk, even after Chrome was closed</title>
+<meta name="description" content="Sash remembers where every Chrome window was on each set of screens and puts them back when those screens return, even if Chrome was closed in between. Saves window layouts too. Nothing leaves your computer.">
+<meta property="og:title" content="Sash: browser windows that go back to their desk, even after Chrome was closed">
+<meta property="og:description" content="Sash remembers where every Chrome window was on each set of screens and puts them back when those screens return, even if Chrome was closed in between. Saves window layouts too. Nothing leaves your computer.">
 <meta property="og:type" content="website">
 <link rel="icon" href="img/icon.png">
 <link rel="stylesheet" href="style.css">
@@ -19,16 +19,16 @@
 </div></header>
 <main>
 <div class="wrap"><div class="hero"><div class="wrap">
-<h1><span>Plug in your monitor.</span> <span>Your windows go back.</span></h1><p class="sub">Sash remembers where every browser window was at your desk, at home and on the laptop alone. When those screens return, so does everything on them.</p>
+<h1><span>Open your laptop at the desk.</span> <span>Your windows are already in place.</span></h1><p class="sub">Sash remembers where every browser window was at your desk, at home and on the laptop alone. When those screens return, so do the windows, even if Chrome was closed in between.</p>
 <img class="demo" src="img/demo.svg" alt="A monitor is unplugged and its windows pile up on the laptop. It is plugged in again and every window returns to its place." width="640" height="250">
 <div class="cta"><span class="btn disabled" role="note">Coming soon to the Chrome Web Store</span><a class="btn ghost" href="#how">How it works</a></div>
 <p class="note">Chrome 123 or later. No account.</p>
 </div></div></div>
 <div class="wrap">
-<section><h2>You know the drill</h2><p class="lead">You unplug for a meeting and every window lands on the laptop in a heap. You come back, plug in, and drag them all to where they were. Again. Every day.</p></section>
+<section><h2>You know the drill</h2><p class="lead">You close the laptop in the evening and open it at your desk the next morning. Chrome opens everything on the small screen, half of it minimized, and you drag the windows to the monitor one by one. Again.</p></section>
 <section id="how"><h2>It works from the first minute</h2><div class="steps">
-<div class="step"><span class="n" aria-hidden="true">1</span><div><h3>Install it and forget it</h3><p>There is nothing to set up. Arrange your windows as you like; the places are remembered as you work.</p></div></div>
-<div class="step"><span class="n" aria-hidden="true">2</span><div><h3>Unplug, move, plug in</h3><p>Each set of screens has its own arrangement: desk, home, meeting room, laptop only.</p></div></div>
+<div class="step"><span class="n" aria-hidden="true">1</span><div><h3>Install it and forget it</h3><p>Arrange your windows as you like; the places are remembered as you work. One thing to check: Chrome has to continue where you left off when it starts.</p></div></div>
+<div class="step"><span class="n" aria-hidden="true">2</span><div><h3>Close, move, open</h3><p>Each set of screens has its own arrangement: desk, home, meeting room, laptop only.</p></div></div>
 <div class="step"><span class="n" aria-hidden="true">3</span><div><h3>Everything is back</h3><p>Same screen, same position, same size, maximized windows included. Not what you wanted? Undo.</p></div></div>
 </div></section>
 <section><h2>A look inside</h2><div class="gallery">
@@ -42,12 +42,14 @@
 <div class="card"><h3>A layout for each desk</h3><p>Choose a layout for a set of screens and it opens when you connect them.</p></div>
 <div class="card"><h3>Split View too</h3><p>Two pages side by side in one window come back side by side, in the versions of Chrome that allow it.</p></div>
 <div class="card"><h3>Undo, always</h3><p>Windows moved, closed or opened, layouts deleted or changed: one click takes it back.</p></div>
-<div class="card"><h3>Polite</h3><p>A full-screen presentation is never touched. A minimized window waits until you open it.</p></div>
+<div class="card"><h3>Polite</h3><p>A full-screen presentation is never touched. A window you minimized waits until you open it.</p></div>
 </div></section>
 <section id="price"><h2>Free during early access</h2><div class="plans one">
 <div class="card plan main"><h3>Early access</h3><div class="price">$0</div><p>Everything is unlocked.</p><ul><li>Windows go back by themselves</li><li>Unlimited layouts and sets of screens</li><li>Shortcuts, Split View, ready-made layouts</li><li>Undo, backup and restore</li></ul></div>
 </div><p class="small">When there is a price, it will be announced here and in the extension. Nothing will be charged without your say.</p></section>
 <section id="faq"><h2>Questions</h2><div class="faq">
+<details><summary>Does Windows not do this already?</summary><p>Partly. While Chrome stays open, Windows 11 puts the windows back by itself when a monitor returns, and then Sash has nothing to do. Once Chrome has been closed, Windows no longer knows which window is which. On the Windows 11 computer where we measured it, Windows put back none of three windows and Sash all three. On other systems we have not measured it yet.</p></details>
+<details><summary>Does it reopen my windows?</summary><p>No, Chrome does. In its settings, under On startup, choose &quot;Continue where you left off&quot;. Sash then puts each window in its place.</p></details>
 <details><summary>Does it move the windows of other programs?</summary><p>No. A browser extension can only see browser windows. If you want every program to follow, you need a desktop app; if your work happens in the browser, this is enough.</p></details>
 <details><summary>What does it send over the internet?</summary><p>Nothing. There is no account, no analytics and no tracking.</p></details>
 <details><summary>What does it store about my screens?</summary><p>The position of each window and short fingerprints of the open pages, to recognise a window after a restart. No addresses and no titles. Layouts that you save do contain addresses and titles: that is their purpose.</p></details>

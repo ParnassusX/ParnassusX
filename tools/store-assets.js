@@ -15,11 +15,11 @@ const OUT = path.join(root, 'store', LANG);
 
 const COPY = {
   en: {
-    tagline: 'Plug in your monitor.<br>Your windows go back.',
+    tagline: 'Open your laptop at the desk.<br>Your windows are in place.',
     promo: 'Your windows go back<br>where they belong',
     names: { desk: 'Desk', laptop: 'Laptop only', room: 'Meeting room' },
     shots: [
-      ['Plug in your monitor. Your windows go back.', 'Every browser window returns to where it was on those screens. Changed your mind? Undo.'],
+      ['Open your laptop at the desk. Your windows are in place.', 'Each one returns to where it was on those screens, even after Chrome was closed. Changed your mind? Undo.'],
       ['Every desk has its own arrangement', 'Home, office, laptop only. Each set of screens is remembered separately, and can open a layout of its own.'],
       ['Save a layout, reopen it in one click', 'Windows, tabs, positions, even Split View. From the toolbar or with a shortcut.'],
       ['Nothing reloaded, nothing lost', 'What is open moves to its place, what is missing opens. No duplicates, and Undo takes it all back.'],
@@ -27,11 +27,11 @@ const COPY = {
     ],
   },
   it: {
-    tagline: 'Colleghi il monitor.<br>Le finestre tornano a posto.',
+    tagline: 'Apri il portatile alla scrivania.<br>Le finestre sono a posto.',
     promo: 'Le finestre tornano<br>al loro posto',
     names: { desk: 'Scrivania', laptop: 'Solo portatile', room: 'Sala riunioni' },
     shots: [
-      ['Colleghi il monitor. Le finestre tornano a posto.', "Ogni finestra del browser torna dov'era su quegli schermi. Hai cambiato idea? Annulla."],
+      ['Apri il portatile alla scrivania. Le finestre sono a posto.', "Ognuna torna dov'era su quegli schermi, anche dopo aver chiuso Chrome. Hai cambiato idea? Annulla."],
       ['Ogni scrivania ha la sua disposizione', 'Casa, ufficio, solo portatile. Ogni insieme di schermi è ricordato a parte e può aprire un suo layout.'],
       ['Salva un layout, riaprilo con un clic', 'Finestre, tab, posizioni, anche le schermate divise. Dalla barra o con una scorciatoia.'],
       ['Niente ricaricato, niente perso', 'Ciò che è aperto va al suo posto, ciò che manca si apre. Nessun doppione, e Annulla riporta tutto indietro.'],
@@ -146,7 +146,7 @@ function memory(now, currentKey, displays) {
     const widthAt = (file, height) => Math.round(height * dims(file).w / dims(file).h);
     const icon = uri(path.join(root, 'icons', 'icon128.png'));
     const brand = (left, top) => `<div class="brand" style="left:${left}px;top:${top}px"><img src="${icon}" alt=""><span>${CONFIG.brand}</span></div>`;
-    const words = ([title, sub], left, top, width, size = 50) => `<div style="position:absolute;left:${left}px;top:${top}px;width:${width}px"><h2 style="font-size:${size}px">${title}</h2><p class="sub" style="font-size:22px;margin-top:20px">${sub}</p></div>`;
+    const words = ([title, sub], left, top, width, size = 50) => `<div style="position:absolute;left:${left}px;top:${top}px;width:${width}px"><h2 style="font-size:${size}px">${title.split(/(?<=\.) /).map(part => `<span style="display:inline-block">${part}</span>`).join(' ')}</h2><p class="sub" style="font-size:22px;margin-top:20px">${sub}</p></div>`;
     const frame = (file, left, top, height) => `<div class="shot" style="left:${left}px;top:${top}px;width:${widthAt(file, height)}px;height:${height}px"><img src="${uri(file)}" alt=""></div>`;
     const render = async (file, w, h, html, options = {}) => {
       await compose.setViewportSize({ width: w, height: h });
@@ -161,7 +161,7 @@ function memory(now, currentKey, displays) {
     // 1: the promise, drawn and as it looks in the popup (cut below the first cards).
     // The top of a picture, enlarged: in the store it is seen at half this size.
     const cut = (file, left, top, width, height) => `<div class="shot" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px"><img style="height:auto" src="${uri(file)}" alt=""></div>`;
-    await render('screenshot-1.jpg', 1280, 800, brand(64, 56) + words(c1, 64, 170, 620, 56)
+    await render('screenshot-1.jpg', 1280, 800, brand(64, 56) + words(c1, 64, 160, 660, 48)
       + `<img class="demo" src="${demo}" style="left:64px;top:480px;width:640px" alt="">` + cut(backShot, 772, 300, 440, 400));
     await render('screenshot-2.jpg', 1280, 800, brand(64, 56) + words(c2, 64, 250, 500) + cut(screensShot, 684, 60, 520, 800));
     const [hp, hl] = [560, 580];
@@ -170,7 +170,7 @@ function memory(now, currentKey, displays) {
     await render('screenshot-4.jpg', 1280, 800, brand(64, 56) + words(c4, 64, 250, 500) + cut(appliedShot, 684, 60, 520, 800));
     await render('screenshot-5.jpg', 1280, 800, brand(64, 56) + words(c5, 64, 250, 500) + cut(darkShot, 684, 60, 520, 800));
     await render('promo-small.jpg', 440, 280, `<div style="position:absolute;inset:0;padding:22px 24px"><div class="brand" style="position:static;font-size:19px"><img src="${icon}" alt="" style="width:32px;height:32px"><span>${CONFIG.brand}</span></div><h2 style="font-size:25px;margin-top:12px">${COPY.promo}</h2><img src="${demo}" style="width:300px;margin:12px 0 0 46px;display:block" alt=""></div>`);
-    await render('promo-marquee.jpg', 1400, 560, `<div style="position:absolute;left:72px;top:150px;width:620px"><div class="brand" style="position:static;margin-bottom:22px"><img src="${icon}" alt=""><span>${CONFIG.brand}</span></div><h2 style="font-size:52px">${COPY.tagline}</h2></div><img class="demo" src="${demo}" style="left:690px;top:150px;width:650px" alt="">`);
+    await render('promo-marquee.jpg', 1400, 560, `<div style="position:absolute;left:72px;top:150px;width:620px"><div class="brand" style="position:static;margin-bottom:22px"><img src="${icon}" alt=""><span>${CONFIG.brand}</span></div><h2 style="font-size:42px;white-space:nowrap">${COPY.tagline}</h2></div><img class="demo" src="${demo}" style="left:690px;top:150px;width:650px" alt="">`);
     // For the website, on a transparent background.
     for (const [file, source] of [['popup.png', backShot], ['screens.png', screensShot], ['layouts.png', appliedShot]]) {
       const height = 640; const pad = 44;

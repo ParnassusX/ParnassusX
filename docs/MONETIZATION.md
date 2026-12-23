@@ -2,9 +2,19 @@
 
 Dicembre 2026. Sostituisce il piano precedente, che puntava su un abbonamento con sincronizzazione cloud: costava un server da mantenere e nessuno lo aveva chiesto. I numeri con una fonte hanno il link; le stime sono dichiarate come stime.
 
+## La scoperta che cambia i conti
+
+Il 23 dicembre, su un PC vero, abbiamo misurato cosa fa **Windows 11 da solo**: finché Chrome resta aperto rimette a posto tutte le finestre quando il monitor torna, gratis. Quando Chrome è stato chiuso ne rimette a posto **zero su tre**, Sash tre su tre ([la misura](READINESS.md)). Quindi:
+
+- la promessa "colleghi il monitor e le finestre tornano" **non si può vendere** a chi ha Windows 11: ce l'ha già;
+- quella vera è **"anche dopo aver chiuso Chrome"**, ed è quella scritta ora su sito e scheda;
+- il pubblico è più piccolo di quanto pensassi, e le stime qui sotto vanno lette pensando allo scenario basso.
+
+**Per questo consiglio di pubblicarla prima gratis** (l'accesso anticipato è già pronto, costa i $5 dello store) e di occuparsi di Gumroad e commercialista solo se qualcuno la installa.
+
 ## Cosa si vende, e a chi
 
-Una cosa sola: **colleghi il monitor e le finestre del browser tornano a posto da sole.** La compra chi stacca e riattacca un portatile ogni giorno e lavora nel browser con molte finestre.
+Una cosa sola: **apri il portatile alla scrivania e le finestre del browser sono già al loro posto, anche se la sera avevi chiuso Chrome.** La compra chi si sposta ogni giorno fra più schermi e lavora nel browser con molte finestre.
 
 | | Gratis, per sempre | Pro, $15 una volta |
 |---|---|---|
@@ -40,17 +50,18 @@ Sono vendite singole: l'incasso si ripete solo se arrivano utenti nuovi. **È un
 
 L'estensione non ha statistiche, per scelta. Bastano il pannello dello store (installazioni, disinstallazioni) e Gumroad (vendite).
 
-- **Dopo 60 giorni, almeno 300 installazioni e 3 vendite**: insisti.
-- **Molte installazioni, zero vendite**: la gente lo vuole ma non lo paga. Prova $9 prima di aggiungere funzioni.
-- **Meno di 100 installazioni**: il problema non è il prodotto, è che nessuno lo cerca nello store. Lascialo gratis e passa oltre.
+- **Dopo 60 giorni gratis, almeno 300 installazioni e disinstallazioni basse**: accendi la vendita.
+- **Meno di 100 installazioni**: nessuno lo cerca nello store. Lascialo gratis e passa oltre: ti è costato $5.
+- **Vendita accesa da 60 giorni, 3 vendite o più**: insisti. Zero vendite: prova $9 prima di aggiungere funzioni.
 
 ## Dove trovare chi compra
 
-Nello store nessuno cerca "layout manager". Chi ha il problema scrive "windows move when I dock", come in [questa discussione](https://techcommunity.microsoft.com/discussions/windows11/multi-monitor-behavior-when-connecting-to-a-dock/3714445). Quindi: rispondere in quelle discussioni con il video di dieci secondi, Product Hunt, le comunità di chi usa portatile e monitor, e una pagina del sito per ciascuna domanda. Pubblicare e scrivere a nome tuo sono decisioni tue.
+Nello store nessuno cerca "layout manager". Chi ha il problema scrive "windows on wrong monitor after restart" o "windows move when I dock", come in [questa discussione](https://techcommunity.microsoft.com/discussions/windows11/multi-monitor-behavior-when-connecting-to-a-dock/3714445). Quindi: rispondere in quelle discussioni con il video di dieci secondi, Product Hunt, le comunità di chi usa portatile e monitor, e una pagina del sito per ciascuna domanda. Pubblicare e scrivere a nome tuo sono decisioni tue.
 
 ## Rischi
 
-- **Il sistema operativo lo risolve.** Windows 11 ha già un'opzione, che molti trovano inaffidabile. Se migliora, Pro vale meno.
+- **Il sistema operativo lo risolve.** Su Windows 11 è già successo per il caso più comune. Se Microsoft o Chrome imparano a farlo anche dopo un riavvio, Pro non ha più motivo di esistere.
+- **macOS non misurato.** Lì si vendono diverse app per questo problema, il che fa pensare che il sistema non basti, ma è un'ipotesi.
 - **Solo il browser.** Chi vuole spostare anche gli altri programmi comprerà un'app. Il sito lo dice apertamente, per evitare rimborsi.
 - **Il permesso `tabs`** fa comparire "può leggere la cronologia". Senza, l'estensione non può riaprire le pagine. È spiegato nel sito e nella scheda.
 

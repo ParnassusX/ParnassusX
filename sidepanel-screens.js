@@ -130,7 +130,7 @@ const ScreensTab = (() => {
     }
     byId('auto-hint').textContent = pro.tier === 'free'
       ? t('Part of Pro. Without it the icon asks you first.')
-      : t('Plug in a monitor and every window returns to where it was on those screens. You can undo it.');
+      : t('When a set of screens returns, so do its windows, even after Chrome was closed. You can undo it.');
   }
 
   // ---- Everything together ------------------------------------------------

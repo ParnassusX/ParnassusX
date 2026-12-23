@@ -6,18 +6,20 @@ Nothing has been submitted. Name and short description come from `_locales/`; im
 
 ## Single purpose
 
-Put browser windows and tabs back into an arrangement the user had before: automatically when a set of screens is connected again, or on request from a saved layout.
+Put browser windows and tabs back into an arrangement the user had before: automatically when a set of screens is in use again, or on request from a saved layout.
 
 ## Description, English
 
-Plug in your monitor and every browser window goes back to where it was.
+Open your laptop at the desk and every browser window is already in its place, even if you had closed Chrome.
 
-You unplug for a meeting and every window lands on the laptop in a heap. You come back, plug in, and drag them all into place. Again. Sash does that part. It remembers where each window was on each set of screens (desk, home, meeting room, laptop only) and puts them back when those screens return. There is nothing to set up.
+You close the laptop in the evening and open it at your desk the next morning. Chrome opens everything on the small screen, half of it minimized, and you drag the windows to the monitor one by one. Again. Sash does that part. It remembers where each window was on each set of screens (desk, home, meeting room, laptop only) and puts them back when those screens return.
+
+Does Windows 11 not do this? While Chrome stays open, yes, and then Sash stays out of the way. Once Chrome has been closed, Windows no longer knows which window is which. Sash does.
 
 WHEN YOUR SCREENS CHANGE
 • Same screen, same position, same size, maximized windows included.
-• Works after a restart too.
-• Full-screen windows are never touched, minimized ones wait until you open them.
+• Works after Chrome was closed. Set Chrome to "Continue where you left off", so that it reopens your windows.
+• Full-screen windows are never touched, windows you minimized wait until you open them.
 • Prefer to decide? Choose "Ask me first": the icon shows how many windows can go back.
 • One click undoes it.
 
@@ -40,14 +42,16 @@ Everything above is free, with one click to put windows back. Pro makes it autom
 
 ## Description, Italian
 
-Colleghi il monitor e ogni finestra del browser torna dov'era.
+Apri il portatile alla scrivania e ogni finestra del browser è già al suo posto, anche se avevi chiuso Chrome.
 
-Stacchi il portatile per una riunione e tutte le finestre ci cadono sopra in un mucchio. Torni, ricolleghi il monitor e le trascini una per una al loro posto. Di nuovo. Quella parte la fa Sash. Ricorda dov'era ogni finestra su ogni insieme di schermi (scrivania, casa, sala riunioni, solo portatile) e la rimette a posto quando quegli schermi tornano. Non c'è nulla da configurare.
+La sera chiudi il portatile e la mattina lo apri alla scrivania. Chrome riapre tutto sullo schermo piccolo, metà ridotto a icona, e tu trascini le finestre sul monitor una per una. Di nuovo. Quella parte la fa Sash. Ricorda dov'era ogni finestra su ogni insieme di schermi (scrivania, casa, sala riunioni, solo portatile) e la rimette a posto quando quegli schermi tornano.
+
+Windows 11 non lo fa già? Finché Chrome resta aperto sì, e allora Sash si fa da parte. Quando Chrome è stato chiuso, Windows non sa più quale finestra è quale. Sash sì.
 
 QUANDO CAMBIANO GLI SCHERMI
 • Stesso schermo, stessa posizione, stessa dimensione, finestre massimizzate comprese.
-• Funziona anche dopo un riavvio.
-• Le finestre a schermo intero non si toccano, quelle ridotte a icona aspettano che le riapra tu.
+• Funziona anche dopo aver chiuso Chrome. Impostalo su "Continua dal punto in cui avevi interrotto", così riapre le tue finestre.
+• Le finestre a schermo intero non si toccano, quelle che hai ridotto a icona aspettano che le riapra tu.
 • Preferisci decidere? Scegli "Chiedimelo prima": l'icona mostra quante finestre possono tornare.
 • Un clic e si annulla.
 
@@ -88,4 +92,13 @@ Tutto quello che hai letto è gratis, con un clic per rimettere a posto le fines
 
 ## Notes for the reviewer
 
-> No second monitor is needed to test the main feature: changing the display resolution counts as another set of screens. Arrange two or three browser windows and wait five seconds. Change the resolution and move the windows. Change back to the first resolution: within about five seconds the windows return to where they were. The toolbar popup then offers Undo.
+> No second monitor is needed: another display resolution counts as another set of screens.
+>
+> 1. In Chrome's settings, under On startup, choose "Continue where you left off".
+> 2. Arrange two or three browser windows and wait five seconds.
+> 3. Change the display resolution, move the windows somewhere else, wait five seconds and close Chrome.
+> 4. Set the first resolution again and start Chrome. Within about ten seconds the windows return to where they were in step 2. The toolbar popup says how many and offers Undo.
+>
+> While Chrome stays open, Windows 11 may put the windows back by itself before the extension has to.
+
+These steps are run by `tests/e2e-devices.js`.
