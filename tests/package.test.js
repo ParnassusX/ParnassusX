@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 const { shippedFiles, problems, zip } = require('../tools/package.js');
 const CONFIG = require('../lib/config.js');
 
@@ -45,7 +45,15 @@ test('a half configured sale is refused', () => {
 test('the zip is readable by an ordinary unzip and holds the same bytes', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wlm-zip-'));
   const files = ['manifest.json', 'icons/icon16.png', 'locales/it.js'].map(name => ({ name, data: fs.readFileSync(path.join(root, name)) }));
-  fs.writeFileSync(path.join(dir, 'a.zip'), zip(files));
-  execFileSync('python3', ['-I', '-c', 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; z.extractall(sys.argv[2])', path.join(dir, 'a.zip'), path.join(dir, 'out')]);
+  const archive = path.join(dir, 'a.zip');
+  const out = path.join(dir, 'out');
+  fs.writeFileSync(archive, zip(files));
+  fs.mkdirSync(out);
+  // Whatever this computer has: Python under either name, or the tar that comes
+  // with Windows and macOS, which also opens zip files.
+  const script = 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; z.extractall(sys.argv[2])';
+  const opened = [['python3', '-I', '-c', script, archive, out], ['python', '-I', '-c', script, archive, out], ['tar', '-xf', archive, '-C', out]]
+    .find(([command, ...args]) => spawnSync(command, args).status === 0);
+  assert.ok(opened, 'no ordinary tool could open the zip');
   for (const { name, data } of files) assert.ok(data.equals(fs.readFileSync(path.join(dir, 'out', name))), name);
 });

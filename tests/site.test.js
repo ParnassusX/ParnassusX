@@ -13,7 +13,8 @@ const each = check => [['early access', early], ['for sale', sale]].forEach(([ki
 
 test('the committed site is the one the current configuration produces', () => {
   for (const [name, html] of Object.entries(render())) {
-    assert.equal(fs.readFileSync(path.join(site, name), 'utf8'), html, `${name} is out of date: run npm run site`);
+    const committed = fs.readFileSync(path.join(site, name), 'utf8').replace(/\r\n/g, '\n'); // Windows checkouts
+    assert.equal(committed, html, `${name} is out of date: run npm run site`);
   }
 });
 

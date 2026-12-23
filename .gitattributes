@@ -1,0 +1,5 @@
+# The same bytes on every system: some tests compare generated files with the
+# committed ones, and Windows would otherwise get other line endings.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
