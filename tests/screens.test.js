@@ -1,0 +1,151 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const S = require('../lib/screens.js');
+const I18N = require('../lib/i18n.js');
+
+const display = (left, top, width, height, extra = {}) => ({ id: String(left), isPrimary: false, bounds: { left, top, width, height }, workArea: { left, top, width, height }, ...extra });
+const LAPTOP = display(0, 0, 1920, 1080, { isPrimary: true, isInternal: true });
+const DESK = display(1920, 0, 2560, 1440);
+const win = (id, urls, at, state = 'normal', extra = {}) => S.sketch({ id, left: at[0], top: at[1], width: at[2], height: at[3], state, tabs: urls.map(url => ({ url })), ...extra });
+let n = 0;
+const makeToken = () => `t${++n}`;
+
+// A memory that has seen the windows on the given screens.
+function remember(displays, windows, memory = S.emptyMemory(), ids = {}, now = 1000) {
+  const key = S.setupKey(memory, displays);
+  S.touchSetup(memory, key, displays, now);
+  memory.current = key;
+  const bound = S.bind(memory, ids, windows, makeToken, now);
+  S.recordPlaces(memory, key, windows, bound, now);
+  return { memory, key, ids: bound };
+}
+
+test('a setup is recognised by its shape, not by display ids', () => {
+  const memory = S.emptyMemory();
+  const key = S.setupKey(memory, [LAPTOP, DESK]);
+  S.touchSetup(memory, key, [LAPTOP, DESK], 1);
+  assert.equal(S.setupKey(memory, [{ ...DESK, id: 'new-id' }, { ...LAPTOP, id: 'other' }]), key);
+  assert.equal(S.setupKey(memory, [LAPTOP, display(1921, 0, 2559, 1441)]), key, 'rounding does not make a new setup');
+  assert.notEqual(S.setupKey(memory, [LAPTOP]), key);
+  assert.notEqual(S.setupKey(memory, [LAPTOP, display(-2560, 0, 2560, 1440)]), key, 'the other side is another setup');
+});
+
+test('windows go back to where they were when the screens return', () => {
+  const docked = [win(1, ['https://a.test/'], [2000, 100, 1200, 900]), win(2, ['https://b.test/'], [100, 80, 1000, 700])];
+  const { memory, key, ids } = remember([LAPTOP, DESK], docked);
+  // Unplugged: the system squeezes window 1 onto the laptop.
+  const undocked = [win(1, ['https://a.test/'], [300, 50, 1200, 900]), win(2, ['https://b.test/'], [100, 80, 1000, 700])];
+  remember([LAPTOP], undocked, memory, ids, 2000);
+  // Plugged in again, with the windows still squeezed.
+  const plan = S.planPutBack(memory, key, undocked, ids, [LAPTOP, DESK]);
+  assert.equal(plan.back.length, 1, 'only the window that moved');
+  assert.deepEqual(plan.back[0].to, { left: 2000, top: 100, width: 1200, height: 900, state: 'normal' });
+  assert.equal(plan.back[0].id, 1);
+});
+
+test('after a restart windows are recognised by what they show', () => {
+  const before = [win(1, ['https://a.test/x', 'https://a.test/y'], [2000, 100, 1200, 900]), win(2, ['https://b.test/'], [100, 80, 1000, 700])];
+  const { memory, key } = remember([LAPTOP, DESK], before);
+  // New session: new ids, one page changed inside the first window.
+  const after = [win(71, ['https://b.test/'], [10, 10, 900, 700]), win(72, ['https://a.test/x', 'https://a.test/z'], [20, 20, 900, 700])];
+  const ids = S.bind(memory, {}, after, makeToken, 5000);
+  const plan = S.planPutBack(memory, key, after, ids, [LAPTOP, DESK]);
+  assert.deepEqual(plan.back.map(m => [m.id, m.to.left]).sort(), [[71, 100], [72, 2000]]);
+});
+
+test('a window that only shares the site is still recognised, an unrelated one is not', () => {
+  const { memory } = remember([LAPTOP], [win(1, ['https://tracker.test/board'], [0, 0, 800, 600])]);
+  const token = Object.keys(memory.windows)[0];
+  assert.equal(S.bind(memory, {}, [win(9, ['https://tracker.test/ticket/12'], [0, 0, 800, 600])], makeToken, 2000)[9], token);
+  const other = S.bind(memory, {}, [win(10, ['https://news.test/'], [0, 0, 800, 600])], makeToken, 3000)[10];
+  assert.notEqual(other, token);
+});
+
+test('no address is stored, and private windows leave no trace of their pages', () => {
+  const secret = 'https://bank.test/account/42';
+  const windows = [win(1, [secret], [0, 0, 800, 600]), win(2, ['https://hidden.test/'], [900, 0, 800, 600], 'normal', { incognito: true })];
+  const { memory, ids } = remember([LAPTOP], windows);
+  const text = JSON.stringify(memory);
+  assert.equal(/bank|account|hidden|https?:/.test(text), false, text);
+  assert.deepEqual(memory.windows[ids[2]].pages, []);
+  assert.ok(memory.setups[memory.current].places[ids[2]], 'but its position is remembered');
+});
+
+test('minimized windows keep the place they had', () => {
+  const { memory, key, ids } = remember([LAPTOP, DESK], [win(1, ['https://a.test/'], [2000, 100, 1200, 900])]);
+  const minimized = [win(1, ['https://a.test/'], [300, 50, 1200, 900], 'minimized')];
+  S.recordPlaces(memory, key, minimized, ids, 2000);
+  assert.equal(memory.setups[key].places[ids[1]].left, 2000);
+  assert.equal(S.placesNow(memory.setups[key]).length, 1);
+  const plan = S.planPutBack(memory, key, minimized, ids, [LAPTOP, DESK]);
+  assert.deepEqual(plan.back, [], 'it is not woken up');
+  assert.deepEqual(plan.waiting, [ids[1]], 'it is put back when the user opens it');
+});
+
+test('a full-screen window is never touched: someone may be presenting', () => {
+  const { memory, key, ids } = remember([LAPTOP, DESK], [win(1, ['https://slides.test/'], [2000, 100, 1200, 900])]);
+  const presenting = [win(1, ['https://slides.test/'], [0, 0, 1920, 1080], 'fullscreen')];
+  const plan = S.planPutBack(memory, key, presenting, ids, [LAPTOP, DESK]);
+  assert.deepEqual([plan.back, plan.rescue, plan.waiting], [[], [], [ids[1]]]);
+  S.recordPlaces(memory, key, presenting, ids, 2000);
+  assert.deepEqual([memory.setups[key].places[ids[1]].left, memory.setups[key].places[ids[1]].state], [2000, 'normal'], 'and full screen is not stored as its place');
+});
+
+test('a window that could not be moved does not lose its place', () => {
+  const { memory, key, ids } = remember([LAPTOP, DESK], [win(1, ['https://a.test/'], [2000, 100, 1200, 900])]);
+  S.recordPlaces(memory, key, [win(1, ['https://a.test/'], [0, 0, 1200, 900])], ids, 2000, { [ids[1]]: 'failed' });
+  assert.equal(memory.setups[key].places[ids[1]].left, 2000);
+});
+
+test('maximized windows are judged by screen, not by exact pixels', () => {
+  const place = { left: 1920, top: 0, width: 2560, height: 1400, state: 'maximized' };
+  assert.equal(S.inPlace({ left: 1920, top: 0, width: 2560, height: 1440, state: 'maximized' }, place), true);
+  assert.equal(S.inPlace({ left: 0, top: 0, width: 1920, height: 1080, state: 'maximized' }, place), false);
+  assert.equal(S.inPlace({ left: 1920, top: 0, width: 2560, height: 1400, state: 'normal' }, place), false);
+});
+
+test('an out-of-sight window with no known place is brought onto the main screen', () => {
+  const { memory, key, ids } = remember([LAPTOP], []);
+  const lost = [win(5, ['https://a.test/'], [2400, 300, 900, 700])];
+  const bound = S.bind(memory, ids, lost, makeToken, 2000);
+  const plan = S.planPutBack(memory, key, lost, bound, [LAPTOP]);
+  assert.equal(plan.back.length, 0);
+  assert.equal(plan.rescue.length, 1);
+  const { left, top, width, height } = plan.rescue[0].to;
+  assert.ok(left >= 0 && top >= 0 && left + width <= 1920 && top + height <= 1080);
+});
+
+test('titles describe the setup in words the user knows, and a name wins', () => {
+  I18N.select('en');
+  const memory = S.emptyMemory();
+  const title = displays => S.setupTitle(S.touchSetup(memory, S.setupKey(memory, displays), displays, 1));
+  assert.equal(title([LAPTOP]), 'Laptop screen only');
+  assert.equal(title([LAPTOP, DESK]), 'Laptop + 1 screen');
+  assert.equal(title([LAPTOP, { ...display(1920, 0, 3000, 2000), name: 'DELL U2720Q' }]), 'Laptop + DELL U2720Q');
+  assert.equal(title([display(0, 0, 1000, 900, { isPrimary: true, name: 'Generic PnP Monitor' }), display(1000, 0, 1000, 900)]), '2 screens');
+  const setup = memory.setups[S.setupKey(memory, [LAPTOP, DESK])];
+  setup.name = 'Office';
+  assert.equal(S.setupTitle(setup), 'Office');
+  assert.equal(S.setupDetail(setup), '1920 × 1080 + 2560 × 1440');
+});
+
+test('the memory stays small and keeps what the user named', () => {
+  const memory = S.emptyMemory();
+  for (let i = 0; i < S.MAX_SETUPS + 5; i++) {
+    const displays = [display(0, 0, 1000 + i * 20, 900, { isPrimary: true })];
+    const key = S.setupKey(memory, displays);
+    S.touchSetup(memory, key, displays, i);
+    if (i === 0) memory.setups[key].name = 'Old but named';
+    memory.current = key;
+  }
+  for (let i = 0; i < S.MAX_WINDOWS + 10; i++) memory.windows[`w${i}`] = { pages: [], sites: [], seen: i };
+  S.prune(memory, S.MAX_WINDOWS + 10);
+  assert.equal(Object.keys(memory.setups).length, S.MAX_SETUPS);
+  assert.ok(Object.values(memory.setups).some(setup => setup.name === 'Old but named'));
+  assert.equal(Object.keys(memory.windows).length, S.MAX_WINDOWS);
+  assert.ok(memory.windows[`w${S.MAX_WINDOWS + 9}`], 'the most recent windows stay');
+});
+
+test('damaged or foreign data is replaced by an empty memory', () => {
+  for (const bad of [null, undefined, 42, {}, { version: 2, setups: {}, windows: {} }]) assert.deepEqual(S.readMemory(bad), S.emptyMemory());
+});

@@ -1,58 +1,21 @@
-// End-to-end checks in real Chromium. Needs Playwright and a display:
-//   npm i --no-save playwright && xvfb-run -a npm run test:e2e
-// Set CHROME_BIN to use a specific Chrome/Chromium binary. Screenshots go to
-// SCREENSHOT_DIR when it is set.
-const http = require('http');
+// Saved layouts through the extension's messages, in real Chrome: saving,
+// versions, the library, hostile data, big layouts and a big library.
+//   node tests/e2e-layouts.js    (headless: needs no display)
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { chromium } = require('playwright');
+const { EXT_DIR, check, wait, start, pages, main } = require('./harness.js');
 
-const EXT_DIR = path.resolve(__dirname, '..');
-const SHOTS = process.env.SCREENSHOT_DIR;
-const results = [];
-const check = (name, ok, detail) => {
-  results.push({ name, ok });
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok || detail === undefined ? '' : ' :: ' + JSON.stringify(detail)}`);
-};
-const wait = ms => new Promise(r => setTimeout(r, ms));
-
-async function main() {
-  const server = http.createServer((req, res) => {
-    res.setHeader('content-type', 'text/html');
-    res.end(`<!doctype html><title>${req.url}</title>`);
-  });
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}`;
-
-  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'wlm-e2e-')), {
-    headless: false,
-    executablePath: process.env.CHROME_BIN || undefined,
-    args: [`--disable-extensions-except=${EXT_DIR}`, `--load-extension=${EXT_DIR}`, '--no-first-run'],
-    viewport: null,
-  });
+main('Layouts', async () => {
+  const web = await pages();
+  const { base } = web;
+  const browser = await start();
+  const { send } = browser;
   try {
-    const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 20000 });
-    const extId = new URL(sw.url()).host;
-    check('service worker starts', !!sw);
-
-    // Host pages live in popup-type windows so closing normal windows during
-    // apply does not close the page driving the test.
-    const openHost = async (file, width, height) => {
-      await sw.evaluate(([u, w, h]) => chrome.windows.create({ url: u, type: 'popup', width: w, height: h }),
-        [`chrome-extension://${extId}/${file}`, width, height]);
-      await wait(800);
-      return ctx.pages().find(p => p.url() === `chrome-extension://${extId}/${file}`);
-    };
-    const popup = await openHost('popup.html', 380, 560);
-    const panel = await openHost('sidepanel.html', 400, 760);
-    const errors = [];
-    for (const p of [popup, panel]) p.on('pageerror', e => errors.push(String(e)));
-
-    const send = (page, msg) => page.evaluate(m => new Promise(r => chrome.runtime.sendMessage(m, r)), msg);
+    const sw = browser.worker();
+    const panel = await browser.openPage('sidepanel.html', 400, 760);
     const fresh = () => sw.evaluate(() => chrome.storage.local.clear());
     const normalWindows = () => sw.evaluate(() => chrome.windows.getAll({ populate: true, windowTypes: ['normal'] })
-      .then(ws => ws.map(w => ({ tabs: w.tabs.map(t => ({ url: t.url, pinned: t.pinned })) }))));
+      .then(ws => ws.map(w => ({ tabs: w.tabs.map(t => ({ url: t.url || t.pendingUrl, pinned: t.pinned })) }))));
     const allUrls = async () => (await normalWindows()).flatMap(w => w.tabs.map(t => t.url));
 
     await fresh();
@@ -65,43 +28,47 @@ async function main() {
     await wait(600);
 
     // ---- Save, capture, duplicate protection ----
-    const saved = await send(popup, { action: 'saveCurrentLayout', presetName: 'Work' });
+    const saved = await send(panel, { action: 'saveCurrentLayout', presetName: 'Work' });
     check('save current layout succeeds', saved.status === 'success' && saved.success === true, saved);
-    const dup = await send(popup, { action: 'saveCurrentLayout', presetName: 'Work' });
+    const dup = await send(panel, { action: 'saveCurrentLayout', presetName: 'Work' });
     check('saving an existing name is refused with an error status', dup.status === 'error' && dup.success === false, dup);
 
-    // ---- Safe by default: until a choice is made, nothing is closed ----
-    await sw.evaluate(() => chrome.storage.sync.clear());
+    // ---- By default nothing is ever closed ----
+    const extra = await sw.evaluate(b => chrome.windows.create({ url: b + '/unrelated' }).then(w => w.id), base);
     const windowsBefore = (await normalWindows()).length;
-    const safeApply = await send(popup, { action: 'applyPreset', presetName: 'Work' });
-    await wait(1200);
-    const windowsAfterSafe = (await normalWindows()).length;
-    check('before a choice is made, apply closes nothing', safeApply.status === 'success' && windowsAfterSafe >= windowsBefore, { windowsBefore, windowsAfterSafe });
-    check('and leaves nothing to undo', (await send(panel, { action: 'getLastSession' })).session === null);
-    await sw.evaluate(() => chrome.storage.sync.set({ presetBehavior: 'close_all', behaviorConfirmed: true }));
+    const safeApply = await send(panel, { action: 'applyPreset', presetName: 'Work' });
+    check('by default apply closes nothing', safeApply.status === 'success' && (await normalWindows()).length === windowsBefore, safeApply);
+    check('and what it did can be undone', (await send(panel, { action: 'getLastSession' })).session.name === 'Work');
+    await sw.evaluate(id => chrome.windows.remove(id), extra);
+    await sw.evaluate(() => chrome.storage.sync.set({ presetBehavior: 'close_all' }));
 
     // ---- Apply restores URLs and the pinned flag ----
-    const applied = await send(popup, { action: 'applyPreset', presetName: 'Work' });
+    await sw.evaluate(async b => {
+      const spare = await chrome.windows.create({ url: b + '/spare' });
+      for (const w of await chrome.windows.getAll({ windowTypes: ['normal'] })) if (w.id !== spare.id) await chrome.windows.remove(w.id);
+    }, base);
+    const applied = await send(panel, { action: 'applyPreset', presetName: 'Work' });
     check('apply succeeds', applied.status === 'success', applied);
-    await wait(1500);
+    await wait(700);
     const urls = await allUrls();
     check('restored windows contain every saved URL', ['/a', '/b', '/c'].every(p => urls.some(u => u && u.endsWith(p))), urls);
     const first = (await normalWindows()).flatMap(w => w.tabs).find(t => t.url && t.url.endsWith('/a'));
     check('pinned flag survives on the restored first tab', !!(first && first.pinned), first);
+    check('the window outside the layout was closed, as the setting says', !urls.some(u => u && u.endsWith('/spare')), urls);
 
     // ---- Undo last apply ----
     const undoInfo = await send(panel, { action: 'getLastSession' });
     check('apply that closed windows is remembered for undo', !!undoInfo.session, undoInfo);
-    const beforeUndo = (await normalWindows()).length;
     const undone = await send(panel, { action: 'undoLastApply' });
     check('undo last apply succeeds', undone.status === 'success', undone);
-    await wait(1500);
+    await wait(500);
     const afterUndo = await allUrls();
-    check('undo brings the closed windows back', afterUndo.some(u => u && u.endsWith('/c')) && afterUndo.some(u => u && u.endsWith('/a')), { beforeUndo, afterUndo });
+    check('undo brings the closed window back and closes what was opened', afterUndo.some(u => u && u.endsWith('/spare')) && !afterUndo.some(u => u && u.endsWith('/a')), afterUndo);
     check('undo clears the remembered session', (await send(panel, { action: 'getLastSession' })).session === null);
 
     // ---- Versions: update then restore previous ----
     await sw.evaluate(async b => { await chrome.tabs.create({ url: b + '/d' }); }, base);
+    await wait(300);
     const upd = await send(panel, { action: 'updateCurrentLayout', presetName: 'Work' });
     check('update keeps the previous version', upd.success === true, upd);
     const reverted = await send(panel, { action: 'revertPreset', presetName: 'Work' });
@@ -128,7 +95,7 @@ async function main() {
     await sw.evaluate(() => chrome.storage.local.set({ presets: { Evil: { windows: [{ tabs: [{ url: 'file:///etc/hostname' }] }], displays: [] } } }));
     const evil = await send(panel, { action: 'applyPreset', presetName: 'Evil' });
     check('applying a stored file: preset is refused', evil.status === 'error', evil);
-    await wait(1200);
+    await wait(400);
     const tabUrls = await sw.evaluate(() => chrome.tabs.query({}).then(ts => ts.map(t => t.url)));
     check('no file: tab is opened', !tabUrls.some(u => u && u.startsWith('file:')), tabUrls);
 
@@ -142,12 +109,13 @@ async function main() {
       .map(t => ({ discarded: t.discarded }))), base);
     await sw.evaluate(() => chrome.storage.sync.set({ lazyTabs: true }));
     await send(panel, { action: 'applyPreset', presetName: 'Many tabs' });
-    await wait(2000);
+    await wait(1200);
     const lazy = await lazyState();
     check('a 14-tab layout loads only the front tab', lazy.length === 14 && lazy.filter(t => t.discarded).length === 13, { total: lazy.length, discarded: lazy.filter(t => t.discarded).length });
     await sw.evaluate(() => chrome.storage.sync.set({ lazyTabs: false }));
+    await send(panel, { action: 'undoLastApply' });
     await send(panel, { action: 'applyPreset', presetName: 'Many tabs' });
-    await wait(2000);
+    await wait(1200);
     const eager = await lazyState();
     check('with the setting off, every tab loads', eager.length === 14 && eager.filter(t => t.discarded).length === 0, { total: eager.length, discarded: eager.filter(t => t.discarded).length });
     await sw.evaluate(() => chrome.storage.sync.set({ lazyTabs: true }));
@@ -179,35 +147,9 @@ async function main() {
     const screens = await send(panel, { action: 'getDisplays' });
     check('display info is reported with a signature', screens.status === 'success' && typeof screens.signature === 'string', screens);
 
-    // ---- Screenshots for visual review ----
-    if (SHOTS) {
-      fs.mkdirSync(SHOTS, { recursive: true });
-      // Realistic content for the screenshots (the Evil test above replaced storage).
-      await fresh();
-      for (const item of lib.slice(0, 4)) await send(panel, { action: 'installPreset', presetName: item.name, layoutData: item.layout });
-      await send(panel, { action: 'saveCurrentLayout', presetName: 'Deep work' });
-      await popup.reload(); await wait(500);
-      await popup.screenshot({ path: path.join(SHOTS, 'popup.png') });
-      await panel.reload(); await wait(700);
-      await panel.screenshot({ path: path.join(SHOTS, 'sidepanel-presets.png') });
-      await panel.click('#tab-library'); await wait(600);
-      await panel.screenshot({ path: path.join(SHOTS, 'sidepanel-library.png') });
-      await panel.click('#tab-settings'); await wait(400);
-      await panel.screenshot({ path: path.join(SHOTS, 'sidepanel-settings.png') });
-      await panel.emulateMedia({ colorScheme: 'dark' });
-      await panel.click('#tab-presets'); await wait(500);
-      await panel.screenshot({ path: path.join(SHOTS, 'sidepanel-presets-dark.png') });
-      await panel.emulateMedia({ colorScheme: 'light' });
-    }
-
-    check('extension pages raised no uncaught errors', errors.length === 0, errors);
+    check('extension pages raised no uncaught errors', browser.errors.length === 0, browser.errors);
   } finally {
-    await ctx.close();
-    server.close();
+    await browser.ctx.close();
+    web.close();
   }
-  const failed = results.filter(r => !r.ok).length;
-  console.log(`\n${results.length - failed}/${results.length} checks passed`);
-  process.exit(failed ? 1 : 0);
-}
-
-main().catch(e => { console.error('E2E harness error:', e); process.exit(2); });
+});

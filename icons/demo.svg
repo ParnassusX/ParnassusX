@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" role="img">
+  <!-- The monitor is unplugged, the windows pile up on the laptop; it returns, and so do they. -->
+  <style>
+    .screen { fill: rgba(255,255,255,.10); stroke: rgba(255,255,255,.85); stroke-width: 3; }
+    .stand { fill: rgba(255,255,255,.85); }
+    .cable { fill: none; stroke: #fbbf24; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 150; animation: cable 10s infinite; }
+    .monitor { animation: monitor 10s infinite; }
+    .w { transform-box: fill-box; transform-origin: 0 0; }
+    .w1 { animation: w1 10s infinite; }
+    .w2 { animation: w2 10s infinite; }
+    .bar { fill: rgba(255,255,255,.45); }
+    .line { stroke: rgba(255,255,255,.55); stroke-width: 5; stroke-linecap: round; }
+    .ink { stroke: rgba(67,56,202,.35); stroke-width: 5; stroke-linecap: round; }
+    @keyframes cable { 0%, 20% { stroke-dashoffset: 0 } 26%, 60% { stroke-dashoffset: 150 } 66%, 100% { stroke-dashoffset: 0 } }
+    @keyframes monitor { 0%, 23% { opacity: 1; transform: none } 29%, 59% { opacity: 0; transform: translateX(30px) } 66%, 100% { opacity: 1; transform: none } }
+    @keyframes w1 { 0%, 24% { transform: none } 31%, 67% { transform: translate(-280px, 84px) scale(.66); animation-timing-function: cubic-bezier(.2, .9, .25, 1.06) } 78%, 100% { transform: none } }
+    @keyframes w2 { 0%, 25% { transform: none } 32%, 70% { transform: translate(-376px, 98px) scale(.6); animation-timing-function: cubic-bezier(.2, .9, .25, 1.06) } 81%, 100% { transform: none } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  </style>
+  <path class="cable" d="M250 196 C 292 196, 288 112, 330 112"/>
+  <rect class="screen" x="40" y="96" width="208" height="130" rx="9"/>
+  <rect class="stand" x="16" y="229" width="256" height="10" rx="5"/>
+  <g class="monitor">
+    <rect class="screen" x="330" y="22" width="290" height="180" rx="10"/>
+    <rect class="stand" x="462" y="203" width="26" height="22"/>
+    <rect class="stand" x="428" y="229" width="94" height="10" rx="5"/>
+  </g>
+  <g>
+    <rect x="52" y="108" width="184" height="106" rx="7" fill="#c7d2fe"/>
+    <circle cx="63" cy="118" r="3" fill="#4338ca" opacity=".5"/><circle cx="73" cy="118" r="3" fill="#4338ca" opacity=".5"/>
+    <path class="ink" d="M66 140H200M66 156H176M66 172H190M66 188H150"/>
+  </g>
+  <g class="w w1">
+    <rect x="342" y="34" width="166" height="156" rx="8" fill="#ffffff"/>
+    <circle cx="354" cy="46" r="3.5" fill="#4338ca" opacity=".5"/><circle cx="366" cy="46" r="3.5" fill="#4338ca" opacity=".5"/>
+    <path class="ink" d="M358 72H490M358 92H470M358 112H484M358 132H440M358 152H476"/>
+  </g>
+  <g class="w w2">
+    <rect x="516" y="34" width="92" height="156" rx="8" fill="#f59e0b"/>
+    <circle cx="528" cy="46" r="3.5" fill="#ffffff" opacity=".7"/><circle cx="540" cy="46" r="3.5" fill="#ffffff" opacity=".7"/>
+    <path class="line" d="M530 72H576M546 94H594M530 116H568M552 138H594"/>
+  </g>
+</svg>

@@ -1,8 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const { send, h, icon, preview, toast, summaryLine, formatDate, promptDialog, plural } = UI;
+  const { send, h, icon, preview, toast, summaryLine, applySummary, formatDate, promptDialog, plural } = UI;
 
   const tabs = [...document.querySelectorAll('.tab')];
-  const panels = { presets: 'panel-presets', library: 'panel-library', settings: 'panel-settings', data: 'panel-data' };
+  const panels = { presets: 'panel-presets', library: 'panel-library', screens: 'panel-screens', settings: 'panel-settings' };
   const presetList = document.getElementById('preset-list');
   const searchInput = document.getElementById('search');
   const changeBanner = document.getElementById('change-banner');
@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (name === 'presets') renderPresets();
     if (name === 'library') renderLibrary();
+    if (name === 'screens') ScreensTab.render();
     if (name === 'settings') renderSlots();
   }
   tabs.forEach((tab, index) => {
@@ -77,17 +78,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Undo for applying a layout that closed windows.
+  // Undo for the last time a layout was applied.
   async function refreshApplyBanner() {
     const { session } = await send({ action: 'getLastSession' });
     if (!session) return hideBanner(undoBanner);
-    const time = new Date(session.savedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-    banner(undoBanner, {
-      iconName: 'undo',
-      text: t('A layout closed your windows at {time}. {windows} can come back.', { time, windows: plural(session.windows, 'window') }),
-      actionLabel: t('Bring back'),
-      onAction: undoLastApply,
-    });
+    banner(undoBanner, { iconName: 'undo', text: applySummary(session), actionLabel: t('Undo'), onAction: undoLastApply });
   }
 
   function renderScreensBanner() {
@@ -95,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!changed || screensDismissed) return hideBanner(screensBanner);
     banner(screensBanner, {
       iconName: 'warning',
-      text: t('Your screens differ from when some presets were saved. Those presets are scaled to fit.'),
+      text: t('Your screens differ from when some layouts were saved. Those layouts are scaled to fit.'),
       onDismiss: () => { screensDismissed = true; renderScreensBanner(); },
     });
   }
@@ -124,7 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ...win.tabs.map((tab, ti) => h('li', { class: 'tab-line' + (tab.pinned ? ' pinned' : ''), title: tab.url },
         h('span', { class: 'tab-text' }, tab.pinned ? h('span', { class: 'pin-mark', 'aria-label': t('pinned') }, '● ') : null, h('span', { text: tab.title || tab.url })),
         entry.windows.reduce((n, x) => n + x.tabs.length, 0) > 1
-          ? h('button', { class: 'btn btn-ghost btn-icon tab-remove', type: 'button', title: t('Remove this tab from the preset'), 'aria-label': t('Remove {tab} from {name}', { tab: tab.title || tab.url, name }),
+          ? h('button', { class: 'btn btn-ghost btn-icon tab-remove', type: 'button', title: t('Remove this tab from the layout'), 'aria-label': t('Remove {tab} from {name}', { tab: tab.title || tab.url, name }),
               onclick: () => removeTab(name, w, ti) }, icon('close'))
           : null)),
     ]);
@@ -150,6 +145,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const menu = h('details', { class: 'menu' },
       h('summary', { class: 'btn btn-ghost btn-icon', title: t('More actions'), 'aria-label': t('More actions for {name}', { name }), 'aria-haspopup': 'menu' }, icon('more')),
       h('div', { class: 'menu-panel', role: 'menu' },
+        menuItem('apply', t('Apply and close the others'), () => applyPreset(name, 'close_all')),
+        menuItem('external', t('Open a new copy'), () => applyPreset(name, 'merge')),
+        h('div', { class: 'menu-sep', role: 'separator' }),
         menuItem('rename', t('Rename'), () => renamePreset(name)),
         menuItem('copy', t('Duplicate'), () => duplicatePreset(name)),
         menuItem('history', t('Previous version'), () => revertPreset(name), { disabled: entry.history.length === 0 }),
@@ -237,16 +235,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (response.success) loadPresets();
   }
 
-  async function applyPreset(name) {
-    if (!(await UI.ensureBehaviorChosen())) return;
-    const response = await send({ action: 'applyPreset', presetName: name, keepWindowId: await currentWindowId() });
-    toast(response.status === 'success' ? t('Applied "{name}".', { name }) : response.message, response.status === 'success' ? 'success' : 'error');
+  // behavior is only given when the menu asks for something else than the default.
+  async function applyPreset(name, behavior) {
+    const response = await send({ action: 'applyPreset', presetName: name, behavior, keepWindowId: await currentWindowId() });
+    toast(response.message, response.success ? 'success' : 'error');
     refreshApplyBanner();
     loadPresets();
   }
 
   async function undoLastApply() {
-    const response = await send({ action: 'undoLastApply', keepWindowId: await currentWindowId() });
+    const response = await send({ action: 'undoLastApply' });
     toast(response.message, response.success ? 'success' : 'error');
     refreshApplyBanner();
   }
@@ -268,7 +266,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function renamePreset(name) {
     const newName = await promptDialog({
-      title: t('Rename preset'), label: t('Name'), value: name, confirmLabel: t('Rename'),
+      title: t('Rename layout'), label: t('Name'), value: name, confirmLabel: t('Rename'),
       validate: value => nameError(value, name),
     });
     if (!newName || newName === name) return;
@@ -337,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
           h('span', { class: 'chip', text: libraryText(item).category }),
           h('p', { text: libraryText(item).description }),
           h('div', { class: 'preset-actions' },
-            h('button', { class: 'btn', type: 'button', onclick: () => addFromLibrary(item), 'aria-label': t('Add {name} to my presets', { name: libraryText(item).name }) }, icon('plus'), t('Add to my presets')),
+            h('button', { class: 'btn', type: 'button', onclick: () => addFromLibrary(item), 'aria-label': t('Add {name} to my layouts', { name: libraryText(item).name }) }, icon('plus'), t('Add to my layouts')),
           ),
         ),
       ));
@@ -362,8 +360,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadSettings() {
-    const items = await chrome.storage.sync.get({ presetBehavior: 'close_all', fitToScreens: true, lazyTabs: true, theme: 'system' });
-    const radio = document.querySelector(`input[name="behavior"][value="${items.presetBehavior}"]`) || document.querySelector('input[name="behavior"][value="close_all"]');
+    const items = await chrome.storage.sync.get({ presetBehavior: 'arrange', fitToScreens: true, lazyTabs: true, theme: 'system' });
+    const radio = document.querySelector(`input[name="behavior"][value="${CSS.escape(items.presetBehavior)}"]`) || document.querySelector('input[name="behavior"][value="arrange"]');
     radio.checked = true;
     fitToggle.checked = items.fitToScreens !== false;
     lazyToggle.checked = items.lazyTabs !== false;
@@ -373,7 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Settings apply at once; the control itself shows the new state, so no toast.
   document.querySelectorAll('input[name="behavior"]').forEach(radio => radio.addEventListener('change', () => {
-    chrome.storage.sync.set({ presetBehavior: radio.value, behaviorConfirmed: true });
+    chrome.storage.sync.set({ presetBehavior: radio.value });
   }));
   lazyToggle.addEventListener('change', () => chrome.storage.sync.set({ lazyTabs: lazyToggle.checked }));
   fitToggle.addEventListener('change', () => chrome.storage.sync.set({ fitToScreens: fitToggle.checked }));
@@ -390,21 +388,21 @@ document.addEventListener('DOMContentLoaded', () => {
     [1, 2, 3].forEach((index, i) => {
       slotList.append(h('li', {},
         h('kbd', { text: t('Ctrl+Shift+{n}', { n: index }) }),
-        h('span', { text: shortcutNames[i] ? ` → ${shortcutNames[i]}` : ' → ' + t('no preset yet') })));
+        h('span', { text: shortcutNames[i] ? ` → ${shortcutNames[i]}` : ' → ' + t('no layout yet') })));
     });
   }
 
   // ---- Data ---------------------------------------------------------------
   const exportButton = document.getElementById('export');
   const importButton = document.getElementById('import');
-  exportButton.replaceChildren(icon('download'), t('Export all presets'));
-  importButton.replaceChildren(icon('upload'), t('Import presets'));
+  exportButton.replaceChildren(icon('download'), t('Export all layouts'));
+  importButton.replaceChildren(icon('upload'), t('Import layouts'));
 
   exportButton.addEventListener('click', async () => {
     const response = await send({ action: 'getPresets' });
     if (response.status !== 'success') return toast(response.message, 'error');
     const count = Object.keys(response.presets).length;
-    if (count === 0) return toast(t('No presets to export yet.'), 'info');
+    if (count === 0) return toast(t('No layouts to export yet.'), 'info');
     const blob = new Blob([JSON.stringify(response.presets, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const stamp = new Date().toISOString().slice(0, 10);
@@ -413,7 +411,7 @@ document.addEventListener('DOMContentLoaded', () => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast(t('Exported {presets}.', { presets: plural(count, 'preset') }), 'success');
+    toast(t('Exported {layouts}.', { presets: plural(count, 'layout') }), 'success');
   });
 
   importButton.addEventListener('click', () => {
@@ -439,13 +437,26 @@ document.addEventListener('DOMContentLoaded', () => {
   chrome.system.display.onDisplayChanged.addListener(() => loadPresets());
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local') return;
-    if (changes.presets || changes.shortcutSlots || changes.undoLog) loadPresets();
-    if (changes.lastSession) refreshApplyBanner();
+    if (area === 'local') {
+      if (changes.presets || changes.shortcutSlots || changes.undoLog) loadPresets();
+      if (changes.lastSession) refreshApplyBanner();
+    }
+    const screensMoved = (area === 'local' && changes.screenMemory) || (area === 'session' && changes.screenState) || (area === 'sync' && (changes.screenMode || changes.license));
+    if (screensMoved && !document.getElementById('panel-screens').hidden && !document.querySelector('#panel-screens details[open], dialog[open], #panel-screens select:focus')) ScreensTab.render();
+    if (area === 'session' && changes.openTab && changes.openTab.newValue) openRequestedTab();
   });
 
+  // The popup can ask for a tab before opening the panel.
+  async function openRequestedTab() {
+    const { openTab } = await chrome.storage.session.get('openTab');
+    if (!openTab || !panels[openTab]) return;
+    await chrome.storage.session.remove('openTab');
+    selectTab(openTab);
+  }
+
   UI.initMenus();
+  ScreensTab.init({ layoutNames: () => WLM.sortPresetNames(presets) });
   loadSettings();
   refreshApplyBanner();
-  loadPresets();
+  loadPresets().then(openRequestedTab);
 });

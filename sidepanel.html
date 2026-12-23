@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Window Layout Manager</title>
+  <title>{brand}</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="sidepanel">
   <main class="app">
     <header class="header">
       <img src="icons/icon48.png" alt="">
-      <h1>Window Layout Manager</h1>
+      <h1 data-brand>Sash</h1>
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Sections">
-      <button class="tab" role="tab" id="tab-presets" aria-controls="panel-presets" aria-selected="true" data-tab="presets">Presets</button>
+      <button class="tab" role="tab" id="tab-presets" aria-controls="panel-presets" aria-selected="true" data-tab="presets">Layouts</button>
       <button class="tab" role="tab" id="tab-library" aria-controls="panel-library" aria-selected="false" data-tab="library" tabindex="-1">Library</button>
+      <button class="tab" role="tab" id="tab-screens" aria-controls="panel-screens" aria-selected="false" data-tab="screens" tabindex="-1">Screens</button>
       <button class="tab" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" data-tab="settings" tabindex="-1">Settings</button>
-      <button class="tab" role="tab" id="tab-data" aria-controls="panel-data" aria-selected="false" data-tab="data" tabindex="-1">Data</button>
     </nav>
 
     <section id="panel-presets" class="tab-panel stack" role="tabpanel" aria-labelledby="tab-presets">
@@ -25,7 +25,7 @@
       <div id="undo-banner" class="banner hidden" role="status"></div>
       <div id="screens-banner" class="banner hidden" role="status"></div>
       <div class="row">
-        <input id="search" type="search" placeholder="Search names, tabs and URLs" aria-label="Search presets">
+        <input id="search" type="search" placeholder="Search names, tabs and URLs" aria-label="Search layouts">
         <button id="capture" class="btn btn-primary" type="button"></button>
       </div>
       <div id="preset-list" class="preset-list"></div>
@@ -36,21 +36,44 @@
       <div id="library-list" class="library-grid"></div>
     </section>
 
+    <section id="panel-screens" class="tab-panel stack" role="tabpanel" aria-labelledby="tab-screens" hidden>
+      <div id="screen-offer" class="banner hidden" role="status"></div>
+      <div id="setup-now" class="card stack"></div>
+
+      <div class="card">
+        <h2 class="card-title">When your screens change</h2>
+        <div class="stack" role="radiogroup" aria-label="When your screens change">
+          <label class="choice"><input type="radio" name="screen-mode" value="auto">
+            <span><strong>Put windows back by themselves</strong><small id="auto-hint">Plug in a monitor and every window returns to where it was on those screens. You can undo it.</small></span></label>
+          <label class="choice"><input type="radio" name="screen-mode" value="ask">
+            <span><strong>Ask me first</strong><small>The icon shows how many windows can go back. One click moves them.</small></span></label>
+          <label class="choice"><input type="radio" name="screen-mode" value="off">
+            <span><strong>Off</strong><small>Window places are not remembered.</small></span></label>
+        </div>
+      </div>
+
+      <div id="setup-others" class="stack"></div>
+      <div id="pro-card" class="card card-accent stack"></div>
+      <p class="muted small">Only positions and short fingerprints of the open pages are kept, on this computer. No address, no title.</p>
+    </section>
+
     <section id="panel-settings" class="tab-panel stack" role="tabpanel" aria-labelledby="tab-settings" hidden>
       <div class="card">
         <h2 class="card-title">When applying a layout</h2>
         <div class="stack" role="radiogroup" aria-label="When applying a layout">
+          <label class="choice"><input type="radio" name="behavior" value="arrange">
+            <span><strong>Move what is open, open what is missing</strong><small>Nothing is closed and no page is reloaded.</small></span></label>
           <label class="choice"><input type="radio" name="behavior" value="close_all">
-            <span><strong>Close other windows first</strong><small>Closes every other window. The window you are using stays open. Undo brings the closed ones back.</small></span></label>
+            <span><strong>The same, and close the other windows</strong><small>The window you are using stays. Undo reopens the others.</small></span></label>
           <label class="choice"><input type="radio" name="behavior" value="smart_close_pinned">
-            <span><strong>Keep windows with pinned tabs</strong><small>Closes the others, but leaves any window that has a pinned tab.</small></span></label>
+            <span><strong>The same, and close the others except pinned</strong><small>A window that has a pinned tab is never closed.</small></span></label>
           <label class="choice"><input type="radio" name="behavior" value="merge">
-            <span><strong>Add alongside</strong><small>Opens the layout without closing anything. Windows can end up duplicated.</small></span></label>
+            <span><strong>Always open a new copy</strong><small>Open windows are not touched. Pages can end up open twice.</small></span></label>
         </div>
       </div>
 
       <div class="card">
-        <h2 class="card-title">Screens</h2>
+        <h2 class="card-title">Size</h2>
         <label class="toggle">
           <span><strong>Scale to the current screen</strong><br><small class="muted">If a screen is a different size, windows keep their place on it instead of their exact pixels.</small></span>
           <input id="fit" type="checkbox">
@@ -79,34 +102,32 @@
 
       <div class="card">
         <h2 class="card-title">Keyboard shortcuts</h2>
-        <p class="muted">Ctrl+Shift+1, 2 and 3 (Command on Mac) apply the preset assigned to each slot. Assign slots from a preset's menu.</p>
+        <p class="muted">Ctrl+Shift+1, 2 and 3 (Command on Mac) apply the layout assigned to each slot. Assign slots from a layout's menu.</p>
         <ul id="slot-list" class="slot-list"></ul>
         <button id="shortcuts" class="btn btn-block" type="button">Change key bindings in Chrome</button>
       </div>
-    </section>
 
-    <section id="panel-data" class="tab-panel stack" role="tabpanel" aria-labelledby="tab-data" hidden>
       <div class="card stack">
-        <h2 class="card-title">Export</h2>
-        <p class="muted">Download all presets as a JSON file. Keep it as a backup or share it.</p>
+        <h2 class="card-title">Backup</h2>
+        <p class="muted">Download all layouts as a JSON file. Keep it as a backup or share it.</p>
         <button id="export" class="btn btn-block" type="button"></button>
-      </div>
-      <div class="card stack">
-        <h2 class="card-title">Import</h2>
-        <p class="muted">Presets with the same name are replaced. You can undo the import from the Presets tab. Tabs that are not web pages are dropped.</p>
+        <p class="muted">Importing replaces layouts with the same name. You can undo it from the Layouts tab. Tabs that are not web pages are dropped.</p>
         <label class="sr-only" for="import-file">Choose a JSON file</label>
         <input id="import-file" type="file" accept="application/json,.json">
         <button id="import" class="btn btn-block" type="button"></button>
       </div>
     </section>
+
   </main>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script src="lib/config.js"></script>
   <script src="lib/i18n.js"></script>
   <script src="locales/it.js"></script>
   <script src="lib/layout.js"></script>
   <script src="lib/preview.js"></script>
   <script src="lib/ui.js"></script>
+  <script src="sidepanel-screens.js"></script>
   <script src="sidepanel.js"></script>
 </body>
 </html>

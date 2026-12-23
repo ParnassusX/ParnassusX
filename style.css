@@ -1,4 +1,4 @@
-/* Window Layout Manager: design tokens and components.
+/* Design tokens and components.
    Colours are defined once with light-dark(); the theme follows the system
    unless the page sets data-theme="light" or "dark". Needs Chrome 123+. */
 :root {
@@ -53,6 +53,7 @@ h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -0.01em; }
 p { margin: 0; }
 .muted { color: var(--text-muted); }
 .small { font-size: 12.5px; }
+.grow { flex: 1; min-width: 0; }
 .hidden { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
@@ -123,8 +124,13 @@ input[type="text"]:focus, input[type="search"]:focus { border-color: var(--accen
 .card-head { justify-content: space-between; margin-bottom: 8px; }
 .card-head .card-title { margin: 0; }
 
-.row { display: flex; gap: 8px; align-items: center; }
-.row > input[type="text"] { flex: 1; min-width: 0; }
+.card-accent { border-color: var(--accent); background: linear-gradient(var(--accent-soft), var(--surface) 70%); }
+.card-accent .row { margin-top: 10px; }
+.card-accent .small:not(:empty) { margin-top: 8px; }
+
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > .grow, .row > input { flex-basis: 0; }
+.row > input[type="text"], .row > input[type="search"] { flex: 1; min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: 8px; }
 
 .toast {
@@ -253,6 +259,21 @@ dialog.dialog::backdrop { background: rgba(8, 10, 24, 0.5); }
 .tab[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 .tab-panel[hidden] { display: none; }
 
+/* ---- Screens ---- */
+#setup-now .preview { width: 100%; height: 130px; }
+#setup-now .toggle, .setup .preset-actions { gap: 8px; }
+.toggle select, .setup select { max-width: 190px; text-overflow: ellipsis; }
+.setup .preset-actions select { flex: 1; min-width: 0; }
+#setup-others > .card-title { margin: 6px 0 -2px 2px; }
+.status-line {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 4px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--text-muted);
+  font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;
+}
+.status-line:hover { background: var(--surface-2); color: var(--text); }
+.status-line .icon { color: var(--accent); }
+.status-line.off .icon { color: var(--text-muted); }
+
 /* ---- Settings ---- */
 .choice {
   display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--border);
@@ -285,6 +306,8 @@ kbd {
   display: inline-block; flex: none; font-size: 11px; font-weight: 700;
   padding: 1px 7px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-strong);
 }
+.badge-key { display: inline-flex; align-items: center; gap: 3px; }
+.badge-key .icon { width: 13px; height: 13px; }
 .library-grid { display: flex; flex-direction: column; gap: 10px; }
 .library-card .preset-body p { font-size: 13px; color: var(--text-muted); }
 
@@ -310,7 +333,8 @@ kbd {
 .quick-item:hover { border-color: var(--border-control); box-shadow: var(--shadow); }
 .quick-item .preview { width: 72px; height: 45px; }
 .quick-item .preset-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.quick-item .preset-meta .badge { margin-right: 2px; }
+.quick-item .preset-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-item .preset-name-row .preset-name { flex: 0 1 auto; }
 
 /* ---- Welcome page ---- */
 .welcome { min-width: 0; }
@@ -320,7 +344,9 @@ kbd {
   background: radial-gradient(120% 140% at 15% 0%, #6366f1 0%, #4338ca 55%, #312e81 100%);
   box-shadow: 0 14px 40px rgba(55, 48, 163, 0.35);
 }
-.hero-mark { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); margin-bottom: 14px; }
+.hero-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; margin-bottom: 14px; }
+.hero-brand img { border-radius: 7px; }
+.hero-demo { width: min(100%, 560px); height: auto; margin: 18px auto 4px; display: block; }
 .hero h1 { font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
 .hero-sub { margin: 10px auto 0; max-width: 460px; font-size: 16px; color: #e0e7ff; text-wrap: balance; }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -331,8 +357,8 @@ kbd {
   background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 13px;
 }
 .welcome-card { padding: 18px; }
-.welcome-card > .muted { margin-bottom: 10px; }
-.welcome-card > .small { margin-top: 12px; }
+.welcome-card > .small:not(:empty) { margin-top: 12px; }
+.welcome h2 { font-size: 17px; }
 .welcome-pin { padding: 14px 16px; border-radius: var(--radius); background: var(--highlight-soft); color: var(--warn-text); }
 .welcome-pin p { color: var(--warn-text); margin-top: 2px; }
 .welcome-actions { display: flex; flex-wrap: wrap; gap: 10px; }

@@ -1,31 +1,24 @@
 document.addEventListener('DOMContentLoaded', async () => {
-  const { h } = UI;
-  const choices = document.getElementById('behavior-choices');
-  const status = document.getElementById('welcome-status');
+  const { send, plural } = UI;
+  const automatic = document.getElementById('automatic');
 
-  const saved = await chrome.storage.sync.get({ presetBehavior: 'close_all', behaviorConfirmed: false, theme: 'system' });
-  if (saved.theme === 'light' || saved.theme === 'dark') document.documentElement.dataset.theme = saved.theme;
+  const { theme } = await chrome.storage.sync.get({ theme: 'system' });
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
 
-  UI.BEHAVIORS.forEach(option => {
-    choices.append(h('label', { class: 'choice' },
-      h('input', { type: 'radio', name: 'behavior', value: option.value, checked: option.value === saved.presetBehavior }),
-      h('span', {}, h('strong', { text: option.label }), h('small', { text: option.hint }))));
-  });
-
-  async function save() {
-    const picked = document.querySelector('input[name="behavior"]:checked');
-    await chrome.storage.sync.set({ presetBehavior: picked.value, behaviorConfirmed: true });
-    status.textContent = t('Saved. You are ready: click the toolbar icon to save your first layout.');
+  const { mode, pro } = await send({ action: 'getScreens' });
+  automatic.checked = mode === 'auto';
+  // Said here, before the trial starts, not after it has ended.
+  if (pro && pro.tier === 'trial') {
+    document.getElementById('trial-note').textContent = t('Free for {days}, starting the first time it happens. Then it takes one click, or Pro: {price}, once.', { days: plural(pro.daysLeft, 'day'), price: WLM_CONFIG.priceLabel });
   }
+  automatic.addEventListener('change', () => send({ action: 'setScreenMode', mode: automatic.checked ? 'auto' : 'ask' }));
 
-  document.getElementById('finish').addEventListener('click', save);
+  document.getElementById('finish').addEventListener('click', () => window.close());
 
   // Opening the side panel needs a user gesture, which this click provides.
   document.getElementById('library').addEventListener('click', async () => {
-    await save();
-    const win = await new Promise(resolve => chrome.windows.getCurrent(resolve));
-    chrome.sidePanel.open({ windowId: win.id }).catch(() => {
-      status.textContent = t('Saved. Open the manager from the popup with the Manage button.');
-    });
+    chrome.storage.session.set({ openTab: 'library' });
+    const win = await chrome.windows.getCurrent();
+    chrome.sidePanel.open({ windowId: win.id });
   });
 });

@@ -1,19 +1,9 @@
-// Italian run in real Chromium (--lang=it): the pages must show Italian, and
-// no static English string that has a translation may be left on screen.
-//   xvfb-run -a npm run test:e2e:it    (SCREENSHOT_DIR saves screenshots)
+// Italian run in real Chrome (--lang=it): the pages must show Italian, and no
+// static English string that has a translation may be left on screen.
+//   node tests/e2e-it.js    (headless: needs no display; SCREENSHOT_DIR saves shots)
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { chromium } = require('playwright');
-
-const EXT_DIR = path.resolve(__dirname, '..');
-const SHOTS = process.env.SCREENSHOT_DIR;
-const results = [];
-const check = (name, ok, detail) => {
-  results.push({ name, ok });
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok || detail === undefined ? '' : ' :: ' + JSON.stringify(detail)}`);
-};
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const { SHOTS, check, wait, start, main } = require('./harness.js');
 
 // Every text node and label on the page, excluding scripts.
 const visibleStrings = () => {
@@ -30,31 +20,20 @@ const visibleStrings = () => {
   return out;
 };
 
-async function main() {
-  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'wlm-it-')), {
-    headless: false, executablePath: process.env.CHROME_BIN || undefined, locale: 'it-IT',
+main('Italian', async () => {
+  const browser = await start({
+    locale: 'it-IT', args: ['--lang=it'],
     // On Linux Chrome takes its UI language from LANGUAGE; this makes the service worker Italian too.
     env: { ...process.env, LANGUAGE: 'it', LC_ALL: 'it_IT.UTF-8', LANG: 'it_IT.UTF-8' },
-    args: [`--disable-extensions-except=${EXT_DIR}`, `--load-extension=${EXT_DIR}`, '--no-first-run', '--lang=it'], viewport: null,
   });
+  const { ctx, openPage, send, errors } = browser;
   try {
-    const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 20000 });
-    const extId = new URL(sw.url()).host;
+    const sw = browser.worker();
     const lang = await sw.evaluate(() => chrome.i18n.getUILanguage());
     check('the browser reports an Italian UI language', lang.startsWith('it'), lang);
 
-    const openHost = async (file, w, h) => {
-      await sw.evaluate(([u, ww, hh]) => chrome.windows.create({ url: u, type: 'popup', width: ww, height: hh }), [`chrome-extension://${extId}/${file}`, w, h]);
-      await wait(800);
-      return ctx.pages().find(p => p.url() === `chrome-extension://${extId}/${file}`);
-    };
-    const popup = await openHost('popup.html', 380, 640);
-    const panel = await openHost('sidepanel.html', 400, 780);
-    const errors = [];
-    for (const p of [popup, panel]) p.on('pageerror', e => errors.push(String(e)));
-    const send = (page, msg) => page.evaluate(m => new Promise(r => chrome.runtime.sendMessage(m, r)), msg);
-
-    await sw.evaluate(() => chrome.storage.sync.set({ presetBehavior: 'close_all', behaviorConfirmed: true }));
+    const popup = await openPage('popup.html', 380, 640);
+    const panel = await openPage('sidepanel.html', 400, 780);
     await sw.evaluate(() => chrome.storage.local.clear());
     await sw.evaluate(async () => {
       await chrome.windows.create({ url: 'http://127.0.0.1:1/a' });
@@ -69,7 +48,7 @@ async function main() {
     await popup.reload(); await panel.reload(); await wait(900);
 
     const popupText = await popup.evaluate(visibleStrings);
-    check('popup: save button and card titles are Italian', popupText.includes('Salva') && popupText.includes('Salva questo layout') && popupText.includes('Preset'), popupText);
+    check('popup: save button and card titles are Italian', popupText.includes('Salva') && popupText.includes('Salva questo layout') && popupText.includes('Layout'), popupText);
     check('popup: counts are inflected', popupText.some(s => /1 finestra · 1 tab/.test(s)), popupText);
 
     // Text that must not stay in English: any static string that has a different Italian translation.
@@ -81,13 +60,14 @@ async function main() {
     const leftPopup = await leftovers(popup);
     check('popup: no translatable English text is left', leftPopup.length === 0, leftPopup);
 
-    for (const tab of ['presets', 'library', 'settings', 'data']) {
+    for (const tab of ['presets', 'library', 'screens', 'settings']) {
       await panel.click(`#tab-${tab}`); await wait(500);
       const left = await leftovers(panel);
       check(`side panel (${tab}): no translatable English text is left`, left.length === 0, left);
     }
+    check('the tabs fit in a narrow panel', await panel.evaluate(() => { document.body.style.width = '340px'; const ok = document.querySelector('.tabs').scrollWidth <= document.querySelector('.tabs').clientWidth; document.body.style.width = ''; return ok; }));
     const tabNames = await panel.locator('.tab').allTextContents();
-    check('side panel tabs are Italian', JSON.stringify(tabNames) === JSON.stringify(['Preset', 'Libreria', 'Impostazioni', 'Dati']), tabNames);
+    check('side panel tabs are Italian', JSON.stringify(tabNames) === JSON.stringify(['Layout', 'Libreria', 'Schermi', 'Impostazioni']), tabNames);
 
     // ---- The library uses the Italian names and can be installed under them ----
     await panel.click('#tab-library'); await wait(500);
@@ -96,9 +76,9 @@ async function main() {
     await panel.locator('.library-card button').first().click(); await wait(800);
     await panel.click('#tab-presets'); await wait(400);
     const names = await panel.locator('#preset-list .preset-name').allTextContents();
-    check('a library preset is installed under its Italian name', names.includes('Revisione del codice'), names);
+    check('a library layout is installed under its Italian name', names.includes('Revisione del codice'), names);
     const toastText = await panel.locator('#toast').textContent();
-    check('the confirmation names the Italian preset', /Revisione del codice/.test(toastText), toastText);
+    check('the confirmation names the Italian layout', /Revisione del codice/.test(toastText), toastText);
 
     // ---- Delete and undo banner ----
     await panel.locator('.preset[data-name="Lavoro"] details.menu summary').click(); await wait(200);
@@ -108,9 +88,9 @@ async function main() {
 
     // ---- Welcome page ----
     const welcome = await ctx.newPage();
-    await welcome.goto(`chrome-extension://${extId}/welcome.html`); await wait(700);
+    await welcome.goto(`chrome-extension://${browser.id}/welcome.html`); await wait(700);
     const welcomeText = await welcome.evaluate(visibleStrings);
-    check('welcome page headline is Italian', welcomeText.includes('Le tue finestre, esattamente come le avevi lasciate.'), welcomeText.slice(0, 5));
+    check('welcome page headline is Italian', welcomeText.includes('Colleghi il monitor. Le finestre tornano al loro posto.'), welcomeText.slice(0, 5));
     const leftWelcome = await leftovers(welcome);
     check('welcome page: no translatable English text is left', leftWelcome.length === 0, leftWelcome);
     check('the document language is set', (await welcome.evaluate(() => document.documentElement.lang)) === 'it');
@@ -128,9 +108,4 @@ async function main() {
   } finally {
     await ctx.close();
   }
-  const failed = results.filter(r => !r.ok).length;
-  console.log(`\n${results.length - failed}/${results.length} Italian checks passed`);
-  process.exit(failed ? 1 : 0);
-}
-
-main().catch(e => { console.error('Italian harness error:', e); process.exit(2); });
+});

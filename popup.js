@@ -16,6 +16,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const matchCard = document.getElementById('match-card');
   const matchText = document.getElementById('match-text');
   const matchUpdate = document.getElementById('match-update');
+  const screensCard = document.getElementById('screens-card');
+  const screensTitle = document.getElementById('screens-title');
+  const screensText = document.getElementById('screens-text');
+  const screensActions = document.getElementById('screens-actions');
+  const screensNote = document.getElementById('screens-note');
+  const screensStatus = document.getElementById('screens-status');
+  // How long the popup keeps offering to undo a put-back.
+  const RECENT_MS = 30 * 60 * 1000;
   let matchedName = null;
 
   openManager.replaceChildren(icon('external'), t('Manage'));
@@ -31,15 +39,63 @@ document.addEventListener('DOMContentLoaded', () => {
     return new Promise(resolve => chrome.windows.getLastFocused({ windowTypes: ['normal'] }, win => resolve(win && win.id)));
   }
 
+  // ---- Screens ------------------------------------------------------------
+  // On top of everything when windows are waiting to go back, or just did.
+  async function renderScreens() {
+    const { status, mode, pro, current, setups, offer, done } = await send({ action: 'getScreens' });
+    if (status !== 'success') return;
+    const here = setups.find(setup => setup.key === current);
+    const title = here ? here.title : '';
+    const button = (label, action, primary) => h('button', { class: primary ? 'btn btn-primary' : 'btn', type: 'button', onclick: () => answer(action) }, label);
+    const show = (heading, text, buttons, note) => {
+      screensCard.classList.remove('hidden');
+      screensTitle.textContent = heading;
+      screensText.textContent = text;
+      screensActions.replaceChildren(...buttons);
+      screensNote.textContent = note;
+    };
+
+    if (offer) {
+      const text = offer.count === 0
+        ? t('"{layout}" can open on {title}.', { layout: offer.layout, title })
+        : t('{windows} can go back in place on {title}.', { windows: plural(offer.count, 'window'), title });
+      show(t('Your screens changed'), text,
+        [button(t('Put back'), 'putBack', true), button(t('Keep as is'), 'keepAsIs')],
+        mode === 'auto' && pro.tier === 'free' ? t('Pro does this for you, every time: {price}, once.', { price: WLM_CONFIG.priceLabel }) : '');
+    } else if (done && Date.now() - done.at < RECENT_MS && (done.count || done.layout)) {
+      const time = UI.formatTime(done.at);
+      const text = done.count === 0
+        ? t('"{layout}" opened at {time}.', { layout: done.layout, time })
+        : t('{windows} on {title}, at {time}.', { windows: plural(done.count, 'window'), title, time });
+      show(t('Back in place'), text, [button([icon('undo'), t('Undo')], 'undoPutBack')],
+        pro.tier === 'trial' ? t('Free trial: {days} left.', { days: plural(pro.daysLeft, 'day') }) : '');
+    } else {
+      screensCard.classList.add('hidden');
+    }
+
+    screensStatus.classList.toggle('off', mode === 'off');
+    screensStatus.replaceChildren(icon('screens'), h('span', { text: mode === 'off'
+      ? t('Window places are not being remembered.')
+      : title ? t('Remembering your windows on {title}.', { title }) : t('Remembering your windows.') }));
+  }
+
+  async function answer(action) {
+    for (const button of screensActions.children) button.disabled = true;
+    const response = await send({ action });
+    toast(response.message, response.success ? 'success' : 'error');
+    renderScreens();
+    renderUndo();
+  }
+
   async function renderQuick() {
     const [response, slotResponse] = await Promise.all([send({ action: 'getPresets' }), send({ action: 'getShortcutSlots' })]);
     quick.replaceChildren();
     if (response.status !== 'success') {
-      quick.append(h('p', { class: 'muted', text: response.message || t('Could not load presets.') }));
+      quick.append(h('p', { class: 'muted', text: response.message || t('Could not load layouts.') }));
       return;
     }
     const names = WLM.sortPresetNames(response.presets);
-    count.textContent = names.length ? plural(names.length, 'preset') : '';
+    count.textContent = names.length ? plural(names.length, 'layout') : '';
     if (names.length === 0) {
       quick.append(h('div', { class: 'empty' },
         UI.emptyArt(),
@@ -54,11 +110,10 @@ document.addEventListener('DOMContentLoaded', () => {
       quick.append(h('div', { class: 'quick-item' },
         preview(entry),
         h('div', { style: 'min-width:0' },
-          h('div', { class: 'preset-name', title: name, text: name }),
-          h('div', { class: 'preset-meta' },
-            slot !== -1 ? h('span', { class: 'badge', title: t('Ctrl+Shift+{n} (Command+Shift+{n} on Mac)', { n: slot + 1 }), text: t('Shortcut {n}', { n: slot + 1 }) }) : null,
-            slot !== -1 ? ' ' : '',
-            WLM.compactSummary(entry))),
+          h('div', { class: 'preset-name-row' },
+            h('span', { class: 'preset-name', title: name, text: name }),
+            slot !== -1 ? h('span', { class: 'badge badge-key', title: t('Ctrl+Shift+{n} (Command+Shift+{n} on Mac)', { n: slot + 1 }) }, icon('keyboard'), String(slot + 1)) : null),
+          h('div', { class: 'preset-meta', text: WLM.compactSummary(entry) })),
         h('button', { class: 'btn btn-primary', type: 'button', onclick: () => apply(name), 'aria-label': t('Apply {name}', { name }) }, icon('apply'), t('Apply')),
       ));
     }
@@ -68,9 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const [applyResponse, changeResponse] = await Promise.all([send({ action: 'getLastSession' }), send({ action: 'getUndoInfo' })]);
     const session = applyResponse.session;
     undoCard.classList.toggle('hidden', !session);
-    if (session) {
-      undoText.textContent = t('Your last apply closed {windows}.', { windows: plural(session.windows, 'window') });
-    }
+    if (session) undoText.textContent = UI.applySummary(session);
     const change = changeResponse.undo;
     changeCard.classList.toggle('hidden', !change);
     if (change) changeText.textContent = change.label;
@@ -117,13 +170,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   async function apply(name) {
-    if (!(await UI.ensureBehaviorChosen())) return;
     const response = await send({ action: 'applyPreset', presetName: name, keepWindowId: await lastFocusedWindowId() });
-    if (response.status === 'success') {
-      toast(t('Applied "{name}".', { name }), 'success');
-      setTimeout(() => window.close(), 700);
+    if (response.success) {
+      toast(response.message, 'success');
+      setTimeout(() => window.close(), 1200);
     } else {
-      toast(response.message || t('Could not apply the preset.'), 'error');
+      toast(response.message || t('Could not apply the layout.'), 'error');
     }
     renderUndo();
   }
@@ -153,8 +205,8 @@ document.addEventListener('DOMContentLoaded', () => {
   nameInput.addEventListener('input', () => { nameError.textContent = ''; });
 
   undoButton.addEventListener('click', async () => {
-    const response = await send({ action: 'undoLastApply', keepWindowId: await lastFocusedWindowId() });
-    toast(response.message, response.status === 'success' ? 'success' : 'error');
+    const response = await send({ action: 'undoLastApply' });
+    toast(response.message, response.success ? 'success' : 'error');
     renderUndo();
   });
 
@@ -165,11 +217,16 @@ document.addEventListener('DOMContentLoaded', () => {
     renderUndo();
   });
 
-  openManager.addEventListener('click', async () => {
+  // The side panel reads the tab to open from the session storage.
+  async function openPanel(tab) {
     const windowId = await lastFocusedWindowId();
+    chrome.storage.session.set({ openTab: tab });
     chrome.sidePanel.open({ windowId }).catch(error => toast(t('Could not open the side panel: {error}', { error: error.message }), 'error'));
-  });
+  }
+  openManager.addEventListener('click', () => openPanel('presets'));
+  screensStatus.addEventListener('click', () => openPanel('screens'));
 
+  renderScreens();
   renderQuick();
   renderUndo();
   renderSmart();

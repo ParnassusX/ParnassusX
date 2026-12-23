@@ -6,7 +6,9 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const SCRIPTS = ['background.js', 'popup.js', 'sidepanel.js', 'welcome.js', 'lib/ui.js', 'lib/layout.js', 'lib/preview.js'];
+const SCRIPTS = ['background.js', 'background/windows.js', 'background/screens.js', 'background/license.js',
+  'popup.js', 'sidepanel.js', 'sidepanel-screens.js', 'welcome.js',
+  'lib/ui.js', 'lib/layout.js', 'lib/preview.js', 'lib/screens.js', 'lib/pro.js'];
 const PAGES = ['popup.html', 'sidepanel.html', 'welcome.html'];
 
 function unescape(raw) {
@@ -30,16 +32,16 @@ function pageKeys() {
     const html = fs.readFileSync(path.join(root, file), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
     for (const match of html.matchAll(/>([^<>]*[A-Za-z][^<>]*)</g)) {
       const text = match[1].trim();
-      if (text) keys.add(text);
+      if (text && !/^(\{brand\}|Sash)$/.test(text)) keys.add(text); // the name is not translated
     }
-    for (const match of html.matchAll(/\b(?:placeholder|title|aria-label)="([^"]*[A-Za-z][^"]*)"/g)) keys.add(match[1]);
+    for (const match of html.matchAll(/\b(?:placeholder|title|aria-label|alt)="([^"]*[A-Za-z][^"]*)"/g)) keys.add(match[1]);
   }
   return keys;
 }
 
 // Words built at run time: counts, and the window states shown in the tab list.
 const DYNAMIC = [];
-for (const word of ['window', 'tab', 'screen', 'preset']) DYNAMIC.push(`{n} ${word}`, `{n} ${word}s`);
+for (const word of ['window', 'tab', 'screen', 'layout', 'day']) DYNAMIC.push(`{n} ${word}`, `{n} ${word}s`);
 DYNAMIC.push('maximized', 'fullscreen');
 
 function allKeys() {

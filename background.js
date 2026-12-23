@@ -1,9 +1,12 @@
-importScripts('lib/i18n.js', 'locales/it.js', 'lib/layout.js');
+// The service worker: keeps the saved layouts and routes messages. Windows are
+// moved in background/windows.js, screens are watched in background/screens.js.
+importScripts(
+  'lib/config.js', 'lib/i18n.js', 'locales/it.js',
+  'lib/layout.js', 'lib/arrange.js', 'lib/screens.js', 'lib/pro.js',
+  'background/windows.js', 'background/license.js', 'background/screens.js',
+);
 
 const UNDO_LIMIT = 10;
-// Layouts with more tabs than this load only their active tab per window; the
-// other tabs are created but unloaded, and load when the user opens them.
-const LAZY_TAB_THRESHOLD = 10;
 
 // Every read-modify-write of presets, undo log and shortcut slots goes through
 // this queue. Without it, messages that arrive together overwrite each other
@@ -47,7 +50,7 @@ function updatePresetStore(mutate) {
         await chrome.storage.local.set({ presets, undoLog: [] });
         result.message += ' ' + t('Undo history was cleared because storage is nearly full.');
       } catch (retryError) {
-        return { ok: false, message: t('Storage is full. Export and delete some presets, then try again.') };
+        return { ok: false, message: t('Storage is full. Export and delete some layouts, then try again.') };
       }
     }
     return result;
@@ -62,64 +65,20 @@ function asResponse(result) {
   return { success: result.ok, message: result.message };
 }
 
-// ---- Capture ------------------------------------------------------------
-
-async function captureCurrentWindowLayout(excludeWindowId) {
-  try {
-    const windows = await chrome.windows.getAll({ populate: true, windowTypes: ['normal'] });
-    const displays = await chrome.system.display.getInfo();
-    if (!displays || displays.length === 0) {
-      return { error: t('No display information available.') };
-    }
-    const sanitizedDisplays = displays.map(d => ({
-      id: d.id, isPrimary: d.isPrimary, bounds: d.bounds, workArea: d.workArea,
-    }));
-
-    const layoutWindows = windows
-      .filter(win => win.state !== 'minimized' && win.id !== excludeWindowId)
-      .map(win => ({
-        left: win.left,
-        top: win.top,
-        width: win.width,
-        height: win.height,
-        state: win.state,
-        focused: win.focused,
-        displayId: WLM.getDisplayForWindow(win, displays),
-        tabs: (win.tabs || []).map(tab => ({
-          url: tab.url,
-          title: tab.title || '',
-          active: tab.active === true,
-          pinned: tab.pinned === true,
-        })),
-      }));
-
-    return { windows: layoutWindows, displays: sanitizedDisplays };
-  } catch (error) {
-    console.error('Error in captureCurrentWindowLayout:', error.message);
-    return { error: t('Failed to capture layout: {error}', { error: error.message }) };
-  }
-}
-
 // ---- Settings -----------------------------------------------------------
 
-const DEFAULT_SETTINGS = { presetBehavior: 'close_all', fitToScreens: true, lazyTabs: true, behaviorConfirmed: false };
+const DEFAULT_SETTINGS = { presetBehavior: 'arrange', fitToScreens: true, lazyTabs: true };
 
-// Until the user has chosen how layouts are applied, nothing is ever closed:
-// the layout opens alongside the current windows. The choice is asked for on
-// the first apply and on the welcome page.
 async function readSettings() {
-  let settings;
   try {
-    settings = await chrome.storage.sync.get(DEFAULT_SETTINGS);
+    return await chrome.storage.sync.get(DEFAULT_SETTINGS);
   } catch (error) {
     console.error('readSettings failed, using defaults:', error.message);
-    settings = { ...DEFAULT_SETTINGS };
+    return { ...DEFAULT_SETTINGS };
   }
-  if (settings.behaviorConfirmed !== true) settings.presetBehavior = 'merge';
-  return settings;
 }
 
-// ---- Presets ------------------------------------------------------------
+// ---- Saved layouts (called presets in the stored data) ------------------
 
 async function getPresets() {
   const data = await chrome.storage.local.get('presets');
@@ -145,176 +104,42 @@ async function getDisplays() {
   };
 }
 
-// ---- Applying layouts ---------------------------------------------------
-
-// keepWindowId is the window the request came from (the side panel's window,
-// or the last focused window for the popup). It stays open, so the UI that
-// triggered the change does not disappear with the windows it closes.
-async function closeWindowsForBehavior(presetBehavior, keepWindowId) {
-  const currentWindows = await chrome.windows.getAll({ populate: false, windowTypes: ['normal'] });
-  for (const win of currentWindows) {
-    if (!win.id || win.id === keepWindowId) continue;
-    if (presetBehavior === 'smart_close_pinned') {
-      const tabsInWindow = await chrome.tabs.query({ windowId: win.id });
-      if (tabsInWindow.some(tab => tab.pinned)) continue;
-    }
-    await chrome.windows.remove(win.id);
-  }
-}
-
-// Undo support for applying: before windows are closed, the current layout is
-// stored so the last apply can be reverted with one click.
-async function rememberLayoutBeforeClosing(keepWindowId) {
-  const captured = await captureCurrentWindowLayout(keepWindowId);
-  if (captured.error) return;
-  const windows = captured.windows.filter(w => w.tabs.length > 0);
-  await chrome.storage.local.set({ lastSession: { savedAt: Date.now(), layout: { ...captured, windows } } });
-}
-
-// Unloads every tab of a window except the one in front, so a layout with many
-// tabs does not load them all at once. Tabs keep their address and title.
-async function unloadBackgroundTabs(windowId) {
-  const tabsInWindow = await chrome.tabs.query({ windowId });
-  for (const tab of tabsInWindow) {
-    if (!tab.active) await chrome.tabs.discard(tab.id).catch(() => {});
-  }
-}
-
-async function restoreLayout(layout, savedDisplays, { presetBehavior, fit, keepWindowId, lazyTabs = false }) {
-  const totalTabs = layout.windows.reduce((n, w) => n + w.tabs.length, 0);
-  const unloadTabs = lazyTabs && totalTabs > LAZY_TAB_THRESHOLD;
-  let currentDisplays;
-  try {
-    currentDisplays = await chrome.system.display.getInfo();
-  } catch (error) {
-    return { success: false, message: t('Failed to get current display information: {error}', { error: error.message }) };
-  }
-  if (!currentDisplays || currentDisplays.length === 0) {
-    return { success: false, message: t('No display information available.') };
-  }
-
-  if (presetBehavior === 'close_all' || presetBehavior === 'smart_close_pinned') {
-    try {
-      await rememberLayoutBeforeClosing(keepWindowId);
-      await closeWindowsForBehavior(presetBehavior, keepWindowId);
-    } catch (error) {
-      console.error('restoreLayout: error while closing windows:', error.message);
-    }
-  }
-
-  for (const windowData of layout.windows) {
-    try {
-      const plan = WLM.planPlacement(windowData, currentDisplays, savedDisplays, { fit });
-      if (!plan) {
-        console.error('restoreLayout: target display has no bounds, skipping a window.');
-        continue;
-      }
-
-      const [firstTab, ...otherTabs] = windowData.tabs;
-      // Created with state 'normal'; maximized/fullscreen is applied after
-      // creation, and only when the window is back on its original display.
-      const newWindow = await chrome.windows.create({
-        url: firstTab.url,
-        left: plan.left,
-        top: plan.top,
-        width: plan.width,
-        height: plan.height,
-        focused: false,
-        state: 'normal',
-      });
-      if (!newWindow || newWindow.id === undefined) {
-        console.error('restoreLayout: failed to create a window.');
-        continue;
-      }
-
-      if (firstTab.pinned) {
-        // windows.create cannot pin a tab, so pin the first tab afterwards.
-        const [created] = await chrome.tabs.query({ windowId: newWindow.id, index: 0 });
-        if (created) {
-          await chrome.tabs.update(created.id, { pinned: true }).catch(e => console.warn('pin failed:', e.message));
-        }
-      }
-
-      for (const tab of otherTabs) {
-        try {
-          await chrome.tabs.create({ windowId: newWindow.id, url: tab.url, active: tab.active, pinned: tab.pinned });
-        } catch (tabError) {
-          console.error(`restoreLayout: could not open a tab in window ${newWindow.id}:`, tabError.message);
-        }
-      }
-
-      if (unloadTabs && windowData.tabs.length > 1) {
-        await unloadBackgroundTabs(newWindow.id);
-      }
-
-      if ((plan.state === 'maximized' || plan.state === 'fullscreen') && plan.sameDisplay) {
-        await chrome.windows.update(newWindow.id, { state: plan.state })
-          .catch(e => console.warn('state update failed:', e.message));
-      }
-      if (windowData.focused) {
-        await chrome.windows.update(newWindow.id, { focused: true })
-          .catch(e => console.warn('focus failed:', e.message));
-      }
-    } catch (windowError) {
-      console.error('restoreLayout: error processing a saved window:', windowError.message);
-    }
-  }
-  return { success: true };
-}
-
-async function applyPreset(presetName, keepWindowId) {
-  let allPresets;
-  try {
-    allPresets = await getPresets();
-  } catch (error) {
-    return { status: 'error', success: false, message: t('Failed to retrieve presets: {error}', { error: error.message }) };
-  }
+// behavior and raise are only passed when the request overrides the settings.
+async function applyPreset(presetName, { keepWindowId, behavior, raise } = {}) {
+  const allPresets = await getPresets();
   if (!Object.prototype.hasOwnProperty.call(allPresets, presetName)) {
-    return { status: 'error', success: false, message: t('Preset "{name}" not found.', { name: presetName }) };
+    return { success: false, message: t('Layout "{name}" not found.', { name: presetName }) };
   }
-  // Stored data is re-sanitized on the way out, so presets saved before URL
+  // Stored data is re-sanitized on the way out, so layouts saved before URL
   // filtering existed cannot open file: or other non-web URLs.
-  const entry = allPresets[presetName];
-  const layout = WLM.sanitizeLayout(entry);
+  const layout = WLM.sanitizeLayout(allPresets[presetName]);
   if (!layout) {
-    return { status: 'error', success: false, message: t('Preset "{name}" has no web tabs to restore.', { name: presetName }) };
+    return { success: false, message: t('Layout "{name}" has no web tabs to restore.', { name: presetName }) };
   }
 
   const settings = await readSettings();
-  const result = await restoreLayout(layout, layout.displays, {
-    presetBehavior: settings.presetBehavior,
+  const result = await applyLayout(layout, {
+    name: presetName,
+    behavior: behavior || settings.presetBehavior,
     fit: settings.fitToScreens,
     lazyTabs: settings.lazyTabs,
     keepWindowId,
+    raise,
   });
-  if (!result.success) return { status: 'error', success: false, message: result.message };
+  if (!result.success) return result;
 
   updatePresetStore(p => WLM.markUsed(p, presetName, Date.now())).catch(() => {});
-  return { status: 'success', success: true, message: t('Preset "{name}" applied.', { name: presetName }) };
+  return { success: true, message: `${t('Applied "{name}".', { name: presetName })} ${whatHappened(result)}` };
 }
 
-async function undoLastApply(keepWindowId) {
-  const data = await chrome.storage.local.get('lastSession');
-  const session = data.lastSession;
-  if (!session || !session.layout) {
-    return { status: 'error', success: false, message: t('Nothing to undo.') };
-  }
-  // Put the windows back without closing anything else.
-  const result = await restoreLayout(session.layout, session.layout.displays, {
-    presetBehavior: 'merge',
-    fit: true,
-    keepWindowId,
-  });
-  if (!result.success) return { status: 'error', success: false, message: result.message };
-  await chrome.storage.local.remove('lastSession');
-  return { status: 'success', success: true, message: t('Previous layout restored.') };
-}
-
-async function getLastSession() {
-  const data = await chrome.storage.local.get('lastSession');
-  const session = data.lastSession;
-  if (!session || !session.layout) return { status: 'success', session: null };
-  return { status: 'success', session: { savedAt: session.savedAt, windows: session.layout.windows.length } };
+// "2 windows moved, 1 tab opened." The user sees at a glance what changed.
+function whatHappened({ moved, opened, closed }) {
+  const parts = [
+    moved && (moved === 1 ? t('1 window moved') : t('{n} windows moved', { n: moved })),
+    opened && (opened === 1 ? t('1 tab opened') : t('{n} tabs opened', { n: opened })),
+    closed && (closed === 1 ? t('1 window closed') : t('{n} windows closed', { n: closed })),
+  ].filter(Boolean);
+  return parts.length ? `${parts.join(', ')}.` : t('Everything was already in place.');
 }
 
 // ---- Change history (undo for preset edits) -----------------------------
@@ -343,7 +168,7 @@ function setShortcutSlot(index, presetName) {
     const data = await chrome.storage.local.get(['presets', 'shortcutSlots']);
     const presets = data.presets || {};
     if (presetName !== null && !Object.prototype.hasOwnProperty.call(presets, presetName)) {
-      return { status: 'error', success: false, message: t('Preset "{name}" not found.', { name: presetName }) };
+      return { status: 'error', success: false, message: t('Layout "{name}" not found.', { name: presetName }) };
     }
     const slots = WLM.assignSlot(data.shortcutSlots || {}, index, presetName);
     await chrome.storage.local.set({ shortcutSlots: slots });
@@ -355,7 +180,7 @@ async function runShortcut(index) {
   const presets = await getPresets();
   const slots = await getShortcutSlots();
   const target = WLM.shortcutTargets(presets, slots)[index];
-  if (!target) return { status: 'error', success: false, message: t('No preset is assigned to this shortcut.') };
+  if (!target) return { success: false, message: t('No layout is assigned to this shortcut.') };
   return applyPreset(target);
 }
 
@@ -395,6 +220,7 @@ function dispatch(request) {
           if (result.ok) {
             const data = await chrome.storage.local.get('shortcutSlots');
             await chrome.storage.local.set({ shortcutSlots: WLM.renameInSlots(data.shortcutSlots || {}, request.presetName, request.newName.trim()) });
+            await renameLinkedLayout(request.presetName, request.newName.trim());
           }
           return asResponse(result);
         });
@@ -414,10 +240,10 @@ function dispatch(request) {
     case 'deletePreset':
       return updatePresetStore((p) => {
         if (!Object.prototype.hasOwnProperty.call(p, request.presetName)) {
-          return { ok: false, message: `Preset "${request.presetName}" not found.` };
+          return { ok: false, message: t('Layout "{name}" not found.', { name: request.presetName }) };
         }
         delete p[request.presetName];
-        return undoable(t('Deleted "{name}"', { name: request.presetName }), { ok: true, message: t('Preset "{name}" deleted.', { name: request.presetName }) });
+        return undoable(t('Deleted "{name}"', { name: request.presetName }), { ok: true, message: t('Layout "{name}" deleted.', { name: request.presetName }) });
       }).then(asResponse);
     case 'getPresets':
       return getPresets().then(presets => ({ status: 'success', presets }));
@@ -425,19 +251,19 @@ function dispatch(request) {
       return updatePresetStore((p, now) => {
         const result = WLM.mergeImport(p, request.data, now);
         if (!result.ok) return result;
-        return undoable(t('Imported {n} preset(s)', { n: result.imported }), { ...result, ok: true });
+        return undoable(result.imported === 1 ? t('Imported 1 layout') : t('Imported {n} layouts', { n: result.imported }), { ...result, ok: true });
       }).then(result => {
-        if (!result.ok) return { success: false, message: t('Invalid import data: expected a JSON object of presets.') };
+        if (!result.ok) return { success: false, message: t('Invalid import data: expected a JSON object of layouts.') };
         return {
           success: true,
-          message: t('{n} preset(s) imported/updated.', { n: result.imported }) +
-            (result.skipped > 0 ? ' ' + t('{n} skipped (invalid structure or non-web URLs only).', { n: result.skipped }) : ''),
+          message: (result.imported === 1 ? t('1 layout imported.') : t('{n} layouts imported.', { n: result.imported }))
+            + (result.skipped > 0 ? ' ' + t('Skipped because damaged or without web pages: {n}.', { n: result.skipped }) : ''),
         };
       });
     case 'applyPreset':
-      return applyPreset(request.presetName, request.keepWindowId);
+      return applyPreset(request.presetName, { keepWindowId: request.keepWindowId, behavior: request.behavior });
     case 'undoLastApply':
-      return undoLastApply(request.keepWindowId);
+      return undoLastApply();
     case 'getLastSession':
       return getLastSession();
     case 'undoPresetChange':
@@ -450,6 +276,28 @@ function dispatch(request) {
       return setShortcutSlot(request.index, request.presetName);
     case 'getDisplays':
       return getDisplays().then(info => ({ status: 'success', ...info }));
+    case 'getScreens':
+      return getScreens();
+    case 'setScreenMode':
+      return setScreenMode(request.mode);
+    case 'putBack':
+      return acceptOffer();
+    case 'keepAsIs':
+      return dismissOffer();
+    case 'undoPutBack':
+      return undoPutBack();
+    case 'renameSetup':
+      return renameSetup(request.key, request.name);
+    case 'setSetupAction':
+      return setSetupAction(request.key, request.then, request.layout);
+    case 'forgetSetup':
+      return forgetSetup(request.key);
+    case 'undoForgetSetup':
+      return undoForgetSetup();
+    case 'activateLicense':
+      return activateLicense(request.key);
+    case 'removeLicense':
+      return removeLicense();
     default:
       return Promise.resolve({ status: 'error', message: t('Unknown action: {action}', { action: request.action }) });
   }
@@ -458,11 +306,15 @@ function dispatch(request) {
 // The toolbar icon opens the popup (save and apply in two clicks); the side
 // panel is for managing presets and is opened from the popup. Set on every
 // start so the behaviour never depends on when onInstalled last ran.
-chrome.sidePanel
-  .setPanelBehavior({ openPanelOnActionClick: false })
-  .catch((error) => console.error('Error setting side panel behavior:', error));
+// Browsers built on Chrome without a side panel (Opera, Vivaldi) just skip it.
+if (chrome.sidePanel) {
+  chrome.sidePanel
+    .setPanelBehavior({ openPanelOnActionClick: false })
+    .catch((error) => console.error('Error setting side panel behavior:', error));
+}
 
 chrome.runtime.onInstalled.addListener((details) => {
+  captureSoon(); // from now on this set of screens is remembered
   if (details.reason === 'install') {
     chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
   }
@@ -470,8 +322,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   dispatch(request).then(response => {
-    // popup and side panel branch on `status`; a bare {success: false} would
-    // fall through to their "unexpected response" path.
+    // Every answer carries `status`; most handlers only say success or not.
     const normalized = { ...response };
     if (normalized.status === undefined) {
       normalized.status = normalized.success === false ? 'error' : 'success';

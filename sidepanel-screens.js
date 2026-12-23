@@ -1,0 +1,163 @@
+// The Screens tab of the side panel: what is remembered for each set of screens,
+// what happens when one is connected, and the Pro card.
+const ScreensTab = (() => {
+  const { send, h, icon, preview, toast, plural, promptDialog, formatDate } = UI;
+  const byId = id => document.getElementById(id);
+  // Set by sidepanel.js: the names of the saved layouts, for the menus.
+  let layoutNames = () => [];
+
+  async function report(message) {
+    const response = await send(message);
+    if (response.message) toast(response.message, response.success ? 'success' : 'error');
+    await render();
+    return response;
+  }
+
+  const drawing = (setup, size) => preview({ displays: setup.screens.map(bounds => ({ bounds })), windows: setup.places }, size);
+
+  // "When these screens connect": put windows back, also open a layout, or nothing.
+  function actionMenu(setup) {
+    const names = layoutNames();
+    const missing = setup.layout && !names.includes(setup.layout) ? [setup.layout] : [];
+    const option = (value, label, selected) => h('option', { value, selected, text: label });
+    return h('select', {
+      'aria-label': t('When {title} connects', { title: setup.title }),
+      onchange: (e) => {
+        const [then, ...rest] = e.target.value.split(':');
+        report({ action: 'setSetupAction', key: setup.key, then, layout: rest.join(':') || null });
+      },
+    },
+    option('restore', t('Put windows back'), setup.then === 'restore'),
+    names.length + missing.length
+      ? h('optgroup', { label: t('Put windows back, then apply') }, [...names, ...missing].map(name => option(`layout:${name}`, name, setup.then === 'layout' && setup.layout === name)))
+      : null,
+    option('nothing', t('Do nothing'), setup.then === 'nothing'));
+  }
+
+  async function rename(setup) {
+    const name = await promptDialog({ title: t('Name these screens'), label: t('Name'), value: setup.name || setup.title, confirmLabel: t('Save') });
+    if (name !== null) report({ action: 'renameSetup', key: setup.key, name });
+  }
+
+  async function forget(setup) {
+    const response = await send({ action: 'forgetSetup', key: setup.key });
+    await render();
+    toast(response.message, response.success ? 'success' : 'error', response.success
+      ? { label: t('Undo'), onClick: () => report({ action: 'undoForgetSetup' }) } : null);
+  }
+
+  function renderCurrent(setup) {
+    const card = byId('setup-now');
+    card.replaceChildren(h('h2', { class: 'card-title', text: t('Connected now') }));
+    if (!setup) {
+      card.append(h('p', { class: 'muted', text: t('Nothing is remembered yet. Move a window and it will show up here.') }));
+      return;
+    }
+    card.append(
+      drawing(setup, { width: 340, height: 130 }),
+      h('div', { class: 'row' },
+        h('div', { class: 'grow' }, h('div', { class: 'preset-name', text: setup.title }), h('div', { class: 'preset-meta', text: `${setup.detail} · ${t('{windows} remembered', { windows: plural(setup.places.length, 'window') })}` })),
+        h('button', { class: 'btn btn-ghost btn-icon', type: 'button', title: t('Rename'), 'aria-label': t('Rename {name}', { name: setup.title }), onclick: () => rename(setup) }, icon('rename'))),
+      h('label', { class: 'toggle' }, h('span', { text: t('When these screens connect') }), actionMenu(setup)));
+  }
+
+  function setupCard(setup) {
+    const item = (iconName, label, onclick, danger) => h('button', { type: 'button', role: 'menuitem', class: danger ? 'danger' : '', onclick }, icon(iconName), label);
+    return h('article', { class: 'preset setup', 'data-key': setup.key },
+      drawing(setup, { width: 96, height: 60 }),
+      h('div', { class: 'preset-body' },
+        h('div', { class: 'preset-name', title: setup.title, text: setup.title }),
+        h('div', { class: 'preset-meta', text: setup.detail }),
+        h('div', { class: 'preset-meta', text: t('{windows} remembered, last used {date}', { windows: plural(setup.places.length, 'window'), date: formatDate(setup.lastSeen) }) }),
+        h('div', { class: 'preset-actions' },
+          actionMenu(setup),
+          h('details', { class: 'menu' },
+            h('summary', { class: 'btn btn-ghost btn-icon', title: t('More actions'), 'aria-label': t('More actions for {name}', { name: setup.title }), 'aria-haspopup': 'menu' }, icon('more')),
+            h('div', { class: 'menu-panel', role: 'menu' },
+              item('rename', t('Rename'), () => rename(setup)),
+              item('trash', t('Forget'), () => forget(setup), true))))));
+  }
+
+  // ---- Pro ----------------------------------------------------------------
+
+  const openCheckout = () => chrome.tabs.create({ url: WLM_CONFIG.checkoutUrl });
+
+  // The key is checked once, with Gumroad. Chrome asks the user for access to
+  // that address first, and the access is given back afterwards.
+  async function enterKey() {
+    let response = null;
+    const key = await promptDialog({
+      title: t('Activate Pro'), label: t('License key'), placeholder: 'XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX', confirmLabel: t('Activate'),
+      body: t('The key is in the email you got from Gumroad. It is sent to Gumroad once, to check it. Nothing else is.'),
+      validate: async (value) => {
+        const origins = [`${new URL(WLM_CONFIG.verifyUrl).origin}/*`];
+        const allowed = await chrome.permissions.request({ origins }).catch(() => false);
+        if (!allowed) return t('Chrome needs your permission to reach Gumroad, once, to check the key.');
+        response = await send({ action: 'activateLicense', key: value });
+        return response.success ? null : response.message;
+      },
+    });
+    if (key === null) return;
+    toast(response.message, 'success');
+    render();
+  }
+
+  function renderPro(pro) {
+    const card = byId('pro-card');
+    const price = WLM_CONFIG.priceLabel;
+    const buy = h('button', { class: 'btn btn-primary', type: 'button', id: 'buy', onclick: openCheckout }, t('Get Pro, {price}', { price }));
+    const haveKey = h('button', { class: 'btn', type: 'button', id: 'enter-key', onclick: enterKey }, icon('key'), t('I have a key'));
+    const terms = h('p', { class: 'muted small', text: t('One payment, no subscription. Full refund within {n} days. Sold through Gumroad, not by Google.', { n: WLM_CONFIG.refundDays }) });
+    const show = (title, text, ...rest) => card.replaceChildren(h('h2', { class: 'card-title', text: title }), h('p', { text }), ...rest);
+
+    if (pro.tier === 'pro') {
+      show(t('Pro'), t('Pro is active. Thank you!'), h('button', { class: 'btn btn-ghost', type: 'button', id: 'remove-key', onclick: () => report({ action: 'removeLicense' }) }, t('Remove the key from this browser')));
+    } else if (pro.tier === 'early') {
+      show(t('Early access'), t('Everything is unlocked while {brand} is in early access.', { brand: WLM_CONFIG.brand }));
+    } else if (pro.tier === 'trial') {
+      show(pro.started ? t('Free trial: {days} left', { days: plural(pro.daysLeft, 'day') }) : t('Pro, free to try'),
+        pro.started
+          ? t('After that, windows go back with one click instead of by themselves. Everything else stays free.')
+          : t('Windows go back by themselves for {days}, starting the first time it happens. After that it takes one click, or Pro.', { days: plural(pro.daysLeft, 'day') }),
+        h('div', { class: 'row' }, buy, haveKey), terms);
+    } else {
+      show(t('The trial is over'), t('Windows still go back with one click. With Pro they do it by themselves again, every time.'),
+        h('div', { class: 'row' }, buy, haveKey), terms);
+    }
+    byId('auto-hint').textContent = pro.tier === 'free'
+      ? t('Part of Pro. Without it the icon asks you first.')
+      : t('Plug in a monitor and every window returns to where it was on those screens. You can undo it.');
+  }
+
+  // ---- Everything together ------------------------------------------------
+
+  async function render() {
+    const { status, mode, pro, current, setups, offer } = await send({ action: 'getScreens' });
+    if (status !== 'success') return;
+    const here = setups.find(setup => setup.key === current);
+    renderCurrent(mode === 'off' ? null : here);
+
+    const banner = byId('screen-offer');
+    banner.classList.toggle('hidden', !offer);
+    if (offer) {
+      banner.replaceChildren(icon('screens'),
+        h('p', { text: offer.count ? t('{windows} can go back in place.', { windows: plural(offer.count, 'window') }) : t('"{layout}" can open on these screens.', { layout: offer.layout }) }),
+        h('button', { class: 'btn', type: 'button', onclick: () => report({ action: 'putBack' }) }, t('Put back')),
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => report({ action: 'keepAsIs' }) }, t('Keep as is')));
+    }
+
+    for (const radio of document.querySelectorAll('input[name="screen-mode"]')) radio.checked = radio.value === mode;
+    const others = setups.filter(setup => setup !== here);
+    byId('setup-others').replaceChildren(...(others.length ? [h('h2', { class: 'card-title', text: t('Other screens') }), ...others.map(setupCard)] : []));
+    renderPro(pro);
+  }
+
+  function init(options) {
+    layoutNames = options.layoutNames;
+    for (const radio of document.querySelectorAll('input[name="screen-mode"]')) {
+      radio.addEventListener('change', () => report({ action: 'setScreenMode', mode: radio.value }));
+    }
+  }
+
+  return { init, render };
+})();

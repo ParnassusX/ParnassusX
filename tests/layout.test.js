@@ -258,3 +258,42 @@ test('library installs are marked as reference layouts and survive normalization
   WLM.updatePreset(presets, result.name, layoutWith([{ tabs: [{ url: 'https://b.test/' }] }]), 6);
   assert.equal(presets[result.name].reference, undefined);
 });
+
+test('last used survives normalization, updates and reverts, so the lists stay ordered', () => {
+  const presets = {};
+  WLM.addPreset(presets, 'Work', layoutWith([{ tabs: [{ url: 'https://a.test/' }] }]), 1);
+  WLM.markUsed(presets, 'Work', 500);
+  assert.equal(WLM.normalizeStoredEntry(presets.Work, 0).usedAt, 500, 'the UI only sees normalized entries');
+  WLM.updatePreset(presets, 'Work', layoutWith([{ tabs: [{ url: 'https://b.test/' }] }]), 2);
+  assert.equal(presets.Work.usedAt, 500);
+  WLM.revertPreset(presets, 'Work', 3);
+  assert.equal(presets.Work.usedAt, 500);
+});
+
+test('Split View pairs are kept only when they can be recreated', () => {
+  const tabs = (...splits) => WLM.sanitizeLayout(layoutWith([{ tabs: splits.map((split, i) => ({ url: `https://${i}.test/`, split })) }])).windows[0].tabs.map(tab => tab.split);
+  assert.deepEqual(tabs(0, 0, undefined), [0, 0, undefined]);
+  assert.deepEqual(tabs(1, 1, 2, 2), [1, 1, 2, 2]);
+  assert.deepEqual(tabs(0, undefined, 0), [undefined, undefined, undefined], 'not next to each other');
+  assert.deepEqual(tabs(0, 0, 0), [undefined, undefined, undefined], 'three is not a pair');
+  assert.deepEqual(tabs('x', 'x'), [undefined, undefined]);
+  // The partner was not a web page and is gone.
+  const half = WLM.sanitizeLayout(layoutWith([{ tabs: [{ url: 'https://a.test/', split: 0 }, { url: 'chrome://settings', split: 0 }] }]));
+  assert.equal('split' in half.windows[0].tabs[0], false);
+});
+
+test('a monitor plugged in again is recognised by its place even when its id changed', () => {
+  const again = { ...SECOND, id: '77' };
+  assert.equal(WLM.matchDisplay('2', [PRIMARY, SECOND], [PRIMARY, again]).id, '77');
+  const plan = WLM.planPlacement({ displayId: '2', left: 2000, top: 50, width: 700, height: 500, state: 'maximized' }, [PRIMARY, again], [PRIMARY, SECOND], { fit: true });
+  assert.deepEqual([plan.displayId, plan.left, plan.state], ['77', 2000, 'maximized']);
+});
+
+test('a different monitor on the same side stands in for the saved one', () => {
+  const bigger = { id: '9', isPrimary: false, bounds: { left: 1920, top: 0, width: 2560, height: 1440 }, workArea: { left: 1920, top: 0, width: 2560, height: 1440 } };
+  assert.equal(WLM.matchDisplay('2', [PRIMARY, SECOND], [PRIMARY, bigger]).id, '9');
+  assert.equal(WLM.matchDisplay('2', [PRIMARY, SECOND], [PRIMARY, LEFT_OF_PRIMARY]), null, 'the opposite side does not');
+  assert.equal(WLM.matchDisplay('2', [PRIMARY, SECOND], [PRIMARY]), null);
+  const otherMain = { ...PRIMARY, id: '5', bounds: { left: 0, top: 0, width: 1366, height: 768 } };
+  assert.equal(WLM.matchDisplay('1', [PRIMARY], [otherMain]).id, '5', 'the main screen stands for the main screen');
+});

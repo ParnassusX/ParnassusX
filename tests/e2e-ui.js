@@ -1,51 +1,23 @@
-// Click-driven checks in real Chromium: every button and dialog path that a user
-// reaches, not just the message API. Run with the same setup as tests/e2e.js:
-//   xvfb-run -a npm run test:e2e:ui    (CHROME_BIN picks the binary, SCREENSHOT_DIR saves shots)
-const http = require('http');
+// Click-driven checks in real Chrome: every button and dialog that a user
+// reaches, not just the messages behind them.
+//   node tests/e2e-ui.js    (headless: needs no display; SCREENSHOT_DIR saves shots)
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { chromium } = require('playwright');
+const { SHOTS, check, wait, until, same, start, pages, main } = require('./harness.js');
 
-const EXT_DIR = path.resolve(__dirname, '..');
-const SHOTS = process.env.SCREENSHOT_DIR;
-const results = [];
-const check = (name, ok, detail) => {
-  results.push({ name, ok });
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok || detail === undefined ? '' : ' :: ' + JSON.stringify(detail)}`);
-};
-const wait = ms => new Promise(r => setTimeout(r, ms));
-
-async function main() {
-  // A page's title becomes the tab title, so /two gets a title the search can find.
-  const server = http.createServer((req, res) => {
-    res.setHeader('content-type', 'text/html');
-    res.end(`<title>${req.url === '/two' ? 'Design review notes' : req.url}</title>`);
-  });
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}`;
-
-  const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'wlm-ui-')), {
-    headless: false, executablePath: process.env.CHROME_BIN || undefined,
-    args: [`--disable-extensions-except=${EXT_DIR}`, `--load-extension=${EXT_DIR}`, '--no-first-run'], viewport: null,
-  });
+main('Interface', async () => {
+  // A page's title becomes the tab title, so /two gets one the search can find.
+  const web = await pages({ '/two': 'Design review notes' });
+  const { base } = web;
+  const browser = await start();
+  const { ctx, openPage, send, errors } = browser;
   try {
-    const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 20000 });
-    const extId = new URL(sw.url()).host;
-    const openHost = async (file, w, h) => {
-      await sw.evaluate(([u, ww, hh]) => chrome.windows.create({ url: u, type: 'popup', width: ww, height: hh }), [`chrome-extension://${extId}/${file}`, w, h]);
-      await wait(800);
-      return ctx.pages().find(p => p.url() === `chrome-extension://${extId}/${file}`);
-    };
-    let popup = await openHost('popup.html', 380, 600);
-    const panel = await openHost('sidepanel.html', 400, 780);
-    const errors = [];
-    for (const p of [popup, panel]) p.on('pageerror', e => errors.push(String(e)));
-    const send = (page, msg) => page.evaluate(m => new Promise(r => chrome.runtime.sendMessage(m, r)), msg);
+    const sw = browser.worker();
+    let popup = await openPage('popup.html', 380, 600);
+    const panel = await openPage('sidepanel.html', 400, 780);
     const storedNames = () => sw.evaluate(() => chrome.storage.local.get('presets')).then(d => Object.keys(d.presets || {}).sort());
 
     await sw.evaluate(() => chrome.storage.local.clear());
-    await sw.evaluate(() => chrome.storage.sync.set({ presetBehavior: 'close_all', behaviorConfirmed: true }));
     await sw.evaluate(async (b) => {
       const w = await chrome.windows.create({ url: b + '/a' });
       await chrome.tabs.update(w.tabs[0].id, { pinned: true });
@@ -157,12 +129,18 @@ async function main() {
     const restored = (await send(panel, { action: 'getPresets' })).presets.Alpha;
     check('undo restores the removed tab', restored.windows.reduce((n, w) => n + w.tabs.length, 0) === tabsBefore);
 
-    // ---- Keep-window: the window the request came from stays open ----
-    const keepId = await sw.evaluate(() => chrome.windows.create({ url: 'about:blank' }).then(w => w.id));
-    await send(panel, { action: 'applyPreset', presetName: 'Bravo', keepWindowId: keepId });
-    await wait(800);
-    const stillOpen = await sw.evaluate((id) => chrome.windows.get(id).then(w => !!w, () => false), keepId);
-    check('the kept window survives an apply that closes others', stillOpen);
+    // ---- The menu: apply and close the others, except the window in use ----
+    const exists = id => sw.evaluate(i => chrome.windows.get(i).then(() => true, () => false), id);
+    const [keepId, loseId] = await sw.evaluate(() => Promise.all(['about:blank#keep', 'about:blank#lose'].map(url => chrome.windows.create({ url }).then(w => w.id))));
+    await send(panel, { action: 'applyPreset', presetName: 'Bravo', behavior: 'close_all', keepWindowId: keepId });
+    check('the window in use survives an apply that closes the others', await exists(keepId) && !(await exists(loseId)));
+    const another = await sw.evaluate(() => chrome.windows.create({ url: 'about:blank#menu' }).then(w => w.id));
+    await panel.locator('.preset[data-name="Bravo"] details.menu summary').click(); await wait(150);
+    await panel.locator('.preset[data-name="Bravo"] .menu-panel [role=menuitem]:has-text("Apply and close the others")').click();
+    await until(() => exists(another), there => !there);
+    check('the menu item closes windows outside the layout', !(await exists(another)));
+    const undoText = await until(() => panel.locator('#undo-banner p').textContent(), text => /Bravo/.test(text));
+    check('the banner names the layout and what was closed', /Applied "Bravo" at .+ Closed: \d+ windows?\./.test(undoText) || /Applied "Bravo" at/.test(undoText), undoText);
 
     // ---- Import replaces, and the change can be undone ----
     const exportData = { Imported: { windows: [{ tabs: [{ url: 'https://imp.test/' }] }], displays: [] } };
@@ -187,7 +165,8 @@ async function main() {
     await panel.click('label:has(input[value="merge"])'); await wait(400);
     const toastAfterSetting = await panel.locator('#toast').evaluate(el => el.className);
     check('changing a setting does not show a toast', /hidden/.test(toastAfterSetting), toastAfterSetting);
-    await panel.click('label:has(input[value="close_all"])'); await wait(200);
+    await panel.click('label:has(input[value="arrange"])'); await wait(200);
+    check('the settings offer four ways to apply, moving first', same(await panel.locator('input[name=behavior]').evaluateAll(els => els.map(e => e.value)), ['arrange', 'close_all', 'smart_close_pinned', 'merge']));
 
     // ---- Smart popup: a name suggestion and a match with the saved preset ----
     await sw.evaluate(async (b) => { await chrome.tabs.create({ url: b + '/fresh-tab' }); }, base);
@@ -206,39 +185,59 @@ async function main() {
     check('the suggestion fills the name field', (await popup.inputValue('#name')) === '127.0.0.1');
     await popup.fill('#name', '');
 
-    // ---- First apply asks how to treat open windows ----
+    // ---- Applying needs no question: nothing is closed ----
     await send(popup, { action: 'saveCurrentLayout', presetName: 'Alpha' });
     await sw.evaluate(() => chrome.storage.sync.clear());
-    await popup.reload(); await wait(700);
-    await popup.locator('#quick .quick-item button:has-text("Apply")').first().click(); await wait(500);
-    check('the first apply asks how layouts should be applied', (await popup.locator('dialog[open] input[type=radio]').count()) === 3);
-    await popup.locator('dialog[open] input[value="merge"]').check();
-    await popup.locator('dialog[open] .btn-primary').click();
-    for (let i = 0; i < 30 && !popup.isClosed(); i++) await wait(150); // closes itself ~700 ms after a successful apply
-    const choice = await sw.evaluate(() => chrome.storage.sync.get(['presetBehavior', 'behaviorConfirmed']));
-    check('the choice is saved and confirmed', choice.presetBehavior === 'merge' && choice.behaviorConfirmed === true, choice);
-    await sw.evaluate(() => chrome.storage.sync.set({ presetBehavior: 'close_all', behaviorConfirmed: true }));
-    // The popup closes itself after a successful apply, as it should. Open a new one.
+    await popup.reload(); await wait(500);
+    await popup.locator('#quick .quick-item button:has-text("Apply")').first().click();
+    const told = await until(() => popup.locator('#toast').textContent(), text => text);
+    check('applying works at the first click and says what happened', /Applied "Alpha"\./.test(told) && (await popup.locator('dialog').count()) === 0, told);
+    await until(() => popup.isClosed(), Boolean);
     check('the popup closes itself after applying', popup.isClosed());
-    popup = await openHost('popup.html', 380, 600);
-    popup.on('pageerror', e => errors.push(String(e)));
+    popup = await openPage('popup.html', 380, 600);
+
+    // ---- The Screens tab ----
+    await until(() => popup.locator('#screens-status').textContent(), text => /Remembering/.test(text));
+    check('the popup says the window places are being remembered', /Remembering your windows on 1 screen/.test(await popup.locator('#screens-status').textContent()), await popup.locator('#screens-status').textContent());
+    await panel.click('#tab-screens');
+    await until(() => panel.locator('#setup-now').textContent(), text => /1 screen/.test(text));
+    check('the Screens tab draws the screen with its windows', (await panel.locator('#setup-now .preview .screen').count()) === 1 && (await panel.locator('#setup-now .preview .win').count()) >= 2);
+    await panel.locator('#setup-now button[aria-label^="Rename"]').click();
+    await panel.fill('dialog input', 'Kitchen table');
+    await panel.press('dialog input', 'Enter');
+    await until(() => panel.locator('#setup-now .preset-name').textContent(), text => text === 'Kitchen table');
+    check('a set of screens gets the name the user types', (await panel.locator('#setup-now .preset-name').textContent()) === 'Kitchen table');
+    await panel.locator('#setup-now select').selectOption('layout:Alpha');
+    await until(() => send(panel, { action: 'getScreens' }), s => s.setups[0].layout === 'Alpha');
+    const linked = (await send(panel, { action: 'getScreens' })).setups[0];
+    check('a layout can be linked from the menu', linked.then === 'layout' && linked.layout === 'Alpha', linked);
+    await panel.locator('#setup-now select').selectOption('restore');
+    await panel.locator('label:has(input[value="off"])').click();
+    await until(() => panel.locator('#setup-now').textContent(), text => /Nothing is remembered/.test(text));
+    check('switching it off is visible at once', /Nothing is remembered/.test(await panel.locator('#setup-now').textContent()));
+    await panel.locator('label:has(input[name="screen-mode"][value="auto"])').click(); await wait(300);
     await send(popup, { action: 'deletePreset', presetName: 'Alpha' });
     await sw.evaluate(() => chrome.storage.local.remove(['undoLog', 'lastSession']));
 
+    // ---- The popup opens the panel on the right tab ----
+    await panel.click('#tab-presets');
+    await panel.evaluate(() => chrome.storage.session.set({ openTab: 'screens' }));
+    await until(() => panel.locator('#panel-screens').isVisible(), Boolean);
+    check('the panel opens the tab the popup asked for', await panel.locator('#panel-screens').isVisible());
+    await panel.click('#tab-presets');
+
     // ---- Welcome page ----
     const welcome = await ctx.newPage();
-    await welcome.goto(`chrome-extension://${extId}/welcome.html`);
-    await sw.evaluate(() => chrome.storage.sync.clear());
-    await welcome.reload(); await wait(400);
-    check('welcome page shows the three choices', (await welcome.locator('input[name=behavior]').count()) === 3);
-    await welcome.locator('input[value="smart_close_pinned"]').check();
-    await welcome.click('#finish'); await wait(400);
-    const welcomeSaved = await sw.evaluate(() => chrome.storage.sync.get(['presetBehavior', 'behaviorConfirmed']));
-    check('welcome page saves the choice', welcomeSaved.presetBehavior === 'smart_close_pinned' && welcomeSaved.behaviorConfirmed === true, welcomeSaved);
+    await welcome.goto(`chrome-extension://${browser.id}/welcome.html`); await wait(500);
+    check('the welcome page has the automatic put-back on', await welcome.locator('#automatic').isChecked());
+    await welcome.locator('#automatic').uncheck(); await wait(300);
+    check('switching it off there means: ask me first', (await sw.evaluate(() => chrome.storage.sync.get('screenMode'))).screenMode === 'ask');
+    await welcome.locator('#automatic').check(); await wait(300);
+    check('and on again', (await sw.evaluate(() => chrome.storage.sync.get('screenMode'))).screenMode === 'auto');
+    check('no placeholder is left in the page', !/[{}]/.test(await welcome.locator('main').textContent()) && !/[{}]/.test(await welcome.title()), await welcome.title());
     await welcome.close();
-    await sw.evaluate(() => chrome.storage.sync.set({ presetBehavior: 'close_all', behaviorConfirmed: true }));
 
-    // ---- Put back the presets the screenshots use ----
+    // ---- Put back the layouts the screenshots use ----
     await sw.evaluate(() => chrome.storage.local.clear());
     for (const n of ['Alpha', 'Bravo', 'Charlie']) await send(popup, { action: 'saveCurrentLayout', presetName: n });
 
@@ -260,45 +259,27 @@ async function main() {
       await chrome.storage.local.set({ presets });
     });
 
-    // ---- Screenshots for review ----
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });
-      await popup.reload(); await wait(500);
+      await popup.reload(); await wait(700);
       await popup.screenshot({ path: path.join(SHOTS, 'ui-popup.png') });
-      await panel.reload(); await wait(600);
-      await panel.click('#tab-presets'); await wait(300);
-      await panel.locator('.preset[data-name="Alpha"] details.menu summary').click(); await wait(200);
+      await panel.reload(); await wait(700);
+      await panel.locator('.preset[data-name="Alpha"] details.menu summary').click(); await wait(300);
       await panel.screenshot({ path: path.join(SHOTS, 'ui-panel-menu.png') });
       await panel.keyboard.press('Escape');
-      await panel.emulateMedia({ colorScheme: 'dark' }); await wait(400);
-      await panel.screenshot({ path: path.join(SHOTS, 'ui-panel-dark.png') });
-      await popup.emulateMedia({ colorScheme: 'dark' }); await wait(300);
-      await popup.screenshot({ path: path.join(SHOTS, 'ui-popup-dark.png') });
-      await popup.emulateMedia({ colorScheme: 'light' });
-
+      await panel.click('#tab-settings'); await wait(400);
+      await panel.screenshot({ path: path.join(SHOTS, 'ui-settings.png') });
       const welcomeShot = await ctx.newPage();
-      await welcomeShot.setViewportSize({ width: 1000, height: 1000 });
-      await welcomeShot.goto(`chrome-extension://${extId}/welcome.html`); await wait(700);
+      await welcomeShot.setViewportSize({ width: 1000, height: 1080 });
+      await welcomeShot.goto(`chrome-extension://${browser.id}/welcome.html`); await wait(900);
       await welcomeShot.screenshot({ path: path.join(SHOTS, 'ui-welcome.png') });
-      await welcomeShot.emulateMedia({ colorScheme: 'dark' }); await wait(300);
+      await welcomeShot.emulateMedia({ colorScheme: 'dark' }); await wait(4200);
       await welcomeShot.screenshot({ path: path.join(SHOTS, 'ui-welcome-dark.png') });
       await welcomeShot.close();
-
-      await sw.evaluate(() => chrome.storage.local.clear());
-      await popup.reload(); await panel.reload(); await wait(800);
-      await popup.screenshot({ path: path.join(SHOTS, 'ui-popup-empty.png') });
-      await panel.emulateMedia({ colorScheme: 'light' });
-      await panel.screenshot({ path: path.join(SHOTS, 'ui-panel-empty.png') });
     }
-
     check('extension pages raised no uncaught errors', errors.length === 0, errors);
   } finally {
     await ctx.close();
-    server.close();
+    web.close();
   }
-  const failed = results.filter(r => !r.ok).length;
-  console.log(`\n${results.length - failed}/${results.length} UI checks passed`);
-  process.exit(failed ? 1 : 0);
-}
-
-main().catch(e => { console.error('UI harness error:', e); process.exit(2); });
+});

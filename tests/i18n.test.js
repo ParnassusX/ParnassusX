@@ -30,7 +30,7 @@ test('a translation keeps the same placeholders as the English text', () => {
 
 test('t() formats placeholders, falls back to English and never throws on a missing one', () => {
   I18N.select('en');
-  assert.equal(I18N.t('Preset "{name}" saved.', { name: 'Work' }), 'Preset "Work" saved.');
+  assert.equal(I18N.t('Layout "{name}" saved.', { name: 'Work' }), 'Layout "Work" saved.');
   assert.equal(I18N.t('A string nobody translated {x}', { x: 1 }), 'A string nobody translated 1');
   assert.equal(I18N.t('Hello {missing}'), 'Hello {missing}');
   I18N.select('it');
@@ -53,11 +53,11 @@ test('messages produced by the layout logic follow the language', () => {
   const layout = { windows: [{ tabs: [{ url: 'https://a.test/' }] }], displays: [] };
   I18N.select('it');
   const presets = {};
-  assert.equal(WLM.addPreset(presets, 'Lavoro', layout, 1).message, 'Preset "Lavoro" salvato.');
+  assert.equal(WLM.addPreset(presets, 'Lavoro', layout, 1).message, 'Layout "Lavoro" salvato.');
   assert.match(WLM.addPreset(presets, 'Lavoro', layout, 2).message, /esiste già/);
   assert.equal(WLM.compactSummary({ windows: [{ tabs: [{}, {}] }] }), '1 finestra · 2 tab');
   I18N.select('en');
-  assert.equal(WLM.addPreset({}, 'Work', layout, 1).message, 'Preset "Work" saved.');
+  assert.equal(WLM.addPreset({}, 'Work', layout, 1).message, 'Layout "Work" saved.');
 });
 
 test('the language follows the browser UI language, and an unknown one falls back to English', () => {

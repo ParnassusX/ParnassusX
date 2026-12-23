@@ -3,44 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Welcome to Window Layout Manager</title>
+  <title>Welcome to {brand}</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="welcome">
   <main class="welcome-page">
     <header class="hero">
-      <img class="hero-mark" src="icons/icon128.png" alt="" width="72" height="72">
-      <h1>Your windows, exactly how you left them.</h1>
-      <p class="hero-sub">Save how your browser is arranged, and bring it back in one click. Wherever your screens are.</p>
+      <p class="hero-brand"><img src="icons/icon128.png" alt="" width="28" height="28"> <span data-brand>Sash</span></p>
+      <h1>Plug in your monitor. Your windows go back.</h1>
+      <img class="hero-demo" src="icons/demo.svg" alt="A monitor is unplugged and its windows pile up on the laptop. It is plugged in again and every window returns to its place." width="640" height="250">
+      <p class="hero-sub">From now on {brand} remembers where every browser window was on each set of screens. There is nothing to set up.</p>
     </header>
 
-    <ol class="steps">
-      <li class="step"><span class="step-n" aria-hidden="true">1</span><div><strong>Arrange</strong><p>Open the windows and tabs the way you work.</p></div></li>
-      <li class="step"><span class="step-n" aria-hidden="true">2</span><div><strong>Save</strong><p>Click the toolbar icon, name the layout, press Save.</p></div></li>
-      <li class="step"><span class="step-n" aria-hidden="true">3</span><div><strong>Apply</strong><p>One click, or Ctrl+Shift+1, 2 or 3. Undo is always there.</p></div></li>
-    </ol>
-
     <section class="card welcome-card">
-      <h2 class="card-title">One choice</h2>
-      <p class="muted">When you apply a layout, what should happen to the windows that are already open?</p>
-      <div id="behavior-choices" class="stack" role="radiogroup" aria-label="When applying a layout"></div>
-      <p class="muted small">You can change this later in Settings. Nothing is closed until you have chosen.</p>
+      <label class="toggle">
+        <span><strong>Put windows back by themselves</strong><br><small class="muted">When it is off, the toolbar icon shows how many windows can go back, and one click moves them. Every move can be undone.</small></span>
+        <input id="automatic" type="checkbox" checked>
+      </label>
+      <p id="trial-note" class="muted small"></p>
+    </section>
+
+    <section class="stack">
+      <h2>And when one arrangement is not enough</h2>
+      <ol class="steps">
+        <li class="step"><span class="step-n" aria-hidden="true">1</span><div><strong>Arrange</strong><p>Open the windows and tabs the way you work.</p></div></li>
+        <li class="step"><span class="step-n" aria-hidden="true">2</span><div><strong>Save</strong><p>Click the toolbar icon, name the layout, press Save.</p></div></li>
+        <li class="step"><span class="step-n" aria-hidden="true">3</span><div><strong>Apply</strong><p>What is open moves to its place, what is missing opens. Nothing is closed.</p></div></li>
+      </ol>
     </section>
 
     <section class="welcome-pin">
       <strong>Pin the icon</strong>
-      <p class="muted">Click the puzzle piece in Chrome's toolbar, then the pin next to Window Layout Manager. It stays one click away.</p>
+      <p class="muted">Click the puzzle piece in Chrome's toolbar, then the pin next to {brand}. It stays one click away.</p>
     </section>
 
     <div class="welcome-actions">
-      <button id="finish" class="btn btn-primary btn-large" type="button">Save my choice</button>
-      <button id="library" class="btn btn-large" type="button">Start from a ready-made layout</button>
+      <button id="finish" class="btn btn-primary btn-large" type="button">Start</button>
+      <button id="library" class="btn btn-large" type="button">See the ready-made layouts</button>
     </div>
-    <p id="welcome-status" class="muted" role="status"></p>
 
-    <footer class="welcome-foot muted small">Everything stays on this device. No account, no tracking.</footer>
+    <footer class="welcome-foot muted small">Everything stays on this computer. No account, no tracking.</footer>
   </main>
 
+  <script src="lib/config.js"></script>
   <script src="lib/i18n.js"></script>
   <script src="locales/it.js"></script>
   <script src="lib/layout.js"></script>
