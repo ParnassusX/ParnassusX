@@ -85,23 +85,47 @@ main('Sets of screens', async () => {
     await ask({ action: 'setSetupAction', key: deskKey, then: 'restore' });
 
     // ---- Closed on the sofa, started again, back at the desk ----
+    // As Windows 11 does it: windows of a screen that goes away are minimized.
+    const report = await make('/report', [3400, 200, 1000, 900]);
     await move(docs, { left: 2200, top: 160, width: 1100, height: 850 });
-    await until(memory, m => Object.values(m.setups[deskKey].places).some(p => p.left === 2200));
+    await until(memory, m => { const places = Object.values(m.setups[deskKey].places); return places.some(p => p.left === 2200) && places.some(p => p.left === 3400); });
+    await wait(300);
     await monitors.unplug(DESK.left);
     await move(docs, { left: 40, top: 40, width: 800, height: 600 });
+    await move(report, { state: 'minimized' });
     await settled(1);
     await wait(1300);
+    check('a window the system minimized is not opened on the laptop', (await d.windows()).get(report).state === 'minimized');
     const { userData } = d;
     await d.ctx.close();
     d = await desk({ profile: userData, screens: [LAPTOP], args: ['--restore-last-session'] });
-    const reopened = () => d.page.evaluate(url => chrome.windows.getAll({ populate: true }).then(ws => ws.filter(w => w.tabs.some(t => (t.url || t.pendingUrl) === url)).map(w => w.id)), web.base + '/docs');
-    const [docsAgain] = await until(reopened, ids => ids.length > 0);
+    const find = async path => (await d.page.evaluate(url => chrome.windows.getAll({ populate: true }).then(ws => ws.filter(w => w.tabs.some(t => (t.url || t.pendingUrl) === url)).map(w => w.id)), web.base + path))[0];
+    const docsAgain = await until(() => find('/docs'), Boolean);
+    const reportAgain = await until(() => find('/report'), Boolean);
     check('Chrome gives the window a new id, so it must be recognised by what it shows', docsAgain && docsAgain !== docs, { before: docs, after: docsAgain });
     await until(d.screens, s => s.current && s.setups[0].screens.length === 1);
     await wait(3200);
     await d.monitors.plug(DESK);
     const again = await until(() => d.box(docsAgain), b => same(b, [2200, 160, 1100, 850]), 9000);
     check('after a restart it still goes back to its place at the desk', same(again, [2200, 160, 1100, 850]), again);
+    const reportNow = async () => { const w = (await d.windows()).get(reportAgain); return [w.left, w.top, w.state]; };
+    check('and the one the system had minimized is open again, in its place', same(await until(reportNow, r => same(r, [3400, 200, 'normal'])), [3400, 200, 'normal']), await reportNow());
+
+    // ---- Closed on the sofa, started at the desk the next morning ----
+    await d.settled(2, s => s.done);
+    await wait(1200);
+    await d.monitors.unplug(DESK.left);
+    await d.move(docsAgain, { left: 60, top: 50, width: 800, height: 600 });
+    await d.move(reportAgain, { state: 'minimized' });
+    await d.settled(1);
+    await wait(1300);
+    await d.ctx.close();
+    d = await desk({ profile: userData, args: ['--restore-last-session'] });
+    const morning = await until(() => find('/docs'), Boolean);
+    const morningReport = await until(() => find('/report'), Boolean);
+    const placed = await until(() => d.box(morning), b => same(b, [2200, 160, 1100, 850]), 9000);
+    check('started at the desk, windows closed on the laptop are at the desk', same(placed, [2200, 160, 1100, 850]), placed);
+    check('including the minimized one', (await until(async () => (await d.windows()).get(morningReport), w => w.left === 3400 && w.state === 'normal')).left === 3400);
     check('names survive a restart', (await d.screens()).setups.some(s => s.title === 'Home desk'));
 
     // ---- One screen, another resolution: how to try it without a monitor ----
@@ -110,21 +134,21 @@ main('Sets of screens', async () => {
     await d.monitors.unplug(DESK.left);
     await d.settled(1);
     await wait(1200);
-    await d.move(docsAgain, { left: 1000, top: 200, width: 800, height: 700 });
+    await d.move(morning, { left: 1000, top: 200, width: 800, height: 700 });
     await until(d.memory, m => Object.values(m.setups[m.current].places).some(p => p.left === 1000));
     await d.monitors.resize(0, 1280, 800);
-    await d.move(docsAgain, { left: 100, top: 50, width: 800, height: 700 });
+    await d.move(morning, { left: 100, top: 50, width: 800, height: 700 });
     await until(d.screens, s => s.setups[0].screens[0].width === 1280);
     await wait(1200);
     await d.monitors.resize(0, 1920, 1080);
-    const sharp = await until(() => d.box(docsAgain), b => same(b, [1000, 200, 800, 700]), 9000);
+    const sharp = await until(() => d.box(morning), b => same(b, [1000, 200, 800, 700]), 9000);
     check('changing the resolution and back works like unplugging a monitor', same(sharp, [1000, 200, 800, 700]), sharp);
     await wait(1200);
 
     // ---- Switched off ----
     await d.ask({ action: 'setScreenMode', mode: 'off' });
     const frozen = JSON.stringify((await d.memory()).setups);
-    await d.move(docsAgain, { left: 400, top: 400 });
+    await d.move(morning, { left: 400, top: 400 });
     await wait(1500);
     check('switched off, nothing more is recorded', JSON.stringify((await d.memory()).setups) === frozen);
     check('no page reported an error', d.errors.length === 0, d.errors);

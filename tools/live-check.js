@@ -2,7 +2,9 @@
 // computer, with its real screens.
 //   node tools/live-check.js              a lower resolution, back and forth
 //   node tools/live-check.js unplug       the external monitor off and on
-//   node tools/live-check.js simulated    simulated monitors, to try this script
+//   node tools/live-check.js simulated    simulated monitors that behave like
+//                                         Windows 11, to try this script
+// Add "brief" to tell only the last story without the extension.
 // It opens a separate Chrome with an empty profile: the browser in daily use is not
 // touched. The same story is told twice, first with the memory switched off, to see
 // what Windows does by itself, then with the extension at work:
@@ -11,6 +13,7 @@
 //   3. the screen returns
 //   4. it goes away again: is the laptop as it was left?
 //   5. Chrome is closed and opened again, then the screen returns
+//   6. Chrome is closed on the laptop and opened the next morning at the desk
 // Needs Playwright, and Python for the real screens. CHROME_BIN picks the browser
 // (Chrome itself no longer accepts --load-extension: use Chrome for Testing).
 const { spawn } = require('child_process');
@@ -19,7 +22,9 @@ const { LAPTOP, DESK, check, wait, until, start, pages, temporaryFolder, main } 
 
 const HOW = ['unplug', 'simulated'].includes(process.argv[2]) ? process.argv[2] : 'resolution';
 const CLOSE_PX = 3; // scaled screens round
+const BRIEF = process.argv.includes('brief');
 const WATCH_MS = 7000;
+const START_MS = 9500; // Chrome has to open its windows first
 
 // The real screens, through tools/live-check.py.
 function realScreens() {
@@ -58,17 +63,24 @@ main(`Live check (${HOW})`, async () => {
     return Object.fromEntries(all.flatMap(w => w.tabs.map(tab => tab.url || tab.pendingUrl || '').filter(url => url.startsWith(web.base))
       .map(url => [url.slice(web.base.length + 1), { id: w.id, at: [w.left, w.top, w.width, w.height, w.state] }])));
   };
-  const place = async (name, { state = 'normal', ...at }) => {
-    const { id } = (await windows())[name];
-    await page.evaluate(([i, bounds, s]) => chrome.windows.update(i, { state: 'normal' }).then(() => chrome.windows.update(i, bounds)).then(() => (s === 'normal' ? null : chrome.windows.update(i, { state: s }))), [id, at, state]);
-  };
   const close = (a, b) => a && b && a[4] === b[4] && [0, 1, 2, 3].every(i => Math.abs(a[i] - b[i]) <= CLOSE_PX);
+  // What a person does with the mouse. A minimized window can open maximized, so
+  // it may take a second try.
+  const place = async (name, { state = 'normal', ...at }) => {
+    for (let i = 0; i < 3; i++) {
+      const { id } = (await windows())[name];
+      await page.evaluate(([w, bounds, s]) => chrome.windows.update(w, { state: 'normal' }).then(() => chrome.windows.update(w, bounds)).then(() => (s === 'normal' ? null : chrome.windows.update(w, { state: s }))), [id, at, state]);
+      await wait(250);
+      const now = (await windows())[name].at;
+      if (state === 'normal' ? close(now, [at.left, at.top, at.width, at.height, 'normal']) : now[4] === state) return;
+    }
+  };
   // Watches until time is up; says which windows are where they should be, and since when.
-  const watch = async (wanted) => {
+  const watch = async (wanted, time = WATCH_MS) => {
     const from = Date.now();
     const since = {};
     let now = {};
-    while (Date.now() - from < WATCH_MS) {
+    while (Date.now() - from < time) {
       now = await windows();
       for (const name of Object.keys(wanted)) {
         if (!close(now[name] && now[name].at, wanted[name])) delete since[name];
@@ -80,23 +92,62 @@ main(`Live check (${HOW})`, async () => {
   };
   const positions = async names => { const all = await windows(); return Object.fromEntries(names.map(name => [name, all[name].at])); };
 
-  async function story(mode) {
+  const names = ['alone', 'moved', 'maximized'];
+  const STORIES = {
+    returns: 'the screen returns',
+    again: 'away again, the laptop as it was left',
+    restarted: 'Chrome restarted, then the screen returns',
+    morning: 'Chrome closed on the laptop, opened at the desk',
+  };
+
+  async function story(mode, brief) {
     const profile = temporaryFolder('wlm-profile-');
     await open(profile, [LAPTOP, DESK]);
     const displays = await page.evaluate(() => chrome.system.display.getInfo());
     const laptop = displays.find(d => d.isPrimary).workArea;
     const outside = (displays.find(d => !d.isPrimary) || displays[0]).workArea;
     if (mode === 'off') for (const d of displays) console.log(`${d.isPrimary ? 'main' : 'external'} screen ${JSON.stringify(d.bounds)}`);
+    // Windows 11, as measured on a real computer: what is on a screen that goes
+    // away is minimized, and opened in its place again when the screen returns,
+    // as long as it is still the same window.
+    let kept = [];
     const away = simulated
-      ? async () => { // Windows would squeeze everything onto the laptop
+      ? async () => {
+        kept = Object.values(await windows()).filter(w => w.at[0] >= DESK.left || w.at[4] === 'maximized');
         await browser.monitors.unplug(DESK.left);
-        for (const [i, name] of ['alone', 'moved', 'maximized'].entries()) await place(name, { left: 20 + 40 * i, top: 20 + 40 * i, width: 900, height: 640 });
+        for (const { id } of kept) await page.evaluate(i => chrome.windows.update(i, { state: 'minimized' }), id);
       }
       : screens.away;
-    const home = simulated ? async () => { await browser.monitors.plug(DESK); return 'HOME same'; } : screens.home;
+    const home = simulated
+      ? async () => {
+        if (!browser) return 'HOME same';
+        await browser.monitors.plug(DESK);
+        const now = await windows();
+        for (const { id, at: [left, top, width, height, state] } of kept) {
+          const entry = Object.entries(now).find(([, w]) => w.id === id);
+          if (entry) await place(entry[0], { left, top, width, height, state });
+        }
+        return 'HOME same';
+      }
+      : screens.home;
+    const restart = async (layout) => {
+      await open(profile, layout, ['--restore-last-session']);
+      await until(windows, all => names.every(name => name in all), 8000);
+    };
+    const quit = async () => { await browser.ctx.close(); browser = null; };
+    // The last story: closed on the laptop, opened at the desk.
+    const morning = async (wanted) => {
+      await away();
+      await wait(4500);
+      await quit();
+      const said = await home();
+      await wait(1500);
+      await restart([LAPTOP, DESK]);
+      note(STORIES.morning, await watch(wanted, START_MS), ` (${said})`);
+      return said;
+    };
 
     await ask({ action: 'setScreenMode', mode });
-    const names = ['alone', 'moved', 'maximized'];
     const desk = {
       alone: { left: outside.left + 40, top: outside.top + 30, width: 900, height: 640 },
       moved: { left: outside.left + outside.width - 760, top: outside.top + outside.height - 560, width: 740, height: 540 },
@@ -116,6 +167,13 @@ main(`Live check (${HOW})`, async () => {
       for (const [name, r] of Object.entries(result)) console.log(`  ${name.padEnd(10)} wanted ${r.wanted.join(',')}  now ${r.now ? r.now.join(',') : 'gone'}  ${r.back ? `back after ${r.since.toFixed(1)} s` : 'NOT BACK'}`);
     };
 
+    if (brief) {
+      const verdict = await morning(atDesk);
+      const problems = browser.errors;
+      await quit();
+      return { problems, verdict };
+    }
+
     // 1-3: away, two windows rearranged on the laptop, and back.
     await away();
     await wait(4500);
@@ -127,40 +185,41 @@ main(`Live check (${HOW})`, async () => {
     let verdict = await home();
     const first = await watch(atDesk);
     const { done } = await ask({ action: 'getScreens' });
-    note('the screen returns', first, ` (${verdict}${mode === 'auto' ? `; moved by the extension: ${done ? done.count : 0}` : ''})`);
+    note(STORIES.returns, first, ` (${verdict}${mode === 'auto' ? `; moved by the extension: ${done ? done.count : 0}` : ''})`);
     // The next steps need the right starting point, whoever failed to provide it.
     for (const name of names) if (!first[name].back) await place(name, desk[name]);
     await wait(2000);
 
     // 4: away again.
     await away();
-    note('away again, the laptop as it was left', await watch(atLaptop));
+    note(STORIES.again, await watch(atLaptop));
 
     // 5: Chrome is closed and opened again while away.
-    await browser.ctx.close();
-    await open(profile, [LAPTOP], ['--restore-last-session']);
-    await until(windows, all => names.every(name => name in all), 8000);
+    await quit();
+    await restart([LAPTOP]);
     await wait(4000);
     verdict = await home();
-    note('Chrome restarted, then the screen returns', await watch(atDesk), ` (${verdict})`);
+    note(STORIES.restarted, await watch(atDesk), ` (${verdict})`);
+    for (const name of names) if (!close((await windows())[name].at, atDesk[name])) await place(name, desk[name]);
+    await wait(2000);
+
+    // 6: and the next morning.
+    const last = await morning(atDesk);
     const problems = browser.errors;
-    await browser.ctx.close();
-    browser = null;
-    return { problems, verdict };
+    await quit();
+    return { problems, verdict: verdict.endsWith('same') ? last : verdict };
   }
 
   try {
-    const alone = await story('off');
-    const helped = await story('auto');
-    const count = (mode, story_, which = () => true) => { const rows = results.filter(r => r.mode === mode && r.story === story_ && which(r)); return `${rows.filter(r => r.back).length} of ${rows.length}`; };
-    const [returns, again, restarted] = [...new Set(results.map(r => r.story))];
-    console.log(`\n${'windows in their place'.padEnd(52)} ${simulated ? 'nobody' : 'Windows'}   extension`);
-    for (const [label, story_, which] of [
-      ['screen returns, window left alone', returns, r => r.name === 'alone'],
-      ['screen returns, windows moved in the meantime', returns, r => r.name !== 'alone'],
-      ['away again, laptop as it was left', again],
-      ['screen returns after Chrome was restarted', restarted],
-    ]) console.log(`${label.padEnd(52)} ${count('off', story_, which)}    ${count('auto', story_, which)}`);
+    const alone = await story('off', BRIEF);
+    const helped = await story('auto', false);
+    const count = (mode, name, which = () => true) => { const rows = results.filter(r => r.mode === mode && r.story === STORIES[name] && which(r)); return rows.length ? `${rows.filter(r => r.back).length} of ${rows.length}` : '  -   '; };
+    console.log(`\n${'windows in their place'.padEnd(50)} ${simulated ? 'simulated' : 'Windows  '}   extension`);
+    for (const [label, name, which] of [
+      ['the screen returns, window left alone', 'returns', r => r.name === 'alone'],
+      ['the screen returns, windows moved in the meantime', 'returns', r => r.name !== 'alone'],
+      [STORIES.again, 'again'], [STORIES.restarted, 'restarted'], [STORIES.morning, 'morning'],
+    ]) console.log(`${label.padEnd(50)} ${count('off', name, which)}      ${count('auto', name, which)}`);
     console.log('');
     const missed = results.filter(r => r.mode === 'auto' && !r.back);
     check('with the extension every window is in its place, every time', missed.length === 0, missed);

@@ -82,6 +82,38 @@ test('minimized windows keep the place they had', () => {
   assert.deepEqual(plan.waiting, [ids[1]], 'it is put back when the user opens it');
 });
 
+test('a window the system minimized comes back with its screen, also after a restart', () => {
+  const { memory, key, ids } = remember([LAPTOP, DESK], [win(1, ['https://a.test/'], [2000, 100, 1200, 900]), win(2, ['https://b.test/'], [2100, 200, 900, 700], 'maximized')]);
+  S.noteOpen(memory, [win(1, ['https://a.test/'], [2000, 100, 1200, 900]), win(2, ['https://b.test/'], [2100, 200, 900, 700], 'maximized')], ids);
+  // The monitor goes away and Windows 11 minimizes what was on it.
+  const away = [win(1, ['https://a.test/'], [30, 30, 1200, 900], 'minimized'), win(2, ['https://b.test/'], [40, 40, 900, 700], 'minimized')];
+  S.noteHidden(memory, away, ids);
+  const onLaptop = S.planPutBack(memory, S.setupKey(memory, [LAPTOP]), away, ids, [LAPTOP]);
+  assert.deepEqual([onLaptop.back, onLaptop.rescue], [[], []], 'with no place on the laptop it stays minimized, as Windows wants');
+  remember([LAPTOP], away, memory, ids, 2000);
+  S.noteOpen(memory, away, ids); // calm looks while away do not make it the user's doing
+  // Chrome restarts: new ids.
+  const later = [win(71, ['https://a.test/'], [30, 30, 1200, 900], 'minimized'), win(72, ['https://b.test/'], [40, 40, 900, 700], 'minimized')];
+  const again = S.bind(memory, {}, later, makeToken, 3000);
+  S.noteHidden(memory, later, again);
+  const plan = S.planPutBack(memory, key, later, again, [LAPTOP, DESK]);
+  assert.deepEqual(plan.back.map(m => [m.id, m.to.left, m.to.state]).sort(), [[71, 2000, 'normal'], [72, 2100, 'maximized']]);
+  assert.deepEqual(plan.waiting, []);
+});
+
+test('a window the user minimized stays minimized, whoever hid it before', () => {
+  const at = [2000, 100, 1200, 900];
+  const { memory, key, ids } = remember([LAPTOP, DESK], [win(1, ['https://a.test/'], at)]);
+  const look = state => [win(1, ['https://a.test/'], at, state)];
+  S.noteOpen(memory, look('normal'), ids);
+  S.noteHidden(memory, look('minimized'), ids); // the system hides it
+  S.noteOpen(memory, look('normal'), ids); // the user opens it on the laptop
+  S.noteOpen(memory, look('minimized'), ids); // and later minimizes it
+  S.noteHidden(memory, look('minimized'), ids); // the monitor returns
+  const plan = S.planPutBack(memory, key, look('minimized'), ids, [LAPTOP, DESK]);
+  assert.deepEqual([plan.back, plan.waiting], [[], [ids[1]]]);
+});
+
 test('a full-screen window is never touched: someone may be presenting', () => {
   const { memory, key, ids } = remember([LAPTOP, DESK], [win(1, ['https://slides.test/'], [2000, 100, 1200, 900])]);
   const presenting = [win(1, ['https://slides.test/'], [0, 0, 1920, 1080], 'fullscreen')];

@@ -71,6 +71,7 @@ main('Put back', async () => {
     await move(docs, { left: 5, top: 5, width: 900, height: 800 });
     await settled(1);
     await move(docs, { state: 'minimized' });
+    await wait(1400);
     await monitors.plug(DESK);
     await settled(2);
     await wait(1200);
