@@ -30,6 +30,7 @@ Permissions: `windows`, `tabs`, `storage`, `system.display`, `sidePanel`; `api.g
 npm test                 # unit tests, nothing to install
 npm run test:e2e         # every flow in real Chrome, about a minute (needs Playwright; CHROME_BIN picks the browser)
 npm run test:live        # Windows only: measures it on this computer's real screens (add "-- unplug")
+                         # "-- reopen" touches no screen, and runs on macOS and Linux too
 npm run package          # dist/sash-<version>.zip for the store, dist/extension to load unpacked
 npm run site             # rebuild site/ from lib/config.js
 LANG_CODE=en node tools/store-assets.js    # store images from the real interface (en or it)

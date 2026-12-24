@@ -4,6 +4,9 @@
 //   node tools/live-check.js unplug       the external monitor off and on
 //   node tools/live-check.js simulated    simulated monitors that behave like
 //                                         Windows 11, to try this script
+//   node tools/live-check.js reopen       touches no screen: every window closed,
+//                                         Chrome still running, then opened again.
+//                                         Also on macOS and Linux
 // Add "brief" to tell only the last story without the extension.
 // It opens a separate Chrome with an empty profile: the browser in daily use is not
 // touched. The same story is told twice, first with the memory switched off, to see
@@ -18,9 +21,10 @@
 // (Chrome itself no longer accepts --load-extension: use Chrome for Testing).
 const { spawn } = require('child_process');
 const path = require('path');
+const { chromium } = require('playwright');
 const { LAPTOP, DESK, check, wait, until, start, pages, temporaryFolder, main } = require('../tests/harness.js');
 
-const HOW = ['unplug', 'simulated'].includes(process.argv[2]) ? process.argv[2] : 'resolution';
+const HOW = ['unplug', 'simulated', 'reopen'].includes(process.argv[2]) ? process.argv[2] : 'resolution';
 const CLOSE_PX = 3; // scaled screens round
 const BRIEF = process.argv.includes('brief');
 const WATCH_MS = 7000;
@@ -42,7 +46,50 @@ function realScreens() {
   return { ready: () => answer('READY'), away: () => say('away', 'AWAY'), home: () => say('home', 'HOME'), end: () => say('end', 'END') };
 }
 
-main(`Live check (${HOW})`, async () => {
+// Closing every window does not always close Chrome. Opened again, by a second
+// start of the same program as a click on its icon does, Chrome brings back the
+// window where it was closed. To make that the wrong place without touching the
+// screens, the window is moved while the memory is off.
+async function reopen() {
+  const web = await pages();
+  const profile = temporaryFolder('wlm-profile-');
+  const browser = await start({ headed: true, profile });
+  try {
+    const page = await browser.openPage('popup.html', 360, 420);
+    const settings = await browser.ctx.newPage();
+    await settings.goto('chrome://settings/onStartup');
+    await settings.evaluate(() => chrome.settingsPrivate.setPref('session.restore_on_startup', 1)); // continue where you left off
+    const { left, top } = await page.evaluate(() => chrome.system.display.getInfo().then(all => all.find(d => d.isPrimary).workArea));
+    const [wanted, moved] = [[left + 60, top + 60, 900, 640], [left + 420, top + 220, 700, 500]];
+    const url = `${web.base}/reopened`;
+    const at = () => page.evaluate(u => chrome.windows.getAll({ populate: true, windowTypes: ['normal'] }).then(ws => ws.filter(w => w.tabs.some(t => (t.url || t.pendingUrl) === u)).map(w => [w.left, w.top, w.width, w.height])[0]), url);
+    const close = (a, b) => Boolean(a) && a.every((v, i) => Math.abs(v - b[i]) <= CLOSE_PX);
+    const bounds = ([l, t, width, height]) => ({ left: l, top: t, width, height });
+
+    const id = await page.evaluate(options => chrome.windows.create(options).then(w => w.id), { url, ...bounds(wanted) });
+    await wait(2500);
+    await browser.send(page, { action: 'setScreenMode', mode: 'off' });
+    await page.evaluate(([w, to]) => chrome.windows.update(w, to), [id, bounds(moved)]);
+    await wait(500);
+    // That window goes last: Chrome reopens what was closed last.
+    const others = () => page.evaluate(last => chrome.windows.getAll({ windowTypes: ['normal'] }).then(ws => ws.map(w => w.id).filter(w => w !== last)), id);
+    for (const other of await others()) await page.evaluate(w => chrome.windows.remove(w), other);
+    await until(others, list => list.length === 0);
+    await page.evaluate(w => chrome.windows.remove(w), id);
+    await browser.send(page, { action: 'setScreenMode', mode: 'auto' });
+    await wait(2500);
+    check('every window is closed and Chrome is still running', await at() === undefined);
+
+    spawn(process.env.CHROME_BIN || chromium.executablePath(), [`--user-data-dir=${profile}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], { stdio: 'ignore' });
+    const reopened = await until(at, Boolean, 15000, 50);
+    check('Chrome reopens the window where it was closed, not where it belongs', close(reopened, moved), { reopened, moved });
+    const back = await until(at, now => close(now, wanted), 9000);
+    check('and Sash puts it back', close(back, wanted), { back, wanted });
+    check('no page reported an error', browser.errors.length === 0, browser.errors);
+  } finally { await browser.ctx.close(); web.close(); }
+}
+
+const measure = async () => {
   const simulated = HOW === 'simulated';
   if (!simulated && process.platform !== 'win32') throw new Error('The real check works on Windows only. Try: node tools/live-check.js simulated');
   const web = await pages();
@@ -234,4 +281,6 @@ main(`Live check (${HOW})`, async () => {
     }
     web.close();
   }
-});
+};
+
+main(`Live check (${HOW})`, HOW === 'reopen' ? reopen : measure);
