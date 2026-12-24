@@ -1,6 +1,6 @@
-// Less common hardware and windows: a laptop at 200% next to a monitor at 150%, a
-// window of the kind installed web apps use, and a computer with a single screen,
-// following the steps the store reviewer is given in docs/STORE-LISTING.md.
+// Less common hardware and windows: a laptop at 200% next to a monitor at 150%, an
+// installed web app, and a computer with a single screen, following the steps the
+// store reviewer is given in docs/STORE-LISTING.md.
 //   node tests/e2e-devices.js    (headless: needs no display)
 const http = require('http');
 const { LAPTOP, DESK, check, wait, until, same, desk, main } = require('./harness.js');
@@ -29,24 +29,71 @@ async function mixedScales() {
   } finally { await d.close(); }
 }
 
-async function appWindow() {
-  const app = http.createServer((req, res) => { res.setHeader('content-type', 'text/html'); res.end('<title>App</title>'); });
-  await new Promise(resolve => app.listen(0, '127.0.0.1', resolve));
-  const url = `http://127.0.0.1:${app.address().port}/`;
-  const d = await desk({ args: [`--app=${url}`] });
+// Chrome does not reopen installed web apps when it starts: people open them by
+// hand, and by then the other windows are already in place.
+async function installedApp() {
+  const server = http.createServer((req, res) => {
+    const [type, body] = {
+      '/manifest.json': ['application/manifest+json', JSON.stringify({ id: '/', name: 'Mail', start_url: '/', display: 'standalone', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }] })],
+      '/icon.svg': ['image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#4f46e5"/></svg>'],
+    }[req.url] || ['text/html', '<!doctype html><title>Mail</title><link rel="manifest" href="/manifest.json">'];
+    res.setHeader('content-type', type);
+    res.end(body);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  const PLACE = [2300, 150, 900, 700];
+  const ON_LAPTOP = [40, 40, 900, 700];
+  let d = await desk();
+  const windows = () => d.page.evaluate(u => chrome.windows.getAll({ populate: true, windowTypes: ['app'] }).then(ws => ws.filter(w => (w.tabs[0].url || w.tabs[0].pendingUrl) === u).map(w => ({ id: w.id, at: [w.left, w.top, w.width, w.height] }))), url);
+  const at = async () => ((await windows())[0] || { at: [] }).at;
+  const open = async () => { const cdp = await d.ctx.newCDPSession(d.ctx.pages()[0]); await cdp.send('PWA.launch', { manifestId: url }); return (await until(windows, list => list.length))[0].id; };
+  const place = (id, [left, top, width, height]) => d.move(id, { left, top, width, height });
+  const goHome = async (id) => { await d.monitors.unplug(DESK.left); await place(id, ON_LAPTOP); await d.settled(1); await wait(1300); };
+  const startAtTheDesk = async () => { const { userData } = d; await d.ctx.close(); d = await desk({ profile: userData, args: ['--restore-last-session'] }); await d.settled(2); await wait(4000); };
   try {
-    const find = () => d.page.evaluate(u => chrome.windows.getAll({ populate: true, windowTypes: ['app'] }).then(ws => ws.filter(w => w.tabs[0].url === u).map(w => ({ id: w.id, at: [w.left, w.top, w.width, w.height] }))[0]), url);
-    const { id } = await until(find, Boolean);
-    await d.move(id, { left: 2300, top: 150, width: 900, height: 700 });
-    await until(d.memory, m => m && m.current && Object.values(m.setups[m.current].places).some(p => p.left === 2300));
-    await d.monitors.unplug(DESK.left);
-    await d.move(id, { left: 40, top: 40, width: 900, height: 700 });
-    await d.settled(1);
-    await wait(1200);
+    const page = await d.ctx.newPage();
+    await page.goto(url);
+    const cdp = await d.ctx.newCDPSession(page);
+    await cdp.send('PWA.install', { manifestId: url, installUrlOrBundleUrl: url });
+    await cdp.send('PWA.changeAppUserSettings', { manifestId: url, displayMode: 'standalone' });
+    await page.close();
+    let app = await open();
+    await place(app, PLACE);
+    await until(d.memory, m => m && m.current && Object.values(m.setups[m.current].places).some(p => p.left === PLACE[0]));
+    await goHome(app);
     await d.monitors.plug(DESK);
-    const { at } = await until(find, w => w.at[0] === 2300);
-    check('a web app window goes back too', same(at, [2300, 150, 900, 700]), at);
-  } finally { await d.close(); app.close(); }
+    check('an installed web app goes back too', same(await until(at, b => same(b, PLACE)), PLACE), await at());
+    await d.settled(2, s => s.done);
+    await wait(1200);
+
+    // ---- Closed on the laptop, opened by hand at the desk ----
+    await goHome(app);
+    await startAtTheDesk();
+    check('Chrome does not reopen the app by itself', (await windows()).length === 0, await windows());
+    await d.make('/other', [500, 200, 800, 600]);
+    app = await open();
+    check('opened by hand at the desk, it goes to its place at the desk', same(await until(at, b => same(b, PLACE)), PLACE), await at());
+    const { done } = await until(d.screens, s => s.done && s.done.count);
+    check('the popup says so and offers Undo', done && done.count >= 1, done);
+    await d.ask({ action: 'undoPutBack' });
+    check('Undo takes it back to where Chrome had opened it', same(await at(), ON_LAPTOP), await at());
+
+    // ---- The same, for who wants to be asked ----
+    await place(app, PLACE);
+    await wait(1300);
+    await d.ask({ action: 'setScreenMode', mode: 'ask' });
+    await goHome(app);
+    await startAtTheDesk();
+    if ((await d.screens()).offer) await d.ask({ action: 'putBack' });
+    await wait(1300);
+    await open();
+    const { offer } = await until(d.screens, s => s.offer);
+    check('in Ask mode the icon offers to put the app in its place', offer && offer.count === 1 && same(await at(), ON_LAPTOP), { offer, at: await at() });
+    await d.ask({ action: 'putBack' });
+    check('and one click does it', same(await until(at, b => same(b, PLACE)), PLACE), await at());
+    check('no page reported an error', d.errors.length === 0, d.errors);
+  } finally { await d.close(); server.close(); }
 }
 
 async function reviewerSteps() {
@@ -70,4 +117,4 @@ async function reviewerSteps() {
   } finally { await d.close(); web.close(); }
 }
 
-main('Devices', () => Promise.all([mixedScales(), appWindow(), reviewerSteps()]));
+main('Devices', () => Promise.all([mixedScales(), installedApp(), reviewerSteps()]));

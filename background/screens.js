@@ -8,7 +8,9 @@
 //   held:    { token: 'waiting' | 'failed' } windows that are not where they belong:
 //            minimized by the user or full screen when the screens changed, or
 //            impossible to move
-//   changed: the screens changed and the windows have not been dealt with yet
+//   changed: the screens changed, or Chrome was opened again, and the windows have
+//            not been dealt with yet
+//   closed:  no browser window was open at the last look, but Chrome was running
 //   offer:   { count, layout, at }          waiting for a click (Ask, or no Pro)
 //   done:    { count, layout, at, before }  the last put-back, for Undo
 // }
@@ -17,6 +19,7 @@ const SETTLE_MS = 1500;            // monitors come up one at a time
 const STARTUP_SETTLE_MS = 3000;    // Chrome is still reopening its windows
 const CAPTURE_MS = 1000;
 const PUT_BACK_ROUNDS = [0, 700, 1800]; // the system may still be moving windows
+const SAME_UNDO_MS = 2 * 60 * 1000; // windows that follow within this time share one Undo
 const SCREEN_MODES = ['auto', 'ask', 'off'];
 
 let captureTimer = null;
@@ -40,7 +43,7 @@ async function readScreens() {
   const [local, session] = await Promise.all([chrome.storage.local.get('screenMemory'), chrome.storage.session.get('screenState')]);
   return {
     memory: WLM_SCREENS.readMemory(local.screenMemory),
-    state: { ids: {}, held: {}, changed: false, offer: null, done: null, ...session.screenState },
+    state: { ids: {}, held: {}, changed: false, closed: false, offer: null, done: null, ...session.screenState },
     newSession: !session.screenState,
   };
 }
@@ -52,6 +55,7 @@ async function writeScreens({ memory, state }) {
 
 const newToken = () => crypto.randomUUID().slice(0, 8);
 const sketchWindows = async () => (await movableWindows()).map(WLM_SCREENS.sketch);
+const noBrowser = windows => !windows.some(win => win.type === 'normal');
 
 // The number on the icon says how many windows are waiting for a click.
 async function showBadge(offer) {
@@ -74,28 +78,34 @@ async function capture() {
     const { memory, state } = screens;
     const displays = await chrome.system.display.getInfo();
     const key = WLM_SCREENS.setupKey(memory, displays);
-    if (memory.current !== null && key !== memory.current) {
-      // The change was missed, for instance because the computer was asleep.
-      // The windows are no longer where the user left them: do not store that.
+    let windows = await sketchWindows();
+    // The change was missed, for instance because the computer was asleep. Or the
+    // user had closed every browser window and now opens Chrome again: it may have
+    // been running all the time (it does on a Mac, or with a web app open), but it
+    // reopens its windows as at a start. Either way the windows are not where the
+    // user left them: do not store that.
+    if (memory.current !== null && (key !== memory.current || (state.closed && !noBrowser(windows)))) {
       state.changed = true;
       await writeScreens(screens);
       settleSoon();
       return;
     }
     memory.current = key;
-    WLM_SCREENS.touchSetup(memory, key, displays, Date.now());
-    let windows = await sketchWindows();
-    state.ids = WLM_SCREENS.bind(memory, state.ids, windows, newToken, Date.now());
+    state.closed = noBrowser(windows);
+    const setup = WLM_SCREENS.touchSetup(memory, key, displays, Date.now());
+    const idsBefore = state.ids;
+    state.ids = WLM_SCREENS.bind(memory, idsBefore, windows, newToken, Date.now());
 
-    // A window the user had minimized, or that was full screen, when the screens
-    // changed goes to its place now that the user has come back to it.
-    const woken = windows.filter(win => !WLM_SCREENS.isResting(win) && state.held[state.ids[win.id]] === 'waiting');
-    if (woken.length) {
-      const { back } = WLM_SCREENS.planPutBack(memory, key, woken, state.ids, displays);
-      await moveWindows(back, [0, 300]);
-      ignoreMovesUntil = Date.now() + CAPTURE_MS;
-      for (const win of woken) delete state.held[state.ids[win.id]];
-      windows = await sketchWindows();
+    const late = WLM_SCREENS.latecomers(windows, state.ids, idsBefore, state.held);
+    for (const win of late) delete state.held[state.ids[win.id]];
+    if (late.length && setup.then !== 'nothing') {
+      // If an offer is already waiting for an answer, they join it.
+      const { back } = WLM_SCREENS.planPutBack(memory, key, state.offer ? windows : late, state.ids, displays);
+      if (back.length) {
+        await bringBack(screens, back, windows, state.offer && state.offer.layout, [0, 300]);
+        await showBadge(state.offer);
+        windows = await sketchWindows();
+      }
     }
     for (const win of windows) {
       if (movedByHand.has(win.id) && state.held[state.ids[win.id]] === 'failed') delete state.held[state.ids[win.id]];
@@ -144,21 +154,21 @@ async function settle() {
     const key = WLM_SCREENS.setupKey(memory, displays);
     const setup = WLM_SCREENS.touchSetup(memory, key, displays, Date.now());
     const windows = await sketchWindows();
+    // A linked layout opens when its screens connect, not whenever the user opens
+    // the first window again on the same screens.
+    const reopened = state.closed && memory.current === key;
+    const layout = reopened ? null : await linkedLayout(setup);
     memory.current = key;
     state.ids = WLM_SCREENS.bind(memory, state.ids, windows, newToken, Date.now());
     WLM_SCREENS.noteHidden(memory, windows, state.ids);
-    Object.assign(state, { changed: false, offer: null, done: null, held: {} });
+    Object.assign(state, { changed: false, closed: noBrowser(windows), offer: null, done: null, held: {} });
 
     const plan = WLM_SCREENS.planPutBack(memory, key, windows, state.ids, displays);
     for (const token of plan.waiting) state.held[token] = 'waiting';
     await moveWindows(plan.rescue, [0]); // a window out of sight helps nobody
 
-    const layout = await linkedLayout(setup);
-    const wanted = setup.then !== 'nothing' && (plan.back.length > 0 || layout);
-    if (wanted && await screenMode() === 'auto' && (await proStatus()).automatic) {
-      await putBack(screens, plan.back, windows, layout, PUT_BACK_ROUNDS);
-    } else if (wanted) {
-      state.offer = { count: plan.back.length, layout, at: Date.now() };
+    if (setup.then !== 'nothing' && (plan.back.length || layout)) {
+      await bringBack(screens, plan.back, windows, layout, PUT_BACK_ROUNDS);
     }
     await writeScreens(screens);
     await showBadge(state.offer);
@@ -173,8 +183,20 @@ async function linkedLayout(setup) {
   return Object.prototype.hasOwnProperty.call(presets, setup.layout) ? setup.layout : null;
 }
 
+// Puts the windows back, or offers to: it depends on what the user has chosen,
+// and on whether the automatic part is theirs.
+async function bringBack(screens, moves, windows, layout, rounds) {
+  if (await screenMode() === 'auto' && (await proStatus()).automatic) {
+    const moved = await putBack(screens, moves, windows, layout, rounds);
+    if (moved || layout) await startTrial();
+  } else {
+    screens.state.offer = { count: moves.length, layout, at: Date.now() };
+  }
+}
+
 // Moves the windows and notes where they were, so it can be undone. A window
 // that refuses to move keeps its remembered place for the next time.
+// Returns how many have moved.
 async function putBack({ state }, moves, windows, layout, rounds) {
   const appliedBefore = layoutsApplied;
   const failed = await moveWindows(moves, rounds, () => layoutsApplied === appliedBefore);
@@ -187,9 +209,10 @@ async function putBack({ state }, moves, windows, layout, rounds) {
   });
   // The layout never closes anything here: nobody is watching.
   if (layout) await applyPreset(layout, { behavior: 'arrange', raise: false });
-  state.done = { count: moved.length, layout, at: Date.now(), before };
+  const earlier = state.done && Date.now() - state.done.at < SAME_UNDO_MS ? state.done : { count: 0, layout: null, before: [] };
+  state.done = { count: earlier.count + moved.length, layout: layout || earlier.layout, at: Date.now(), before: [...earlier.before, ...before] };
   state.offer = null;
-  if (moved.length || layout) await startTrial();
+  return moved.length;
 }
 
 // ---- What the interface asks for ----------------------------------------
@@ -203,10 +226,10 @@ async function acceptOffer() {
     const windows = await sketchWindows();
     state.ids = WLM_SCREENS.bind(memory, state.ids, windows, newToken, Date.now());
     const plan = WLM_SCREENS.planPutBack(memory, memory.current, windows, state.ids, displays);
-    await putBack(screens, plan.back, windows, state.offer.layout, [0, 400]);
+    const moved = await putBack(screens, plan.back, windows, state.offer.layout, [0, 400]);
     await writeScreens(screens);
     await showBadge(null);
-    return { success: true, message: t('Back in place: {windows}.', { windows: I18N.count(state.done.count, 'window') }) };
+    return { success: true, message: t('Back in place: {windows}.', { windows: I18N.count(moved, 'window') }) };
   });
   captureSoon();
   return response;

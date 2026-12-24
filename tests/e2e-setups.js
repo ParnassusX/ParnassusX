@@ -1,11 +1,10 @@
-// The rest of the screen memory: asking first, keeping things as they are,
-// windows out of sight, layouts linked to screens, names, forgetting, and a real
-// restart of the browser.
+// The rest of the screen memory: asking first, keeping things as they are, doing
+// nothing, windows out of sight, layouts linked to screens, names, forgetting.
 //   node tests/e2e-setups.js    (headless: needs no display)
 const { LAPTOP, DESK, check, wait, until, same, desk, main } = require('./harness.js');
 
 main('Sets of screens', async () => {
-  let d = await desk();
+  const d = await desk();
   try {
     const { move, make, box, monitors, memory, screens, settled, ask, badge, web, page } = d;
     const docs = await make('/docs', [2000, 100, 1200, 900]);
@@ -34,6 +33,19 @@ main('Sets of screens', async () => {
     check('one click puts them back, even after more moves', accepted.success && same(await box(docs), [2000, 100, 1200, 900]) && same(await box(chat), [3800, 900, 500, 450]), { accepted, docs: await box(docs) });
     check('the icon is clean again', (await badge()) === '');
 
+    // ---- Ask first also holds for a window that was minimized at that moment ----
+    await wait(1100);
+    await leave();
+    await move(docs, { state: 'minimized' });
+    await wait(1300);
+    await monitors.plug(DESK);
+    await settled(2, s => s.offer);
+    await move(docs, { state: 'normal' });
+    const joined = await until(screens, s => s.offer && s.offer.count === 2);
+    check('in Ask mode a window opened later joins the offer instead of moving', joined.offer.count === 2 && (await box(docs))[0] === 60 && (await badge()) === '2', { offer: joined.offer, docs: await box(docs), badge: await badge() });
+    await ask({ action: 'putBack' });
+    check('and goes back with the same click', same(await box(docs), [2000, 100, 1200, 900]) && same(await box(chat), [3800, 900, 500, 450]), { docs: await box(docs), chat: await box(chat) });
+
     // ---- Keep as is ----
     await wait(1100);
     await leave();
@@ -44,8 +56,23 @@ main('Sets of screens', async () => {
     check('"Keep as is" remembers the way the windows are now', Object.values((await memory()).setups[deskKey].places).some(p => p.left === 2500));
     check('and the offer is gone', (await screens()).offer === null && (await badge()) === '');
 
-    // ---- A window out of sight ----
+    // ---- Do nothing on these screens ----
     await ask({ action: 'setScreenMode', mode: 'auto' });
+    await ask({ action: 'setSetupAction', key: deskKey, then: 'nothing' });
+    await leave();
+    await move(docs, { state: 'minimized' });
+    await wait(1300);
+    await monitors.plug(DESK);
+    await settled(2);
+    await wait(1300);
+    await move(docs, { state: 'normal' });
+    await wait(2200);
+    check('where the user wants nothing to happen, nothing moves, not even later', same(await box(docs), [60, 40, 900, 800]) && same(await box(chat), [700, 300, 500, 450]), { docs: await box(docs), chat: await box(chat) });
+    await ask({ action: 'setSetupAction', key: deskKey, then: 'restore' });
+    await move(docs, { left: 2500, top: 200, width: 900, height: 800 });
+    await wait(1300);
+
+    // ---- A window out of sight ----
     await monitors.plug({ left: 1920, top: 1440, width: 1280, height: 1024 });
     await settled(3);
     const lost = await make('/lost', [2100, 1600, 800, 600]);
@@ -82,76 +109,6 @@ main('Sets of screens', async () => {
     check('a set of screens can be forgotten', !(await screens()).setups.some(s => s.key === other));
     await ask({ action: 'undoForgetSetup' });
     check('and forgetting can be undone', (await screens()).setups.some(s => s.key === other));
-    await ask({ action: 'setSetupAction', key: deskKey, then: 'restore' });
-
-    // ---- Closed on the sofa, started again, back at the desk ----
-    // As Windows 11 does it: windows of a screen that goes away are minimized.
-    const report = await make('/report', [3400, 200, 1000, 900]);
-    await move(docs, { left: 2200, top: 160, width: 1100, height: 850 });
-    await until(memory, m => { const places = Object.values(m.setups[deskKey].places); return places.some(p => p.left === 2200) && places.some(p => p.left === 3400); });
-    await wait(300);
-    await monitors.unplug(DESK.left);
-    await move(docs, { left: 40, top: 40, width: 800, height: 600 });
-    await move(report, { state: 'minimized' });
-    await settled(1);
-    await wait(1300);
-    check('a window the system minimized is not opened on the laptop', (await d.windows()).get(report).state === 'minimized');
-    const { userData } = d;
-    await d.ctx.close();
-    d = await desk({ profile: userData, screens: [LAPTOP], args: ['--restore-last-session'] });
-    const find = async path => (await d.page.evaluate(url => chrome.windows.getAll({ populate: true }).then(ws => ws.filter(w => w.tabs.some(t => (t.url || t.pendingUrl) === url)).map(w => w.id)), web.base + path))[0];
-    const docsAgain = await until(() => find('/docs'), Boolean);
-    const reportAgain = await until(() => find('/report'), Boolean);
-    check('Chrome gives the window a new id, so it must be recognised by what it shows', docsAgain && docsAgain !== docs, { before: docs, after: docsAgain });
-    await until(d.screens, s => s.current && s.setups[0].screens.length === 1);
-    await wait(3200);
-    await d.monitors.plug(DESK);
-    const again = await until(() => d.box(docsAgain), b => same(b, [2200, 160, 1100, 850]), 9000);
-    check('after a restart it still goes back to its place at the desk', same(again, [2200, 160, 1100, 850]), again);
-    const reportNow = async () => { const w = (await d.windows()).get(reportAgain); return [w.left, w.top, w.state]; };
-    check('and the one the system had minimized is open again, in its place', same(await until(reportNow, r => same(r, [3400, 200, 'normal'])), [3400, 200, 'normal']), await reportNow());
-
-    // ---- Closed on the sofa, started at the desk the next morning ----
-    await d.settled(2, s => s.done);
-    await wait(1200);
-    await d.monitors.unplug(DESK.left);
-    await d.move(docsAgain, { left: 60, top: 50, width: 800, height: 600 });
-    await d.move(reportAgain, { state: 'minimized' });
-    await d.settled(1);
-    await wait(1300);
-    await d.ctx.close();
-    d = await desk({ profile: userData, args: ['--restore-last-session'] });
-    const morning = await until(() => find('/docs'), Boolean);
-    const morningReport = await until(() => find('/report'), Boolean);
-    const placed = await until(() => d.box(morning), b => same(b, [2200, 160, 1100, 850]), 9000);
-    check('started at the desk, windows closed on the laptop are at the desk', same(placed, [2200, 160, 1100, 850]), placed);
-    check('including the minimized one', (await until(async () => (await d.windows()).get(morningReport), w => w.left === 3400 && w.state === 'normal')).left === 3400);
-    check('names survive a restart', (await d.screens()).setups.some(s => s.title === 'Home desk'));
-
-    // ---- One screen, another resolution: how to try it without a monitor ----
-    await d.settled(2, s => s.done);
-    await wait(1200);
-    await d.monitors.unplug(DESK.left);
-    await d.settled(1);
-    await wait(1200);
-    await d.move(morning, { left: 1000, top: 200, width: 800, height: 700 });
-    await until(d.memory, m => Object.values(m.setups[m.current].places).some(p => p.left === 1000));
-    await d.monitors.resize(0, 1280, 800);
-    await d.move(morning, { left: 100, top: 50, width: 800, height: 700 });
-    await until(d.screens, s => s.setups[0].screens[0].width === 1280);
-    await wait(1200);
-    await d.monitors.resize(0, 1920, 1080);
-    const sharp = await until(() => d.box(morning), b => same(b, [1000, 200, 800, 700]), 9000);
-    check('changing the resolution and back works like unplugging a monitor', same(sharp, [1000, 200, 800, 700]), sharp);
-    await wait(1200);
-
-    // ---- Switched off ----
-    await d.ask({ action: 'setScreenMode', mode: 'off' });
-    const frozen = JSON.stringify((await d.memory()).setups);
-    await d.move(morning, { left: 400, top: 400 });
-    await wait(1500);
-    check('switched off, nothing more is recorded', JSON.stringify((await d.memory()).setups) === frozen);
     check('no page reported an error', d.errors.length === 0, d.errors);
-    web.close();
   } finally { await d.close(); }
 });

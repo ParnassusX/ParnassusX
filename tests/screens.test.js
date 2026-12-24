@@ -114,6 +114,46 @@ test('a window the user minimized stays minimized, whoever hid it before', () =>
   assert.deepEqual([plan.back, plan.waiting], [[], [ids[1]]]);
 });
 
+test('an installed web app opened after the others is recognised, and is not a browser window on the same site', () => {
+  const app = (id, urls, at, state = 'normal') => win(id, urls, at, state, { type: 'app' });
+  const { memory, key, ids } = remember([LAPTOP, DESK], [app(1, ['https://mail.test/inbox'], [2000, 100, 1200, 900]), win(2, ['https://mail.test/inbox'], [100, 80, 1000, 700])]);
+  // Chrome has started again. The browser window is there, the app is not.
+  const browser = win(71, ['https://mail.test/inbox'], [100, 80, 1000, 700]);
+  const first = S.bind(memory, {}, [browser], makeToken, 2000);
+  assert.equal(first[71], ids[2], 'the browser window does not take the place of the app');
+  // The user opens the app, on another of its pages.
+  const opened = app(72, ['https://mail.test/sent'], [30, 30, 800, 600]);
+  const later = S.bind(memory, first, [browser, opened], makeToken, 3000);
+  assert.equal(later[72], ids[1]);
+  assert.deepEqual(S.latecomers([browser, opened], later, first, {}).map(w => w.id), [72]);
+  assert.equal(S.planPutBack(memory, key, [opened], later, [LAPTOP, DESK]).back[0].to.left, 2000);
+  assert.deepEqual(S.latecomers([browser, opened], later, later, {}), [], 'only once: from now on it is a window like the others');
+});
+
+test('two apps on one site are told apart by the part of the site they use', () => {
+  const app = (id, url, left) => win(id, [url], [left, 100, 800, 600], 'normal', { type: 'app' });
+  const { memory, ids } = remember([LAPTOP, DESK], [app(1, 'https://office.test/mail/inbox/42', 2000)]);
+  const both = S.bind(memory, ids, [app(1, 'https://office.test/mail/inbox/42', 2000), app(2, 'https://office.test/calendar/week', 3000)], makeToken, 2000);
+  S.bind(memory, both, [app(2, 'https://office.test/calendar/week', 3000)], makeToken, 9000); // the calendar was seen last
+  assert.equal(S.bind(memory, {}, [app(71, 'https://office.test/mail/', 0)], makeToken, 10000)[71], both[1]);
+  assert.equal(S.bind(memory, {}, [app(72, 'https://office.test/calendar/', 0)], makeToken, 10000)[72], both[2]);
+});
+
+test('a memory written before these details existed still recognises its windows', () => {
+  const { memory, ids } = remember([LAPTOP], [win(1, ['https://a.test/x/1'], [0, 0, 800, 600])]);
+  for (const known of Object.values(memory.windows)) { delete known.type; delete known.sections; }
+  assert.equal(S.bind(memory, {}, [win(9, ['https://a.test/x/1'], [0, 0, 800, 600])], makeToken, 2000)[9], ids[1]);
+});
+
+test('a browser window opened later is not a latecomer, one that was resting is, once it is in use', () => {
+  const { ids } = remember([LAPTOP], [win(1, ['https://a.test/'], [0, 0, 800, 600]), win(2, ['https://b.test/'], [0, 0, 800, 600])]);
+  const now = state => [win(1, ['https://a.test/'], [0, 0, 800, 600]), win(2, ['https://b.test/'], [0, 0, 800, 600], state)];
+  assert.deepEqual(S.latecomers(now('normal'), ids, {}, {}), []);
+  assert.deepEqual(S.latecomers(now('minimized'), ids, ids, { [ids[2]]: 'waiting' }), []);
+  assert.deepEqual(S.latecomers(now('normal'), ids, ids, { [ids[2]]: 'waiting' }).map(w => w.id), [2]);
+  assert.deepEqual(S.latecomers(now('normal'), ids, ids, { [ids[2]]: 'failed' }), []);
+});
+
 test('a full-screen window is never touched: someone may be presenting', () => {
   const { memory, key, ids } = remember([LAPTOP, DESK], [win(1, ['https://slides.test/'], [2000, 100, 1200, 900])]);
   const presenting = [win(1, ['https://slides.test/'], [0, 0, 1920, 1080], 'fullscreen')];

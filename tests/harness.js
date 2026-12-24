@@ -84,10 +84,14 @@ async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = false, 
   const worker = () => ctx.serviceWorkers().at(-1);
   const send = (page, message) => page.evaluate(m => new Promise(resolve => chrome.runtime.sendMessage(m, resolve)), message);
 
+  // Talks to the browser through a page that is open: tests close windows too.
   let cdp = null;
   async function devtools() {
-    if (!cdp) cdp = await ctx.newCDPSession(ctx.pages()[0]);
-    return cdp;
+    if (!cdp || cdp.page.isClosed()) {
+      const page = ctx.pages().find(p => p.url().endsWith('popup.html')) || ctx.pages()[0];
+      cdp = { page, session: await ctx.newCDPSession(page) };
+    }
+    return cdp.session;
   }
   const monitors = {
     list: async () => (await (await devtools()).send('Emulation.getScreenInfos')).screenInfos,
