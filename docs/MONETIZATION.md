@@ -34,7 +34,23 @@ La differenza si spiega in cinque parole: **gratis un clic, Pro nessuno.** Chi n
 - Non ci sono costi che continuano (nessun server), quindi un abbonamento non sarebbe giustificabile.
 - Quelle app spostano le finestre di tutti i programmi, Sash solo quelle del browser: più di $15 è difficile da difendere.
 
-**La concorrenza dentro Chrome è gratuita e piccola**: [Automatic Save & Recall](https://chromewebstore.google.com/detail/automatic-save-recall-win/dhjcbaiegpcaeljdaceapofiljglmhko) (circa 400 utenti), [WorkspaceSnap](https://chromewebstore.google.com/detail/fdfjheoobaaieeimonlpcicjbncomhai) (67 utenti), [SnapzBack](https://chromewebstore.google.com/detail/cgekblkmfnfcabmlmmajjbjejjjgamib). Le loro schede parlano di salvare e ripristinare; in nessuna ho trovato scritto che lo facciano da sole quando si collega un monitor. Si può leggere in due modi: spazio libero, oppure poca domanda. Non lo so, e solo la pubblicazione lo dice.
+**La concorrenza dentro Chrome è gratuita e piccola, ma più numerosa di quanto avevo scritto.** Utenti letti nello store il 24 dicembre:
+
+| Estensione | Utenti | Cosa fa |
+|---|---|---|
+| [Multi Layout Manager](https://chromewebstore.google.com/detail/multi-layout-manager/ijpiffheldgmdkbaohoilabdnmeinand) | 2.000 | salva e riapre un layout con un clic |
+| [SnapzBack](https://chromewebstore.google.com/detail/snapzback-layout-manager/cgekblkmfnfcabmlmmajjbjejjjgamib) | 2.000 | lo stesso, e lo apre all'avvio di Chrome |
+| [Windows Layout and Tabs Organizer](https://chromewebstore.google.com/detail/windows-layout-and-tabs-o/niiclikcjbgfkhfihhppefknhdkokgbc) | 772 | salva e riapre un layout con un clic |
+| [Automatic Save & Recall](https://chromewebstore.google.com/detail/automatic-save-recall-win/dhjcbaiegpcaeljdaceapofiljglmhko) | 633 | lo stesso, e lo apre all'avvio di Chrome |
+| [Window Position Manager](https://chromewebstore.google.com/detail/window-position-manager/jgdfmggimeggldiponioacgndbdhbcim) | 298 | decide dove si aprono le finestre nuove; ha acquisti |
+| [Save Window Size](https://chromewebstore.google.com/detail/save-window-size/laobinpnagidgbnnokbidnghnjnlmfkh) | 271 | una dimensione per ogni risoluzione |
+| [WorkspaceSnap](https://chromewebstore.google.com/detail/workspacesnap-by-lemu-studio/fdfjheoobaaieeimonlpcicjbncomhai) | 133 | salva e riapre un layout con un clic |
+
+Altre cinque stanno sotto i 60 utenti; una, Tilely, chiede $19. Tre cose da ricavarne:
+
+- **"Salvare layout" è affollato e gratis.** Non è quello che si vende.
+- **In nessuna scheda ho trovato che rimetta a posto le finestre da sola quando cambiano gli schermi.** Cercando "restore windows after docking" nello store esce un solo risultato, che non c'entra. Vuol dire spazio libero oppure poca domanda: solo la pubblicazione lo dice.
+- **Il tetto visto finora è 2.000 utenti** per chi fa la cosa più simile (ESB Window Positioner ne ha 8.000, ma apre siti stabiliti su uno schermo stabilito). Lo scenario "molto buono" qui sotto sarebbe dieci volte tanto.
 
 ## Quanto può entrare
 
@@ -58,7 +74,7 @@ L'estensione non ha statistiche, per scelta. Bastano il pannello dello store (in
 
 ## Dove trovare chi compra
 
-Nello store nessuno cerca "layout manager". Chi ha il problema scrive "windows on wrong monitor after restart" o "windows move when I dock", come in [questa discussione](https://techcommunity.microsoft.com/discussions/windows11/multi-monitor-behavior-when-connecting-to-a-dock/3714445). Quindi: rispondere in quelle discussioni con il video di dieci secondi, Product Hunt, le comunità di chi usa portatile e monitor, e una pagina del sito per ciascuna domanda. Pubblicare e scrivere a nome tuo sono decisioni tue.
+Nello store il nome dice già cosa fa: "Restore Window Positions on Multiple Monitors", le parole che la gente cerca. Fuori dallo store, chi ha il problema scrive "windows on wrong monitor after restart" o "windows move when I dock", come in [questa discussione](https://techcommunity.microsoft.com/discussions/windows11/multi-monitor-behavior-when-connecting-to-a-dock/3714445). Quindi: rispondere in quelle discussioni con il video di dieci secondi, Product Hunt, le comunità di chi usa portatile e monitor, e una pagina del sito per ciascuna domanda. Pubblicare e scrivere a nome tuo sono decisioni tue.
 
 ## Rischi
 

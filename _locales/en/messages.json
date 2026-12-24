@@ -1,6 +1,6 @@
 {
   "appName": {
-    "message": "Sash: Window Layout Manager"
+    "message": "Sash: Restore Window Positions on Multiple Monitors"
   },
   "appDescription": {
     "message": "Your browser windows return to their place on each set of screens, even after Chrome was closed. Save and reopen window layouts."

@@ -12,7 +12,7 @@ Put browser windows and tabs back into an arrangement the user had before: autom
 
 Open your laptop at the desk and every browser window is already in its place, even if you had closed Chrome.
 
-You close the laptop in the evening and open it at your desk the next morning. Chrome opens everything on the small screen, half of it minimized, and you drag the windows to the monitor one by one. Again. Sash does that part. It remembers where each window was on each set of screens (desk, home, meeting room, laptop only) and puts them back when those screens return.
+Browser windows on the wrong monitor after docking or a restart? You close the laptop in the evening and open it at your desk the next morning. Chrome opens everything on the small screen, half of it minimized, and you drag the windows to the monitor one by one. Again. Sash does that part. It remembers where each window was on each set of screens (desk, home, meeting room, laptop only) and puts them back when those screens return.
 
 Does Windows 11 not do this? While Chrome stays open, yes, and then Sash stays out of the way. Once Chrome has been closed, Windows no longer knows which window is which. Sash does.
 
@@ -48,7 +48,7 @@ Everything above is free, with one click to put windows back. Pro makes it autom
 
 Apri il portatile alla scrivania e ogni finestra del browser è già al suo posto, anche se avevi chiuso Chrome.
 
-La sera chiudi il portatile e la mattina lo apri alla scrivania. Chrome riapre tutto sullo schermo piccolo, metà ridotto a icona, e tu trascini le finestre sul monitor una per una. Di nuovo. Quella parte la fa Sash. Ricorda dov'era ogni finestra su ogni insieme di schermi (scrivania, casa, sala riunioni, solo portatile) e la rimette a posto quando quegli schermi tornano.
+Finestre del browser sul monitor sbagliato dopo un riavvio, o quando colleghi il dock? La sera chiudi il portatile e la mattina lo apri alla scrivania. Chrome riapre tutto sullo schermo piccolo, metà ridotto a icona, e tu trascini le finestre sul monitor una per una. Di nuovo. Quella parte la fa Sash. Ricorda dov'era ogni finestra su ogni insieme di schermi (scrivania, casa, sala riunioni, solo portatile) e la rimette a posto quando quegli schermi tornano.
 
 Windows 11 non lo fa già? Finché Chrome resta aperto sì, e allora Sash si fa da parte. Quando Chrome è stato chiuso, Windows non sa più quale finestra è quale. Sash sì.
 

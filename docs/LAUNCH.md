@@ -19,7 +19,9 @@ Per rifare la misura automatica: `node tools/live-check.js unplug` (spegne il mo
 
 ## 2. Decidi il nome
 
-"Sash" (in inglese, il telaio che tiene i vetri di una finestra) è una mia proposta. Non ho trovato estensioni o app con questo nome, ma **non è una verifica dei marchi**. Per cambiarlo: `brand` in `lib/config.js` e `appName` nei due file di `_locales`. Il pacchetto si rifiuta di costruirsi se non coincidono.
+"Sash" (in inglese, il telaio che tiene i vetri di una finestra) è una mia proposta. Il 24 dicembre l'ho cercato negli store di Chrome, Edge e Firefox: nessuna estensione si chiama così, e su Chrome cercando "sash" esce un solo risultato, che non c'entra. Sul web si confonde con "Stash", il nome di almeno cinque gestori di tab. **Non è una verifica dei marchi**: la ricerca gratuita è su [TMview](https://www.tmdn.org/tmview/), classi 9 e 42.
+
+Il sottotitolo era "Window Layout Manager", ma altre due estensioni usano le stesse parole. Ora è "Restore Window Positions on Multiple Monitors" ("finestre a posto su ogni monitor"): quello che la gente cerca. Per cambiarli: `brand` in `lib/config.js` e `appName` nei due file di `_locales`. Il pacchetto si rifiuta di costruirsi se non coincidono.
 
 ## 3. Gumroad (20 minuti)
 
@@ -35,6 +37,8 @@ Finché quei campi sono vuoti l'estensione è in "accesso anticipato": tutto sbl
 ## 4. Il sito
 
 `npm run site` lo ricostruisce con prezzo, termini e contatto. È una cartella di file statici: va bene qualunque hosting. Poi scrivi l'indirizzo in `siteUrl` e ricostruisci. Allo store serve l'indirizzo di `privacy.html`.
+
+Il tuo Vercel è sul piano gratuito, che secondo [i termini](https://vercel.com/legal/terms) è per uso personale o non commerciale. Finché Sash è gratis e sul sito non c'è niente in vendita ci sta dentro. Quando accendi la vendita serve il piano a pagamento oppure un altro hosting: si sposta la cartella e si cambia `siteUrl`.
 
 ## 5. Chrome Web Store ($5, una volta)
 

@@ -1,6 +1,6 @@
 {
   "appName": {
-    "message": "Sash: gestore di layout delle finestre"
+    "message": "Sash: finestre a posto su ogni monitor"
   },
   "appDescription": {
     "message": "Le finestre tornano al loro posto su ogni insieme di schermi, anche dopo aver chiuso Chrome. Salva e riapri layout di finestre."

@@ -17,9 +17,9 @@ Al primo giro Sash ne sistemava solo 1 su 3 nel caso che conta: Windows 11 riduc
 
 ## Altri due buchi, trovati e chiusi il 24 dicembre
 
-Trovati in un Chrome vero su Linux, dopo la misura sul PC. Tutti e due stavano proprio nel caso che conta, "ho chiuso Chrome".
+Trovati dopo la misura sul PC. Tutti e due stavano proprio nel caso che conta, "ho chiuso Chrome". Il primo è stato riprovato anche sul PC Windows 11, il secondo solo su Linux.
 
-1. **Chiudere le finestre non sempre chiude Chrome.** Su un Mac continua a girare; su Windows anche, se resta aperta un'app web. Quando lo riapri le finestre tornano, ma per Sash non era un avvio: le lasciava alla posizione del portatile e, peggio, **sovrascriveva il posto buono** alla scrivania. Ora vale come un avvio.
+1. **Chiudere le finestre non sempre chiude Chrome.** Su un Mac continua a girare; su Windows anche, se resta aperta un'app web. Quando lo riapri le finestre tornano, ma per Sash non era un avvio: le lasciava alla posizione del portatile e, peggio, **sovrascriveva il posto buono** alla scrivania. Ora vale come un avvio. Per riprovarlo senza toccare gli schermi: `node tools/live-check.js reopen`.
 2. **Le app web installate** (posta, calendario, chat). Chrome non le riapre all'avvio: le apre l'utente, quando le altre finestre sono già a posto. Restavano dov'erano sul portatile. Ora vanno al loro posto quando si aprono, e due app sullo stesso sito non si confondono.
 
 Nello stesso giro: con "Chiedimelo prima" e con "Non fare niente" una finestra ridotta a icona si spostava comunque quando la riaprivi. Ora rispetta la scelta.
@@ -39,7 +39,7 @@ Nello stesso giro: con "Chiedimelo prima" e con "Non fare niente" una finestra r
 
 1. **macOS e Windows 10.** Non provati: né cosa fanno da soli, né cosa fa Sash.
 2. **Il cavo staccato a mano.** Per Windows è la stessa cosa che spegnerlo via software, ma nessuno l'ha guardato.
-3. **Le correzioni del 24 dicembre sul PC Windows**: provate su Linux, la misura sul PC è del giorno prima.
+3. **App web installate su Windows**: provate con un'app installata davvero, ma su Linux.
 4. **Gumroad vero**: chiave reale, acquisto reale.
 5. **Altri browser** basati su Chrome.
 
