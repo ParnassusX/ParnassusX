@@ -8,8 +8,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const { mode, pro } = await send({ action: 'getScreens' });
   automatic.checked = mode === 'auto';
   // Said here, before the trial starts, not after it has ended.
+  const cost = document.getElementById('cost-note');
   if (pro && pro.tier === 'trial') {
-    document.getElementById('trial-note').textContent = t('Free for {days}, starting the first time it happens. Then it takes one click, or Pro: {price}, once.', { days: plural(pro.daysLeft, 'day'), price: WLM_CONFIG.priceLabel });
+    cost.textContent = t('Free for {days}, starting the first time it happens. Then it takes one click, or Pro: {price}, once.', { days: plural(pro.daysLeft, 'day'), price: WLM_CONFIG.priceLabel });
+  } else if (pro && pro.tier === 'early') {
+    cost.textContent = t('Everything is unlocked, and it stays free for you even if it gets a price later.');
   }
   automatic.addEventListener('change', () => send({ action: 'setScreenMode', mode: automatic.checked ? 'auto' : 'ask' }));
 

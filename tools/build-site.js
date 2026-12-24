@@ -1,6 +1,6 @@
-// Builds the static website into site/: landing page, privacy policy and terms of
-// sale, in English and Italian. Plain HTML and CSS: no scripts, no requests to
-// other sites, no tracking.    npm run site
+// Builds the static website into site/: landing page, privacy policy and, once
+// something is for sale, the terms, in English and Italian. Plain HTML and CSS:
+// no scripts, no requests to other sites, no tracking.    npm run site
 // Name, price, seller, contact and addresses come from lib/config.js. Without a
 // store address the button says "Coming soon"; without a checkout no price shows.
 const fs = require('fs');
@@ -16,7 +16,7 @@ const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 function copy(config) {
   const { brand, priceLabel: price, trialDays, refundDays, contactEmail, sellerName } = config;
   const sale = PRO.forSale(config);
-  const updated = { en: 'Last updated: 23 December 2026', it: 'Ultimo aggiornamento: 23 dicembre 2026' };
+  const updated = { en: 'Last updated: 24 December 2026', it: 'Ultimo aggiornamento: 24 dicembre 2026' };
   return {
     en: {
       lang: 'en', other: { code: 'it', label: 'Italiano' },
@@ -52,20 +52,21 @@ function copy(config) {
         { name: 'Free', price: '$0', text: 'For as long as you like.', points: ['Windows go back with one click', 'Unlimited layouts and sets of screens', 'Shortcuts, Split View, ready-made layouts', 'Undo, backup and restore'] },
         { name: 'Pro', price, text: 'Once. No subscription.', points: ['Windows go back by themselves', 'Layouts open by themselves on the screens you choose', `${trialDays} days free, counted from the first time it helps you`, `Your money back within ${refundDays} days`], main: true },
       ] : [
-        { name: 'Early access', price: '$0', text: 'Everything is unlocked.', points: ['Windows go back by themselves', 'Unlimited layouts and sets of screens', 'Shortcuts, Split View, ready-made layouts', 'Undo, backup and restore'], main: true },
+        { name: 'Early access', price: '$0', text: 'Everything is unlocked, and it stays free for whoever installs it now.', points: ['Windows go back by themselves', 'Unlimited layouts and sets of screens', 'Shortcuts, Split View, ready-made layouts', 'Undo, backup and restore'], main: true },
       ],
-      buy: `Get Pro, ${price}`, priceNote: sale ? 'You buy from us through Gumroad, not from Google. Install the extension first: the trial needs no card.' : 'When there is a price, it will be announced here and in the extension. Nothing will be charged without your say.',
+      buy: `Get Pro, ${price}`, priceNote: sale ? 'You buy from us through Gumroad, not from Google. Install the extension first: the trial needs no card.' : 'The automatic part may get a price later, for new users only.',
       faqTitle: 'Questions',
       faq: [
         ['Does Windows not do this already?', `Partly. While Chrome stays open, Windows 11 puts the windows back by itself when a monitor returns, and then ${brand} has nothing to do. Once Chrome has been closed, Windows no longer knows which window is which. On the Windows 11 computer where we measured it, Windows put back none of three windows and ${brand} all three. On other systems we have not measured it yet.`],
-        ['Does it reopen my windows?', `No, Chrome does. In its settings, under On startup, choose "Continue where you left off". ${brand} then puts each window in its place.`],
+        ['Does it reopen my windows?', `No, Chrome does. In its settings, under On startup, choose "Continue where you left off". ${brand} then puts each window in its place. Chrome does not reopen installed web apps: they go to their place when you open them.`],
         ['Does it move the windows of other programs?', 'No. A browser extension can only see browser windows. If you want every program to follow, you need a desktop app; if your work happens in the browser, this is enough.'],
         ['What does it send over the internet?', sale ? 'Nothing while you use it. If you buy Pro, the license key is sent to Gumroad once, when you activate it. There is no account, no analytics and no tracking.' : 'Nothing. There is no account, no analytics and no tracking.'],
         ['What does it store about my screens?', 'The position of each window and short fingerprints of the open pages, to recognise a window after a restart. No addresses and no titles. Layouts that you save do contain addresses and titles: that is their purpose.'],
         ['Why does Chrome say it can read my browsing history?', 'That is how Chrome describes the "tabs" permission. It is needed to read the address and title of open tabs, to save and reopen them. The content of pages is never read.'],
         ['And private windows?', 'They are never saved in a layout. If you allow the extension in Incognito, their position is remembered, nothing else.'],
         ['What happens on screens it has never seen?', 'It leaves your windows where they are and starts remembering. Only a window that ended up out of sight is brought back.'],
-        ...(sale ? [['What happens when the trial ends?', 'Nothing disappears. Windows go back with one click on the icon instead of by themselves.'], ['On how many computers can I use one key?', 'On all of your own. It is one payment per person.']] : []),
+        ...(sale ? [['What happens when the trial ends?', 'Nothing disappears. Windows go back with one click on the icon instead of by themselves.'], ['On how many computers can I use one key?', 'On all of your own. It is one payment per person.'], ['I had it before it had a price. What changes?', 'Nothing. Everything stays unlocked for you, for free.']]
+          : [['Will I have to pay later?', `No. If the automatic part gets a price one day, whoever already has ${brand} keeps everything for free. The extension makes a note of it in Chrome's synced storage: with Chrome Sync on, it follows you to your other computers. Removing the extension removes the note.`]]),
       ],
       footer: { privacy: 'Privacy', terms: 'Terms of sale', contact: 'Contact', by: 'Made by' },
       privacy: {
@@ -76,12 +77,13 @@ function copy(config) {
             'Places. For each set of screens: the size and position of the screens, the position, size and state of each window, and short fingerprints (32-bit hashes) of the pages it shows, used to recognise the window after a restart. No address and no title. Kept on this computer.',
             'Layouts. Only when you save one: the address (URL) and title of each web tab, and the position, size and state of each window. Kept on this computer, with a short history so that you can undo.',
             'Undo. The last layout you applied can be undone, so the addresses of the windows it closed are kept on this computer until you undo it or apply another one.',
-            'Settings, the start of the trial and the license key. Kept in Chrome\'s sync storage, so they follow you if Chrome Sync is on.']],
+            `${sale ? 'Settings, the start of the trial, the license key and, if you had the extension before it had a price, a note that says so' : 'Settings, and a note that you had the extension before it had a price'}. Kept in Chrome's sync storage, so they follow you if Chrome Sync is on.`]],
           ['What it never does', [
             'It does not send your windows, tabs, layouts or habits to anyone. It has no analytics, no advertising and no remote code, and it does not read the content of pages.',
-            'Private (Incognito) windows are never saved in a layout, and no fingerprint of their pages is taken.']],
-          ['The one request it can make', [
-            'If you buy a Pro license and press Activate, the license key and the product number are sent to Gumroad to check that the key is valid. Chrome asks for your permission first, and the permission is given back right after. This happens once per activation. As with any web request, Gumroad can see your IP address. Gumroad handles the payment under its own privacy policy; we receive from Gumroad what is needed for the sale, such as your email address.']],
+            'Private (Incognito) windows are never saved in a layout, and no fingerprint of their pages is taken.',
+            ...(sale ? [] : ['It does not contact any server: we do not have one.'])]],
+          ...(sale ? [['The one request it can make', [
+            'If you buy a Pro license and press Activate, the license key and the product number are sent to Gumroad to check that the key is valid. Chrome asks for your permission first, and the permission is given back right after. This happens once per activation. As with any web request, Gumroad can see your IP address. Gumroad handles the payment under its own privacy policy; we receive from Gumroad what is needed for the sale, such as your email address.']]] : []),
           ['Your control', [
             'You can delete a layout, forget a set of screens or switch the memory off at any time. Removing the extension removes everything it kept on this computer.',
             'A backup file that you export contains the addresses and titles of your tabs. Treat it like your browsing history.']],
@@ -91,14 +93,14 @@ function copy(config) {
       },
       terms: {
         title: 'Terms of sale and refunds', updated: updated.en,
-        intro: sale ? `What you buy when you buy ${brand} Pro, and how to get your money back.` : `${brand} is in early access. Nothing is for sale yet. These terms will apply to ${brand} Pro when it is.`,
+        intro: `What you buy when you buy ${brand} Pro, and how to get your money back.`,
         sections: [
           ['Who sells', [sellerName ? `${brand} is made and sold by ${sellerName}. Payments are handled by Gumroad. Google does not sell this product and is not a party to the purchase.` : 'Payments are handled by Gumroad. Google does not sell this product and is not a party to the purchase.']],
           ['What you get', [
             `A license key for ${brand} Pro, for one person, on all the computers that person uses. It unlocks the automatic features: windows that go back by themselves, and layouts that open by themselves on the screens you choose.`,
             `It is one payment of ${price}. If tax applies where you live, Gumroad shows the total before you pay. It is not a subscription and nothing renews. The key does not expire. It includes updates for as long as the extension is maintained.`,
             'Everything else in the extension is free and does not need a key.']],
-          ['Try it first', [`The automatic features are free for ${trialDays} days, counted from the first time windows are put back. No card is needed.`]],
+          ['Try it first', [`The automatic features are free for ${trialDays} days, counted from the first time windows go back by themselves. No card is needed.`]],
           ['Refunds', [
             `Changed your mind? Write within ${refundDays} days of the purchase and you get all of it back, whatever the reason. Reply to the Gumroad receipt${contactEmail ? ` or write to ${contactEmail}` : ''}.`,
             'If you are a consumer in the European Union this is at least what your right of withdrawal gives you, and nothing here takes away your rights under the law.']],
@@ -142,20 +144,21 @@ function copy(config) {
         { name: 'Gratis', price: '$0', text: 'Per tutto il tempo che vuoi.', points: ['Le finestre tornano a posto con un clic', 'Layout e insiemi di schermi senza limiti', 'Scorciatoie, schermate divise, layout pronti', 'Annulla, backup e ripristino'] },
         { name: 'Pro', price, text: 'Una volta sola. Nessun abbonamento.', points: ['Le finestre tornano a posto da sole', 'I layout si aprono da soli sugli schermi che scegli', `${trialDays} giorni gratis, contati dalla prima volta che ti serve`, `Soldi indietro entro ${refundDays} giorni`], main: true },
       ] : [
-        { name: 'Accesso anticipato', price: '$0', text: 'È tutto sbloccato.', points: ['Le finestre tornano a posto da sole', 'Layout e insiemi di schermi senza limiti', 'Scorciatoie, schermate divise, layout pronti', 'Annulla, backup e ripristino'], main: true },
+        { name: 'Accesso anticipato', price: '$0', text: 'È tutto sbloccato, e resta gratis per chi la installa adesso.', points: ['Le finestre tornano a posto da sole', 'Layout e insiemi di schermi senza limiti', 'Scorciatoie, schermate divise, layout pronti', 'Annulla, backup e ripristino'], main: true },
       ],
-      buy: `Prendi Pro, ${price}`, priceNote: sale ? "Compri da noi tramite Gumroad, non da Google. Prima installa l'estensione: per la prova non serve una carta." : "Quando ci sarà un prezzo verrà annunciato qui e nell'estensione. Niente verrà addebitato senza che tu lo decida.",
+      buy: `Prendi Pro, ${price}`, priceNote: sale ? "Compri da noi tramite Gumroad, non da Google. Prima installa l'estensione: per la prova non serve una carta." : 'Più avanti la parte automatica potrebbe avere un prezzo, solo per i nuovi utenti.',
       faqTitle: 'Domande',
       faq: [
         ['Windows non lo fa già?', `In parte. Finché Chrome resta aperto, Windows 11 rimette a posto le finestre da solo quando il monitor torna, e allora ${brand} non ha niente da fare. Quando però Chrome è stato chiuso, Windows non sa più quale finestra è quale. Sul computer con Windows 11 dove l'abbiamo misurato, Windows ne ha rimesse a posto zero su tre e ${brand} tutte e tre. Su altri sistemi non l'abbiamo ancora misurato.`],
-        ['Riapre lei le mie finestre?', `No, le riapre Chrome. Nelle sue impostazioni, alla voce «All'avvio», scegli «Continua dal punto in cui avevi interrotto». ${brand} poi mette ogni finestra al suo posto.`],
+        ['Riapre lei le mie finestre?', `No, le riapre Chrome. Nelle sue impostazioni, alla voce «All'avvio», scegli «Continua dal punto in cui avevi interrotto». ${brand} poi mette ogni finestra al suo posto. Le app web installate Chrome non le riapre: vanno al loro posto quando le apri tu.`],
         ['Sposta anche le finestre degli altri programmi?', "No. Un'estensione vede solo le finestre del browser. Se vuoi che ogni programma ti segua serve un'app per il computer; se lavori nel browser, questa basta."],
         ['Cosa invia su internet?', sale ? "Niente mentre la usi. Se compri Pro, la chiave di licenza viene inviata a Gumroad una volta, quando la attivi. Nessun account, nessuna statistica, nessun tracciamento." : 'Niente. Nessun account, nessuna statistica, nessun tracciamento.'],
         ['Cosa conserva dei miei schermi?', 'La posizione di ogni finestra e brevi impronte delle pagine aperte, per riconoscere una finestra dopo un riavvio. Nessun indirizzo e nessun titolo. I layout che salvi tu contengono invece indirizzi e titoli: servono a quello.'],
         ['Perché Chrome dice che può leggere la cronologia?', 'È il modo in cui Chrome descrive il permesso «tabs». Serve a leggere indirizzo e titolo dei tab aperti, per salvarli e riaprirli. Il contenuto delle pagine non viene mai letto.'],
         ['E le finestre in incognito?', "Non finiscono mai in un layout. Se permetti l'estensione in incognito, se ne ricorda la posizione e nient'altro."],
         ['Cosa succede su schermi mai visti prima?', 'Lascia le finestre dove sono e comincia a ricordare. Riporta indietro solo una finestra finita fuori vista.'],
-        ...(sale ? [['Cosa succede quando finisce la prova?', "Non sparisce niente. Le finestre tornano a posto con un clic sull'icona invece che da sole."], ['Su quanti computer vale una chiave?', 'Su tutti i tuoi. È un pagamento a persona.']] : []),
+        ...(sale ? [['Cosa succede quando finisce la prova?', "Non sparisce niente. Le finestre tornano a posto con un clic sull'icona invece che da sole."], ['Su quanti computer vale una chiave?', 'Su tutti i tuoi. È un pagamento a persona.'], ["Ce l'avevo prima che avesse un prezzo. Cosa cambia?", 'Niente. Per te resta tutto sbloccato, gratis.']]
+          : [['Più avanti dovrò pagare?', `No. Se un giorno la parte automatica avrà un prezzo, chi ha già ${brand} tiene tutto gratis. L'estensione lo annota nella memoria sincronizzata di Chrome: con la sincronizzazione attiva ti segue sugli altri tuoi computer. Rimuovendo l'estensione si rimuove anche l'annotazione.`]]),
       ],
       footer: { privacy: 'Privacy', terms: 'Condizioni di vendita', contact: 'Contatto', by: 'Realizzata da' },
       privacy: {
@@ -166,12 +169,13 @@ function copy(config) {
             "Posizioni. Per ogni insieme di schermi: dimensione e posizione degli schermi, posizione, dimensione e stato di ogni finestra, e brevi impronte (hash a 32 bit) delle pagine che mostra, usate per riconoscere la finestra dopo un riavvio. Nessun indirizzo e nessun titolo. Restano su questo computer.",
             "Layout. Solo quando ne salvi uno: indirizzo (URL) e titolo di ogni tab web, e posizione, dimensione e stato di ogni finestra. Restano su questo computer, con una breve cronologia per poter annullare.",
             "Annulla. L'ultimo layout applicato si può annullare, quindi gli indirizzi delle finestre che ha chiuso restano su questo computer finché non lo annulli o ne applichi un altro.",
-            "Impostazioni, inizio della prova e chiave di licenza. Stanno nella memoria di sincronizzazione di Chrome, così ti seguono se la sincronizzazione è attiva."]],
+            `${sale ? "Impostazioni, inizio della prova, chiave di licenza e, se avevi l'estensione prima che avesse un prezzo, un'annotazione che lo dice" : "Impostazioni, e un'annotazione che dice che avevi l'estensione prima che avesse un prezzo"}. Stanno nella memoria di sincronizzazione di Chrome, così ti seguono se la sincronizzazione è attiva.`]],
           ['Cosa non fa mai', [
             "Non invia alcun dato su finestre, tab, layout o abitudini a nessuno. Non ha statistiche, pubblicità né codice remoto, e non legge il contenuto delle pagine.",
-            "Le finestre in incognito non finiscono mai in un layout, e delle loro pagine non viene presa nemmeno l'impronta."]],
-          ["L'unica richiesta che può fare", [
-            "Se compri una licenza Pro e premi Attiva, la chiave di licenza e il numero del prodotto vengono inviati a Gumroad per controllare che la chiave sia valida. Chrome ti chiede prima il permesso, che viene restituito subito dopo. Succede una volta per attivazione. Come per ogni richiesta web, Gumroad può vedere il tuo indirizzo IP. Gumroad gestisce il pagamento secondo la propria informativa; da Gumroad riceviamo ciò che serve alla vendita, come il tuo indirizzo email."]],
+            "Le finestre in incognito non finiscono mai in un layout, e delle loro pagine non viene presa nemmeno l'impronta.",
+            ...(sale ? [] : ['Non contatta nessun server: non ne abbiamo uno.'])]],
+          ...(sale ? [["L'unica richiesta che può fare", [
+            "Se compri una licenza Pro e premi Attiva, la chiave di licenza e il numero del prodotto vengono inviati a Gumroad per controllare che la chiave sia valida. Chrome ti chiede prima il permesso, che viene restituito subito dopo. Succede una volta per attivazione. Come per ogni richiesta web, Gumroad può vedere il tuo indirizzo IP. Gumroad gestisce il pagamento secondo la propria informativa; da Gumroad riceviamo ciò che serve alla vendita, come il tuo indirizzo email."]]] : []),
           ['Il tuo controllo', [
             "Puoi eliminare un layout, dimenticare un insieme di schermi o spegnere la memoria quando vuoi. Rimuovendo l'estensione si rimuove tutto ciò che ha conservato su questo computer.",
             'Un file di backup che esporti contiene indirizzi e titoli dei tuoi tab. Trattalo come la tua cronologia di navigazione.']],
@@ -181,14 +185,14 @@ function copy(config) {
       },
       terms: {
         title: 'Condizioni di vendita e rimborsi', updated: updated.it,
-        intro: sale ? `Cosa compri quando compri ${brand} Pro, e come riavere i soldi.` : `${brand} è in accesso anticipato. Per ora non è in vendita nulla. Queste condizioni varranno per ${brand} Pro quando lo sarà.`,
+        intro: `Cosa compri quando compri ${brand} Pro, e come riavere i soldi.`,
         sections: [
           ['Chi vende', [sellerName ? `${brand} è realizzata e venduta da ${sellerName}. I pagamenti sono gestiti da Gumroad. Google non vende questo prodotto e non è parte dell'acquisto.` : "I pagamenti sono gestiti da Gumroad. Google non vende questo prodotto e non è parte dell'acquisto."]],
           ['Cosa ottieni', [
             `Una chiave di licenza per ${brand} Pro, per una persona, su tutti i computer che quella persona usa. Sblocca le funzioni automatiche: finestre che tornano a posto da sole e layout che si aprono da soli sugli schermi che scegli.`,
             `È un solo pagamento di ${price}. Se nel tuo paese si applicano imposte, Gumroad mostra il totale prima del pagamento. Non è un abbonamento e nulla si rinnova. La chiave non scade. Comprende gli aggiornamenti finché l'estensione viene mantenuta.`,
             "Tutto il resto dell'estensione è gratuito e non richiede una chiave."]],
-          ['Prima provala', [`Le funzioni automatiche sono gratis per ${trialDays} giorni, contati dalla prima volta che le finestre vengono rimesse a posto. Non serve una carta.`]],
+          ['Prima provala', [`Le funzioni automatiche sono gratis per ${trialDays} giorni, contati dalla prima volta che le finestre tornano a posto da sole. Non serve una carta.`]],
           ['Rimborsi', [
             `Hai cambiato idea? Scrivi entro ${refundDays} giorni dall'acquisto e riavrai l'intera somma, qualunque sia il motivo. Rispondi alla ricevuta di Gumroad${contactEmail ? ` o scrivi a ${contactEmail}` : ''}.`,
             "Se sei un consumatore nell'Unione Europea, questo è almeno ciò che ti dà il diritto di recesso, e nulla qui limita i tuoi diritti di legge."]],
@@ -238,7 +242,6 @@ footer{margin-top:80px;border-top:1px solid var(--border);padding:28px 0 48px;co
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 `;
 
-const PAGES = ['index.html', 'privacy.html', 'terms.html'];
 const GALLERY = ['popup', 'screens', 'layouts'];
 
 function frame(c, config, { file, title, description, main, doc }) {
@@ -274,7 +277,7 @@ ${base ? `<meta property="og:image" content="${esc(base)}/img/${c.lang}/share.jp
 <main${doc ? ' class="doc"' : ''}>
 ${main(rel)}
 </main>
-<footer><div class="wrap"><span>${config.sellerName ? `${esc(f.by)} ${esc(config.sellerName)}` : esc(config.brand)}</span><a href="privacy.html">${esc(f.privacy)}</a><a href="terms.html">${esc(f.terms)}</a>${config.contactEmail ? `<a href="mailto:${esc(config.contactEmail)}">${esc(f.contact)}: ${esc(config.contactEmail)}</a>` : ''}</div></footer>
+<footer><div class="wrap"><span>${config.sellerName ? `${esc(f.by)} ${esc(config.sellerName)}` : esc(config.brand)}</span><a href="privacy.html">${esc(f.privacy)}</a>${PRO.forSale(config) ? `<a href="terms.html">${esc(f.terms)}</a>` : ''}${config.contactEmail ? `<a href="mailto:${esc(config.contactEmail)}">${esc(f.contact)}: ${esc(config.contactEmail)}</a>` : ''}</div></footer>
 </body></html>
 `;
 }
@@ -331,7 +334,7 @@ function render(config = CONFIG) {
     const folder = c.lang === 'en' ? '' : `${c.lang}/`;
     files[`${folder}index.html`] = landing(c, config);
     files[`${folder}privacy.html`] = documentPage(c, config, 'privacy.html', c.privacy);
-    files[`${folder}terms.html`] = documentPage(c, config, 'terms.html', c.terms);
+    if (PRO.forSale(config)) files[`${folder}terms.html`] = documentPage(c, config, 'terms.html', c.terms);
   }
   return files;
 }
@@ -353,4 +356,4 @@ function build() {
 }
 
 if (require.main === module) build();
-module.exports = { render, PAGES };
+module.exports = { render };

@@ -6,7 +6,7 @@ Version 0.9.0. Measured on a Windows 11 laptop with an external monitor: while C
 
 ## What it does
 
-**When your screens change.** Each set of screens (desk, home, laptop only) has its own arrangement, recorded as you work. When a set returns, windows go back to the same screen, position, size and state. It also works after Chrome was closed, when windows are recognised by the pages they show; Chrome has to be set to continue where you left off. Full-screen windows are never touched. Windows you minimized go to their place when you open them; those that Windows 11 minimized because their screen went away come back with it. A window left out of sight is brought back. Every move can be undone. It can also ask first, or be switched off.
+**When your screens change.** Each set of screens (desk, home, laptop only) has its own arrangement, recorded as you work. When a set returns, windows go back to the same screen, position, size and state. It also works after Chrome was closed, when windows are recognised by the pages they show; Chrome has to be set to continue where you left off. Full-screen windows are never touched. Windows you minimized go to their place when you open them; those that Windows 11 minimized because their screen went away come back with it. A window left out of sight is brought back. Installed web apps, which Chrome does not reopen, go to their place when they are opened. Closing every window while Chrome keeps running, as on a Mac, counts as closing Chrome. Every move can be undone. It can also ask first, or be switched off.
 
 **Layouts.** Save the open windows and tabs under a name, then apply it from the popup, the side panel or Ctrl+Shift+1, 2, 3 (Command on Mac). What is open moves to its place without reloading, what is missing opens, nothing opens twice and nothing is closed. Two other behaviours are available: also close the rest, or always open a new copy. Undo takes back everything an apply did.
 
@@ -16,13 +16,13 @@ Version 0.9.0. Measured on a Windows 11 laptop with an external monitor: while C
 
 ## Free and Pro
 
-Everything works for free with a click. Pro removes the click: windows go back, and linked layouts open, by themselves. One payment through Gumroad, after a trial that starts the first time windows are put back. Until `checkoutUrl` and `productId` are filled in in `lib/config.js`, the extension is in early access: everything is unlocked and no price is shown. See [docs/LAUNCH.md](docs/LAUNCH.md).
+Everything works for free with a click. Pro removes the click: windows go back, and linked layouts open, by themselves. One payment through Gumroad, after a trial that starts the first time windows are put back. Until `checkoutUrl` and `productId` are filled in in `lib/config.js`, the extension is in early access: everything is unlocked, no price is shown and the package does not ask for access to Gumroad. Whoever has it by then keeps everything for free. See [docs/LAUNCH.md](docs/LAUNCH.md).
 
 ## Privacy
 
-No account, no analytics, no server. For the screens it stores positions and 32-bit hashes of the open pages, never addresses. Layouts hold addresses and titles, on this device. Private windows are never captured. The only request it can make is the license check, when the user presses Activate. Full text: [site/privacy.html](site/privacy.html).
+No account, no analytics, no server. For the screens it stores positions and 32-bit hashes of the open pages, never addresses. Layouts hold addresses and titles, on this device. Private windows are never captured. The only request it can make is the license check, when the user presses Activate, and only once Pro is for sale. Full text: [site/privacy.html](site/privacy.html).
 
-Permissions: `windows`, `tabs`, `storage`, `system.display`, `sidePanel`; `api.gumroad.com` is optional and asked for at activation. Reasons in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
+Permissions: `windows`, `tabs`, `storage`, `system.display`, `sidePanel`; `api.gumroad.com` is optional, asked for at activation, and only in the package once Pro is for sale. Reasons in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
 
 ## Commands
 

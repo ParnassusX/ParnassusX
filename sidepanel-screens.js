@@ -117,7 +117,9 @@ const ScreensTab = (() => {
     if (pro.tier === 'pro') {
       show(t('Pro'), t('Pro is active. Thank you!'), h('button', { class: 'btn btn-ghost', type: 'button', id: 'remove-key', onclick: () => report({ action: 'removeLicense' }) }, t('Remove the key from this browser')));
     } else if (pro.tier === 'early') {
-      show(t('Early access'), t('Everything is unlocked while {brand} is in early access.', { brand: WLM_CONFIG.brand }));
+      show(t('Early access'), t('Everything is unlocked, and it stays free for you even if it gets a price later.'));
+    } else if (pro.tier === 'gift') {
+      show(t('Pro'), t('You have had {brand} since early access, so everything stays unlocked for you, for free.', { brand: WLM_CONFIG.brand }));
     } else if (pro.tier === 'trial') {
       show(pro.started ? t('Free trial: {days} left', { days: plural(pro.daysLeft, 'day') }) : t('Pro, free to try'),
         pro.started

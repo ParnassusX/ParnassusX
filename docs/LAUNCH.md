@@ -10,7 +10,7 @@ Prima pubblicala **gratis** (passi 1, 2, 4 e 5): costa $5 e dice se interessa a 
 
 Il 23 dicembre, sul tuo PC con il monitor esterno: 11 finestre su 11 al loro posto ([la misura](READINESS.md)). Resta da vedere, quando ti capita:
 
-1. Usala qualche giorno: `npm run package`, poi in `chrome://extensions` attiva "Modalità sviluppatore" e carica `dist/extension`.
+1. Usala qualche giorno: `npm run package`, poi in `chrome://extensions` attiva "Modalità sviluppatore" e carica `dist/extension`. Se in seguito la ricostruisci, premi la freccia circolare sulla sua scheda: riavviare Chrome non basta, continuerebbe a usare il codice vecchio. Con gli aggiornamenti dello store questo non succede (provato con un pacchetto firmato).
 2. Nelle impostazioni di Chrome, alla voce "All'avvio", scegli **"Continua dal punto in cui avevi interrotto"**: le finestre le riapre Chrome, Sash le mette a posto.
 3. Il caso che conta: chiudi Chrome senza monitor, riaprilo con il monitor collegato.
 4. Se conosci qualcuno con un Mac, fagliela provare: lì non sappiamo ancora niente.
@@ -28,7 +28,7 @@ Per rifare la misura automatica: `node tools/live-check.js unplug` (spegne il mo
 3. Imposta i rimborsi a 14 giorni.
 4. In `lib/config.js` compila `checkoutUrl`, `productId`, `sellerName`, `contactEmail`.
 
-Finché quei campi sono vuoti l'estensione è in "accesso anticipato": tutto sbloccato, nessun prezzo. Puoi anche pubblicare così e accendere la vendita con un aggiornamento.
+Finché quei campi sono vuoti l'estensione è in "accesso anticipato": tutto sbloccato, nessun prezzo, nessuna pagina di vendita sul sito e nessun permesso per Gumroad nel pacchetto. Pubblica così e accendi la vendita con un aggiornamento: chi l'aveva già tiene tutto gratis, i nuovi hanno la prova.
 
 **Da chiedere al commercialista**: come dichiarare gli incassi di Gumroad e se serve la partita IVA. Gumroad versa l'IVA sulle vendite, non le tasse sul tuo reddito.
 

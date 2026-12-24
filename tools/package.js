@@ -44,6 +44,17 @@ function problems(config = CONFIG) {
   return found;
 }
 
+// The manifest that ships: with the website, so Chrome can link to it, and
+// without access to Gumroad until there is something to buy there.
+function shippedManifest(config = CONFIG) {
+  const { optional_host_permissions, ...rest } = manifest;
+  return {
+    ...rest,
+    ...(PRO.forSale(config) ? { optional_host_permissions } : {}),
+    ...(config.siteUrl ? { homepage_url: config.siteUrl } : {}),
+  };
+}
+
 // ---- A minimal zip writer, so packaging needs nothing installed -----------
 
 function crc32(buffer) {
@@ -95,8 +106,7 @@ function build() {
     process.exit(1);
   }
   const files = shippedFiles().map(name => ({ name, data: fs.readFileSync(path.join(root, name)) }));
-  // The website goes into the manifest, so Chrome can link to it.
-  if (CONFIG.siteUrl) files.find(file => file.name === 'manifest.json').data = Buffer.from(JSON.stringify({ ...manifest, homepage_url: CONFIG.siteUrl }, null, 2) + '\n');
+  files.find(file => file.name === 'manifest.json').data = Buffer.from(JSON.stringify(shippedManifest(), null, 2) + '\n');
   const dist = path.join(root, 'dist');
   fs.rmSync(dist, { recursive: true, force: true });
   for (const { name, data } of files) {
@@ -114,4 +124,4 @@ function build() {
 }
 
 if (require.main === module) build();
-module.exports = { shippedFiles, problems, zip };
+module.exports = { shippedFiles, shippedManifest, problems, zip };

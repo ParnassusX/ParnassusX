@@ -1,4 +1,4 @@
-# È pronta? Verdetto del 23 dicembre 2026, dopo la prova dal vivo
+# È pronta? Verdetto del 24 dicembre 2026, dopo la prova dal vivo
 
 **In una riga.** Funziona su un PC Windows 11 vero, e il motivo per usarla è più stretto di quello che credevo: **finché Chrome resta aperto, Windows 11 fa già da solo la parte principale.** Sash serve quando Chrome viene chiuso.
 
@@ -15,21 +15,31 @@ Portatile con Windows 11 (schermo al 125%) e un monitor esterno sopra (100%), Ch
 
 Al primo giro Sash ne sistemava solo 1 su 3 nel caso che conta: Windows 11 riduce a icona le finestre del monitor che sparisce, e l'estensione le lasciava lì credendo che lo avesse voluto l'utente. Corretto, e coperto da test. Per rifare la misura: `node tools/live-check.js unplug`.
 
+## Altri due buchi, trovati e chiusi il 24 dicembre
+
+Trovati in un Chrome vero su Linux, dopo la misura sul PC. Tutti e due stavano proprio nel caso che conta, "ho chiuso Chrome".
+
+1. **Chiudere le finestre non sempre chiude Chrome.** Su un Mac continua a girare; su Windows anche, se resta aperta un'app web. Quando lo riapri le finestre tornano, ma per Sash non era un avvio: le lasciava alla posizione del portatile e, peggio, **sovrascriveva il posto buono** alla scrivania. Ora vale come un avvio.
+2. **Le app web installate** (posta, calendario, chat). Chrome non le riapre all'avvio: le apre l'utente, quando le altre finestre sono già a posto. Restavano dov'erano sul portatile. Ora vanno al loro posto quando si aprono, e due app sullo stesso sito non si confondono.
+
+Nello stesso giro: con "Chiedimelo prima" e con "Non fare niente" una finestra ridotta a icona si spostava comunque quando la riaprivi. Ora rispetta la scelta.
+
 ## Il verdetto
 
 | Domanda | Risposta | Perché |
 |---|---|---|
 | Interessante? | **Per chi chiude il portatile la sera e lo riapre alla scrivania la mattina** | Lì Windows si arrende e Sash no. Per chi non chiude mai Chrome su Windows 11 aggiunge poco, oltre ai layout. |
-| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 198 controlli in Chrome su monitor simulati, 107 test sulla logica. |
+| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 225 controlli in Chrome su monitor simulati, 113 test sulla logica. |
 | Sicura per il lavoro? | **Sì** | Applicare un layout non chiude e non ricarica nulla. Tutto si annulla. |
 | Vendibile? | **Tecnicamente sì** | Prova, scadenza, acquisto e chiave provati contro una copia locale di Gumroad, mai contro quello vero. |
+| Regge un aggiornamento? | **Sì** | Pacchetto firmato, installato e aggiornato da Chrome, anche passando da gratis a in vendita: restano layout e posizioni, e chi l'aveva già tiene tutto gratis. |
 | Si venderà? | **Meno di quanto stimavo prima della misura** | Il caso più comune è già coperto gratis da Windows 11. |
 
 ## Cosa non sappiamo ancora
 
 1. **macOS e Windows 10.** Non provati: né cosa fanno da soli, né cosa fa Sash.
 2. **Il cavo staccato a mano.** Per Windows è la stessa cosa che spegnerlo via software, ma nessuno l'ha guardato.
-3. **App web installate** (PWA): provata solo una finestra dello stesso tipo, in simulazione.
+3. **Le correzioni del 24 dicembre sul PC Windows**: provate su Linux, la misura sul PC è del giorno prima.
 4. **Gumroad vero**: chiave reale, acquisto reale.
 5. **Altri browser** basati su Chrome.
 

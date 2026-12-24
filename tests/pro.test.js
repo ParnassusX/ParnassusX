@@ -20,6 +20,13 @@ test('the trial starts at the first put-back and ends after the days promised', 
   assert.equal(at(50 * DAY).daysLeft, 14, 'a clock set back does not add days');
 });
 
+test('whoever had it before there was a price keeps everything, without a trial', () => {
+  assert.deepEqual(PRO.status({ config, early: true, now: 0 }), { tier: 'gift', automatic: true });
+  assert.deepEqual(PRO.status({ config, early: true, trialStartedAt: 1, now: 9999 * DAY }), { tier: 'gift', automatic: true });
+  assert.equal(PRO.status({ config, early: true, license: { key: 'K' }, now: 0 }).tier, 'pro', 'one who buys anyway is a customer');
+  assert.equal(PRO.status({ config: { ...config, checkoutUrl: '' }, early: true, now: 0 }).tier, 'early');
+});
+
 test('a key makes it Pro for good, whatever the trial says', () => {
   assert.deepEqual(PRO.status({ config, license: { key: 'K' }, trialStartedAt: 1, now: 9999 * DAY }), { tier: 'pro', automatic: true });
 });

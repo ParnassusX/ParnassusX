@@ -9,7 +9,7 @@ const site = path.join(__dirname, '..', 'site');
 const early = render({ ...CONFIG, checkoutUrl: '', productId: '', storeUrl: '', siteUrl: '', sellerName: '', contactEmail: '' });
 const SALE = { ...CONFIG, checkoutUrl: 'https://seller.gumroad.com/l/pro', productId: 'p==', storeUrl: 'https://chromewebstore.google.com/detail/x', siteUrl: 'https://example.com/', sellerName: 'Ada Rossi', contactEmail: 'help@example.com' };
 const sale = render(SALE);
-const each = check => [['early access', early], ['for sale', sale]].forEach(([kind, files]) => Object.entries(files).forEach(([name, html]) => check(html, `${kind}: ${name}`, name)));
+const each = check => [['early access', early], ['for sale', sale]].forEach(([kind, files]) => Object.entries(files).forEach(([name, html]) => check(html, `${kind}: ${name}`, name, files)));
 
 test('the committed site is the one the current configuration produces', () => {
   for (const [name, html] of Object.entries(render())) {
@@ -18,18 +18,19 @@ test('the committed site is the one the current configuration produces', () => {
   }
 });
 
-test('there are three pages in each language', () => {
-  assert.deepEqual(Object.keys(early).sort(), ['index.html', 'it/index.html', 'it/privacy.html', 'it/terms.html', 'privacy.html', 'terms.html']);
+test('the terms of sale exist only when something is for sale', () => {
+  assert.deepEqual(Object.keys(early).sort(), ['index.html', 'it/index.html', 'it/privacy.html', 'privacy.html']);
+  assert.deepEqual(Object.keys(sale).sort(), ['index.html', 'it/index.html', 'it/privacy.html', 'it/terms.html', 'privacy.html', 'terms.html']);
 });
 
 test('every local link, image and anchor resolves', () => {
-  each((html, label, name) => {
+  each((html, label, name, files) => {
     for (const [, target] of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
       if (/^(https?:|mailto:)/.test(target)) continue;
       const [file, anchor] = target.split('#');
       const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(name), file || path.posix.basename(name)));
-      assert.ok(resolved in early || fs.existsSync(path.join(site, resolved)), `${label} links to a missing file: ${target}`);
-      if (anchor) assert.ok(early[resolved].includes(`id="${anchor}"`), `${label}: nothing is called #${anchor}`);
+      assert.ok(resolved in files || (!/\.html$/.test(resolved) && fs.existsSync(path.join(site, resolved))), `${label} links to a missing file: ${target}`);
+      if (anchor) assert.ok(files[resolved].includes(`id="${anchor}"`), `${label}: nothing is called #${anchor}`);
     }
   });
 });
@@ -50,12 +51,13 @@ test('the pages load nothing from elsewhere, run no scripts and describe themsel
   });
 });
 
-test('in early access no price is shown and nothing can be bought', () => {
+test('in early access no page shows a price or a way to pay, and early users are told they keep it', () => {
   for (const [name, html] of Object.entries(early)) {
-    if (!name.endsWith('index.html')) continue;
     assert.equal(html.includes(CONFIG.priceLabel), false, name);
-    assert.doesNotMatch(html, /gumroad\.com/);
+    assert.doesNotMatch(html, /gumroad|terms\.html/i, name);
   }
+  assert.match(early['index.html'], /it stays free for whoever installs it now/);
+  assert.match(early['it/index.html'], /resta gratis per chi la installa adesso/);
 });
 
 test('when it is for sale the buyer finds the price, the seller, the refund and who is not selling', () => {
@@ -68,12 +70,17 @@ test('when it is for sale the buyer finds the price, the seller, the refund and 
   }
 });
 
-test('the privacy policy names what is stored, where, and the only request', () => {
-  assert.match(early['privacy.html'], /does not send your windows, tabs, layouts or habits to anyone/);
-  assert.match(early['privacy.html'], /fingerprints/);
-  assert.match(early['privacy.html'], /sent to Gumroad to check that the key is valid/);
-  assert.match(early['privacy.html'], /Limited Use/);
-  assert.match(early['it/privacy.html'], /Non invia alcun dato/);
+test('the privacy policy names what is stored, where, and the only request, when there is one', () => {
+  for (const { 'privacy.html': english, 'it/privacy.html': italian } of [early, sale]) {
+    assert.match(english, /does not send your windows, tabs, layouts or habits to anyone/);
+    assert.match(english, /fingerprints/);
+    assert.match(english, /a note that/);
+    assert.match(english, /Limited Use/);
+    assert.match(italian, /Non invia alcun dato/);
+  }
+  assert.match(early['privacy.html'], /does not contact any server/);
+  assert.match(sale['privacy.html'], /sent to Gumroad to check that the key is valid/);
+  assert.doesNotMatch(sale['privacy.html'], /does not contact any server/);
 });
 
 test('the store images exist at the sizes the Chrome Web Store asks for', () => {

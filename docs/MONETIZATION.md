@@ -24,7 +24,9 @@ Una cosa sola: **apri il portatile alla scrivania e le finestre del browser sono
 
 La differenza si spiega in cinque parole: **gratis un clic, Pro nessuno.** Chi non paga ha un prodotto che funziona, e ogni volta che collega il monitor rivede cosa farebbe Pro.
 
-**Prova: 14 giorni, contati dalla prima volta che le finestre vengono rimesse a posto**, non dall'installazione. Chi installa e non collega nulla per due settimane non ha ancora visto niente.
+**Prova: 14 giorni, contati dalla prima volta che le finestre tornano a posto da sole**, non dall'installazione. Chi installa e non collega nulla per due settimane non ha ancora visto niente.
+
+**Chi la installa prima che ci sia un prezzo tiene tutto gratis, per sempre.** L'estensione se lo annota da sola e il sito lo promette. Il motivo: togliere a qualcuno ciò che aveva già è il modo più rapido per ricevere recensioni da una stella, e le prime recensioni pesano più di tutte. Il costo è piccolo: su 300 installazioni, se il 3% avesse comprato, sono 9 vendite mancate, circa $117. In cambio c'è una ragione vera per installarla adesso. **Se non sei d'accordo va tolto prima di pubblicare**: dopo è una promessa fatta.
 
 ## Perché $15 una volta sola
 

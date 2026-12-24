@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { shippedFiles, problems, zip } = require('../tools/package.js');
+const { shippedFiles, shippedManifest, problems, zip } = require('../tools/package.js');
 const CONFIG = require('../lib/config.js');
 
 const root = path.join(__dirname, '..');
@@ -40,6 +40,17 @@ test('a half configured sale is refused', () => {
   assert.equal(problems(sale).length, 2, 'seller and contact are missing');
   assert.deepEqual(problems({ ...sale, sellerName: 'A', contactEmail: 'a@b.test' }), []);
   assert.match(problems({ ...CONFIG, brand: 'Other' })[0], /does not start with "Other"/);
+});
+
+test('the package asks for Gumroad only when there is something to buy', () => {
+  const early = shippedManifest({ ...CONFIG, checkoutUrl: '', productId: '', siteUrl: '' });
+  assert.doesNotMatch(JSON.stringify(early), /https?:/, 'no address of any kind');
+  assert.deepEqual(early.permissions, ['windows', 'tabs', 'storage', 'system.display', 'sidePanel']);
+  const sale = shippedManifest({ ...CONFIG, checkoutUrl: 'https://x.test', productId: 'p', siteUrl: 'https://site.test' });
+  assert.deepEqual(sale.optional_host_permissions, [`${new URL(CONFIG.verifyUrl).origin}/*`]);
+  assert.equal(sale.homepage_url, 'https://site.test');
+  const { optional_host_permissions, homepage_url, ...rest } = sale;
+  assert.deepEqual(rest, early, 'nothing else differs');
 });
 
 test('the zip is readable by an ordinary unzip and holds the same bytes', () => {
