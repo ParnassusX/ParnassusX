@@ -28,7 +28,7 @@ Nello stesso giro: con "Chiedimelo prima" e con "Non fare niente" una finestra r
 
 | Chi | Cosa succede | Esito |
 |---|---|---|
-| Chi segue i mercati con 8 finestrelle | Le salva una volta. La mattina dopo parte Chrome e si aprono tutte al loro posto, senza un clic | Sì. Con finestre compatte: quelle normali Chrome non le fa più strette di 508 pixel, misurato |
+| Chi segue i mercati con 8 finestrelle | Le salva una volta. La mattina dopo parte Chrome e si aprono tutte al loro posto, senza un clic | Sì, anche sul PC Windows 11: tutte e otto a posto 6,6 secondi dopo l'avvio. Sono finestre compatte: quelle normali lì non scendono sotto i 516 pixel, ne servivano 384 |
 | Chi tiene aperti posta, WhatsApp, Slack e Claude Code | Lo stesso, come pagine web. "Inizio giornata" è già pronto nella Libreria | Sì |
 | Chi usa due profili di Chrome | Va installata in tutti e due: ognuna rimette a posto solo le finestre del suo | Sì, provato con due profili aperti insieme |
 | Chi vuole aprire anche i programmi del PC | Un'estensione non può farlo | **No**, e non potrà mai: serve un'app per il computer |
@@ -48,7 +48,7 @@ Accendere tutto insieme al PC: in Chrome per Windows c'è un interruttore, nella
 | Domanda | Risposta | Perché |
 |---|---|---|
 | Interessante? | **Per chi chiude il portatile la sera e lo riapre alla scrivania la mattina** | Lì Windows si arrende e Sash no. Per chi non chiude mai Chrome su Windows 11 aggiunge poco, oltre ai layout. |
-| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 244 controlli in Chrome su monitor simulati, 120 test sulla logica. |
+| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 245 controlli in Chrome su monitor simulati, 120 test sulla logica. |
 | Sicura per il lavoro? | **Sì** | Applicare un layout non chiude e non ricarica nulla. Tutto si annulla. |
 | Vendibile? | **Tecnicamente sì** | Prova, scadenza, acquisto e chiave provati contro una copia locale di Gumroad, mai contro quello vero. |
 | Regge un aggiornamento? | **Sì** | Pacchetto firmato, installato e aggiornato da Chrome, anche passando da gratis a in vendita: restano layout e posizioni, e chi l'aveva già tiene tutto gratis. |
