@@ -4,7 +4,11 @@
 //   node tests/e2e-consent.js    (headless: needs no display)
 const { DESK, check, wait, until, same, desk, main } = require('./harness.js');
 
-const PLACE = [2100, 120, 1100, 850];
+// With HEADED=1 there is only the screen of the computer, and it may be small.
+const MONITORS = process.env.HEADED !== '1';
+const PLACE = MONITORS ? [2100, 120, 1100, 850] : [90, 60, 700, 520];
+const ELSEWHERE = [40, 40, 600, 480];
+const bounds = ([left, top, width, height]) => ({ left, top, width, height });
 
 main('First run', async () => {
   let d = await desk({ agreed: false });
@@ -28,13 +32,13 @@ main('First run', async () => {
 
     // ---- Life goes on without an answer ----
     const docs = await d.make('/docs', PLACE);
-    await d.move(docs, { left: 2200 });
-    await d.monitors.unplug(DESK.left);
-    await d.move(docs, { left: 40, top: 40, width: 800, height: 600 });
+    await d.move(docs, { left: PLACE[0] + 50 });
+    if (MONITORS) await d.monitors.unplug(DESK.left);
+    await d.move(docs, bounds(ELSEWHERE));
     await wait(2500);
-    await d.monitors.plug(DESK);
+    if (MONITORS) await d.monitors.plug(DESK);
     await wait(3500);
-    check('screens come and go: no window is moved', same(await d.box(docs), [40, 40, 800, 600]), await d.box(docs));
+    check('screens come and go: no window is moved', same(await d.box(docs), ELSEWHERE), await d.box(docs));
     const refused = await Promise.all(['getScreens', 'getPresets', 'captureLayout', 'getDisplays', 'getLastSession'].map(action => d.ask({ action })));
     refused.push(await d.ask({ action: 'saveCurrentLayout', presetName: 'Too early' }), await d.ask({ action: 'setScreenMode', mode: 'auto' }));
     check('nothing is answered', refused.every(r => r.status === 'error' && /agree/.test(r.message) && Object.keys(r).length === 3), refused);
@@ -65,12 +69,14 @@ main('First run', async () => {
     const after = await stored();
     check('the answer is kept with its date, and the user counts as an early one', after.consent.notice === 1 && Date.now() - after.consent.at < 60000 && after.early === true, after.consent);
     check('the icon is quiet', await d.badge() === '', await d.badge());
-    await d.monitors.unplug(DESK.left);
-    await d.move(window, { left: 40, top: 40, width: 800, height: 600 });
-    await d.settled(1);
-    await d.monitors.plug(DESK);
-    const back = await until(() => d.box(window), b => same(b, PLACE));
-    check('and it works: the window goes back to its place', same(back, PLACE), back);
+    if (MONITORS) {
+      await d.monitors.unplug(DESK.left);
+      await d.move(window, bounds(ELSEWHERE));
+      await d.settled(1);
+      await d.monitors.plug(DESK);
+      const back = await until(() => d.box(window), b => same(b, PLACE));
+      check('and it works: the window goes back to its place', same(back, PLACE), back);
+    }
 
     // ---- Never asked twice ----
     await d.ctx.close();

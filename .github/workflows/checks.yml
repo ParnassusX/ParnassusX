@@ -40,7 +40,9 @@ jobs:
           CHROME_BIN: '' # GitHub sets it to its own Chrome, which refuses unpacked extensions
         run: node tests/run-e2e.js
 
-  # Most people who need this are on Windows, where windows have other limits.
+  # Most people who need this are on Windows. Real windows there, on one screen: the
+  # simulated monitors need a Chrome without windows, and on Windows that one closes
+  # as soon as an extension asks for the screens.
   windows:
     runs-on: windows-2025
     timeout-minutes: 15
@@ -62,12 +64,19 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
           npx playwright install chromium
-      - name: Every flow in a real browser, on the package
+      - name: The flows that need one screen, on the package
         env:
           EXTENSION_DIR: dist/extension
           CHROME_BIN: ''
-          AT_ONCE: 4 # with all of them Windows runs out of memory and closes every one
-        run: node tests/run-e2e.js
+          HEADED: 1
+          AT_ONCE: 3
+        run: node tests/run-e2e.js consent ui it layouts safety
+      - name: Chrome closed and opened again, and eight windows when it starts
+        if: always()
+        env:
+          EXTENSION_DIR: dist/extension
+          CHROME_BIN: ''
+        run: node tools/live-check.js reopen; node tools/live-check.js eight
 
   website:
     runs-on: ubuntu-24.04
