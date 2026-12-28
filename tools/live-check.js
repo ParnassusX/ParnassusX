@@ -62,7 +62,7 @@ async function reopen() {
     await settings.goto('chrome://settings/onStartup');
     await settings.evaluate(() => chrome.settingsPrivate.setPref('session.restore_on_startup', 1)); // continue where you left off
     const { left, top } = await page.evaluate(() => chrome.system.display.getInfo().then(all => all.find(d => d.isPrimary).workArea));
-    const [wanted, moved] = [[left + 60, top + 60, 900, 640], [left + 420, top + 220, 700, 500]];
+    const [wanted, moved] = [[left + 60, top + 60, 900, 640], [left + 260, top + 160, 700, 500]]; // both fit on 1024x768
     const url = `${web.base}/reopened`;
     const at = () => page.evaluate(u => chrome.windows.getAll({ populate: true, windowTypes: ['normal'] }).then(ws => ws.filter(w => w.tabs.some(t => (t.url || t.pendingUrl) === u)).map(w => [w.left, w.top, w.width, w.height])[0]), url);
     const close = (a, b) => Boolean(a) && a.every((v, i) => Math.abs(v - b[i]) <= CLOSE_PX);
