@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { render } = require('../tools/build-site.js');
+const { render, notFound, forSearchEngines, HOSTING } = require('../tools/build-site.js');
 const CONFIG = require('../lib/config.js');
 
 const site = path.join(__dirname, '..', 'site');
@@ -12,7 +12,9 @@ const sale = render(SALE);
 const each = check => [['early access', early], ['for sale', sale]].forEach(([kind, files]) => Object.entries(files).forEach(([name, html]) => check(html, `${kind}: ${name}`, name, files)));
 
 test('the committed site is the one the current configuration produces', () => {
-  for (const [name, html] of Object.entries(render())) {
+  const pages = render();
+  const all = { ...pages, '404.html': notFound(CONFIG), 'vercel.json': JSON.stringify(HOSTING, null, 2) + '\n', ...forSearchEngines(CONFIG, Object.keys(pages)) };
+  for (const [name, html] of Object.entries(all)) {
     const committed = fs.readFileSync(path.join(site, name), 'utf8').replace(/\r\n/g, '\n'); // Windows checkouts
     assert.equal(committed, html, `${name} is out of date: run npm run site`);
   }
@@ -49,6 +51,22 @@ test('the pages load nothing from elsewhere, run no scripts and describe themsel
     assert.doesNotMatch(html, /undefined|\$\{|\[object/, label);
     for (const [img] of html.matchAll(/<img\b[^>]*>/g)) assert.match(img, /\balt="/, `${label}: ${img}`);
   });
+});
+
+test('a missing page has working links from any folder, and the host sends strict headers', () => {
+  const html = notFound(CONFIG);
+  for (const [, target] of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) assert.ok(target.startsWith('/') && fs.existsSync(path.join(site, target)), target);
+  const headers = Object.fromEntries(HOSTING.headers[0].headers.map(({ key, value }) => [key, value]));
+  assert.match(headers['Content-Security-Policy'], /^default-src 'none'; img-src 'self'; style-src 'self';/);
+  assert.match(headers['Content-Security-Policy'], /frame-ancestors 'none'/);
+  each((page, label) => assert.doesNotMatch(page, / style="|<style/, `${label}: the policy forbids styles written in the page`));
+});
+
+test('search engines find every page in both languages, once the site has an address', () => {
+  assert.deepEqual(forSearchEngines({ ...CONFIG, siteUrl: '' }, Object.keys(early)), {});
+  const files = forSearchEngines({ ...CONFIG, siteUrl: 'https://example.com/' }, Object.keys(early));
+  assert.match(files['robots.txt'], /Sitemap: https:\/\/example\.com\/sitemap\.xml/);
+  assert.deepEqual([...files['sitemap.xml'].matchAll(/<loc>([^<]+)</g)].map(m => m[1]), ['https://example.com/', 'https://example.com/it/', 'https://example.com/privacy.html', 'https://example.com/it/privacy.html']);
 });
 
 test('in early access no page shows a price or a way to pay, and early users are told they keep it', () => {

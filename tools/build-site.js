@@ -327,6 +327,64 @@ ${d.sections.map(([title, paragraphs]) => `<h2>${esc(title)}</h2>\n${paragraphs.
   });
 }
 
+// For an address that does not exist. It can be asked for from any folder, so its
+// links start from the root.
+function notFound(config) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not found · ${esc(config.brand)}</title>
+<link rel="icon" href="/img/icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="/index.html"><img src="/img/icon.png" alt="" width="30" height="30"><span>${esc(config.brand)}</span></a></div></header>
+<main class="doc"><h1>This page is not here</h1><p><a href="/index.html">Go to the first page</a></p>
+<p lang="it">Questa pagina non esiste. <a href="/it/index.html">Vai alla prima pagina</a></p></main>
+</body></html>
+`;
+}
+
+// How the host serves the site. The policy lets a browser load the images and the
+// style sheet of the site itself, and nothing else from anywhere.
+const HOSTING = {
+  $schema: 'https://openapi.vercel.sh/vercel.json',
+  framework: null,
+  buildCommand: '',
+  installCommand: '',
+  outputDirectory: '.',
+  headers: [
+    {
+      source: '/(.*)',
+      headers: Object.entries({
+        'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests",
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'no-referrer',
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
+      }).map(([key, value]) => ({ key, value })),
+    },
+    { source: '/img/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
+  ],
+};
+
+// For search engines, once the site has an address.
+function forSearchEngines(config, pages) {
+  const base = config.siteUrl.replace(/\/$/, '');
+  if (!base) return {};
+  const address = (lang, file) => `${base}/${lang === 'it' ? 'it/' : ''}${file === 'index.html' ? '' : file}`;
+  const files = [...new Set(pages.map(name => name.replace(/^it\//, '')))];
+  const entry = (lang, file) => `<url><loc>${esc(address(lang, file))}</loc>${['en', 'it'].map(l => `<xhtml:link rel="alternate" hreflang="${l}" href="${esc(address(l, file))}"/>`).join('')}</url>`;
+  return {
+    'robots.txt': `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`,
+    'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${files.flatMap(file => [entry('en', file), entry('it', file)]).join('\n')}\n</urlset>\n`,
+  };
+}
+
 // Returns { 'it/index.html': html, ... } for a configuration.
 function render(config = CONFIG) {
   const files = {};
@@ -351,9 +409,10 @@ function build() {
     write(`img/${lang}/share.jpg`, fs.readFileSync(path.join(root, 'store', lang, 'promo-marquee.jpg')));
   }
   const files = render();
-  for (const [name, html] of Object.entries(files)) write(name, html);
+  const others = { '404.html': notFound(CONFIG), 'vercel.json': JSON.stringify(HOSTING, null, 2) + '\n', ...forSearchEngines(CONFIG, Object.keys(files)) };
+  for (const [name, content] of Object.entries({ ...files, ...others })) write(name, content);
   console.log(`site/: ${Object.keys(files).length} pages, ${PRO.forSale(CONFIG) ? `for sale at ${CONFIG.priceLabel}` : 'early access, no price shown'}`);
 }
 
 if (require.main === module) build();
-module.exports = { render };
+module.exports = { render, notFound, forSearchEngines, HOSTING };

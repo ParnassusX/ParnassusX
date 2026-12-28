@@ -78,6 +78,7 @@ async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = false, 
     const page = await until(() => ctx.pages().find(p => !known.has(p) && p.url() === url), Boolean);
     await page.waitForLoadState();
     page.on('pageerror', error => errors.push(`${file}: ${error}`));
+    page.on('console', message => { if (message.type() === 'error') errors.push(`${file}: ${message.text()}`); }); // broken rules of the policy too
     await wait(400);
     return page;
   }

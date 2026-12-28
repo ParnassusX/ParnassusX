@@ -49,8 +49,10 @@ test('the package asks for Gumroad only when there is something to buy', () => {
   const sale = shippedManifest({ ...CONFIG, checkoutUrl: 'https://x.test', productId: 'p', siteUrl: 'https://site.test' });
   assert.deepEqual(sale.optional_host_permissions, [`${new URL(CONFIG.verifyUrl).origin}/*`]);
   assert.equal(sale.homepage_url, 'https://site.test');
+  assert.match(early.content_security_policy.extension_pages, /default-src 'none'.*connect-src 'self';/, 'Chrome lets it contact nobody');
+  assert.match(sale.content_security_policy.extension_pages, new RegExp(`connect-src 'self' ${new URL(CONFIG.verifyUrl).origin};`), 'only Gumroad');
   const { optional_host_permissions, homepage_url, ...rest } = sale;
-  assert.deepEqual(rest, early, 'nothing else differs');
+  assert.deepEqual({ ...rest, content_security_policy: null }, { ...early, content_security_policy: null }, 'nothing else differs');
 });
 
 test('the zip is readable by an ordinary unzip and holds the same bytes', () => {

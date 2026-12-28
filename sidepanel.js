@@ -426,7 +426,7 @@ document.addEventListener('DOMContentLoaded', () => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast(t('Exported {layouts}.', { presets: plural(count, 'layout') }), 'success');
+    toast(t('Exported {layouts}.', { layouts: plural(count, 'layout') }), 'success');
   });
 
   importButton.addEventListener('click', () => {

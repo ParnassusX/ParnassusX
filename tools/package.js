@@ -44,13 +44,16 @@ function problems(config = CONFIG) {
   return found;
 }
 
-// The manifest that ships: with the website, so Chrome can link to it, and
-// without access to Gumroad until there is something to buy there.
+// The manifest that ships: with the website, so Chrome can link to it. Until
+// there is something to buy, without access to Gumroad, and with a policy by
+// which Chrome itself stops the extension from contacting any server.
 function shippedManifest(config = CONFIG) {
-  const { optional_host_permissions, ...rest } = manifest;
+  const { optional_host_permissions, content_security_policy: { extension_pages: policy }, ...rest } = manifest;
+  const sale = PRO.forSale(config);
   return {
     ...rest,
-    ...(PRO.forSale(config) ? { optional_host_permissions } : {}),
+    ...(sale ? { optional_host_permissions } : {}),
+    content_security_policy: { extension_pages: sale ? policy : policy.replace(/ https:[^; ]+/g, '') },
     ...(config.siteUrl ? { homepage_url: config.siteUrl } : {}),
   };
 }

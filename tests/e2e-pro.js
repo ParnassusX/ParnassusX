@@ -29,7 +29,7 @@ main('Pro', async () => {
   const extension = extensionCopy({
     'lib/config.js': text => text.replace(/checkoutUrl: '[^']*'/, `checkoutUrl: '${address}/buy'`).replace(/productId: '[^']*'/, "productId: 'test-product=='").replace(/verifyUrl: '[^']*'/, `verifyUrl: '${address}/v2/licenses/verify'`)
       .replace(/siteUrl: '[^']*'/, `siteUrl: '${address}/buy/site/'`).replace(/contactEmail: '[^']*'/, "contactEmail: 'help@example.com'"),
-    'manifest.json': text => JSON.stringify({ ...JSON.parse(text), host_permissions: ['http://127.0.0.1/*'] }),
+    'manifest.json': text => JSON.stringify({ ...JSON.parse(text), host_permissions: ['http://127.0.0.1/*'], content_security_policy: { extension_pages: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' ${address}` } }),
   });
   const d = await desk({ extension });
   try {

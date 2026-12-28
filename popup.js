@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const slot = targets.indexOf(name);
       quick.append(h('div', { class: 'quick-item' },
         preview(entry),
-        h('div', { style: 'min-width:0' },
+        h('div', { class: 'quick-body' },
           h('div', { class: 'preset-name-row' },
             h('span', { class: 'preset-name', title: name, text: name }),
             slot !== -1 ? h('span', { class: 'badge badge-key', title: t('Ctrl+Shift+{n} (Command+Shift+{n} on Mac)', { n: slot + 1 }) }, icon('keyboard'), String(slot + 1)) : null),

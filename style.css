@@ -179,6 +179,7 @@ input[type="text"]:focus, input[type="search"]:focus { border-color: var(--accen
 }
 .preset:hover { box-shadow: var(--shadow-lift); border-color: var(--border-control); }
 .preset.highlight { outline: 2px solid var(--accent); outline-offset: 2px; }
+.quick-body { min-width: 0; }
 .preset-body { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .preset-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .preset-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -209,6 +210,15 @@ input[type="text"]:focus, input[type="search"]:focus { border-color: var(--accen
 .preview .win:nth-of-type(n+4) { animation-delay: 200ms; }
 .preview .win.focused { stroke-width: 1.6; }
 .preview .win-letter { fill: light-dark(#ffffff, #0e1020); font-weight: 700; font-family: var(--font); pointer-events: none; }
+/* One hue for each site, see lib/preview.js. */
+.preview .win.hue-221 { --h: 221; }
+.preview .win.hue-262 { --h: 262; }
+.preview .win.hue-172 { --h: 172; }
+.preview .win.hue-340 { --h: 340; }
+.preview .win.hue-24 { --h: 24; }
+.preview .win.hue-190 { --h: 190; }
+.preview .win.hue-142 { --h: 142; }
+.preview .win.hue-290 { --h: 290; }
 .preset:hover .preview .win, .quick-item:hover .preview .win { transform: scale(1.05); }
 
 /* ---- Menus ---- */

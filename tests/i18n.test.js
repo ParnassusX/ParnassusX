@@ -86,3 +86,23 @@ test('every message key the manifest uses exists in both locales', () => {
   }
   assert.equal(JSON.parse(manifest).default_locale, 'en');
 });
+
+test('every {placeholder} in a message is given a value under the same name', () => {
+  const files = ['popup.js', 'sidepanel.js', 'sidepanel-screens.js', 'welcome.js', 'background.js', ...['background', 'lib'].flatMap(dir => fs.readdirSync(path.join(root, dir)).map(name => `${dir}/${name}`))];
+  let checked = 0;
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(root, file), 'utf8');
+    for (const match of text.matchAll(/\bt\((['"])((?:(?!\1)[^\\]|\\.)*)\1/g)) {
+      const needed = [...match[2].matchAll(/\{(\w+)\}/g)].map(m => m[1]).filter(name => name !== 'brand');
+      if (!needed.length) continue;
+      // The values: from the comma after the text to the bracket that closes the call.
+      let depth = 1;
+      let end = match.index + match[0].length;
+      while (depth && end < text.length) { if ('([{'.includes(text[end])) depth++; else if (')]}'.includes(text[end])) depth--; end++; }
+      const values = text.slice(match.index + match[0].length, end);
+      for (const name of needed) assert.match(values, new RegExp(`[{,]\\s*(?:\\.\\.\\.|${name}\\s*[:,}])`), `${file}: {${name}} gets no value in t('${match[2]}'`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 40, `only ${checked} messages found: the search itself is broken`);
+});
