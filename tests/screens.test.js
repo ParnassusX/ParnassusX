@@ -61,6 +61,13 @@ test('a window that only shares the site is still recognised, an unrelated one i
   assert.notEqual(other, token);
 });
 
+test('a window seen while it is closing, with nothing in it, is still recognised afterwards', () => {
+  const { memory, ids } = remember([LAPTOP], [win(1, ['https://a.test/docs'], [0, 0, 800, 600]), win(2, ['https://a.test/report'], [900, 0, 800, 600])]);
+  S.bind(memory, ids, [win(1, [], [0, 0, 800, 600]), win(2, ['https://a.test/report'], [900, 0, 800, 600])], makeToken, 2000);
+  const again = S.bind(memory, {}, [win(9, ['https://a.test/docs'], [0, 0, 800, 600])], makeToken, 3000);
+  assert.equal(again[9], ids[1], 'not taken for the other window of the same site');
+});
+
 test('no address is stored, and private windows leave no trace of their pages', () => {
   const secret = 'https://bank.test/account/42';
   const windows = [win(1, [secret], [0, 0, 800, 600]), win(2, ['https://hidden.test/'], [900, 0, 800, 600], 'normal', { incognito: true })];

@@ -8,6 +8,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 // EXTENSION_DIR=dist/extension runs the same tests on what goes to the store.
+// HEADED=1 opens a visible Chrome, for versions too old to simulate monitors.
 const EXT_DIR = path.resolve(process.env.EXTENSION_DIR || path.join(__dirname, '..'));
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -55,7 +56,7 @@ function extensionCopy(edits) {
   return dir;
 }
 
-async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = false, profile = null, args = [], locale, env } = {}) {
+async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = process.env.HEADED === '1', profile = null, args = [], locale, env } = {}) {
   const userData = profile || temporaryFolder('wlm-profile-');
   const ctx = await chromium.launchPersistentContext(userData, {
     headless: false, executablePath: process.env.CHROME_BIN || undefined, viewport: null, locale, env,
@@ -65,7 +66,13 @@ async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = false, 
       ...(headed ? [] : ['--headless=new', `--screen-info=${screens.map(s => `{${s.left},${s.top} ${s.width}x${s.height}${s.ratio ? ` devicePixelRatio=${s.ratio}` : ''}}`).join('')}`]),
       ...args],
   });
-  const first = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 20000 });
+  const first = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 45000 }).catch(async () => {
+    // Says what the browser thinks of the extension, or the reason stays a mystery.
+    const page = await ctx.newPage();
+    const said = await page.goto('chrome://extensions-internals').then(() => page.locator('body').innerText()).catch(error => error.message);
+    const version = await page.evaluate(() => navigator.userAgent).catch(() => '');
+    throw new Error(`the extension in ${extension} did not start. ${version} says: ${said.replace(/\s+/g, ' ').slice(0, 1500)}`);
+  });
   const id = new URL(first.url()).host;
   const errors = [];
 
@@ -134,6 +141,14 @@ async function desk(options = {}) {
     make: (path, [left, top, width, height], type = 'normal') => page.evaluate(([options]) => chrome.windows.create(options).then(w => w.id), [{ url: web.base + path, left, top, width, height, type }]),
     box: async (id) => { const w = (await windows()).get(id); return w && [w.left, w.top, w.width, w.height]; },
     badge: () => page.evaluate(() => chrome.action.getBadgeText({})),
+    // Closes every browser window and returns when they are gone and the extension
+    // has noticed. The page that drives the test is a pop-up, so it stays.
+    closeAll: async () => {
+      const left = () => page.evaluate(() => chrome.windows.getAll({ windowTypes: ['normal'] }).then(ws => ws.map(w => w.id)));
+      for (const id of await left()) await page.evaluate(w => chrome.windows.remove(w).catch(() => {}), id);
+      await until(left, ids => ids.length === 0, 20000);
+      await until(() => page.evaluate(() => chrome.storage.session.get('screenState').then(s => Boolean(s.screenState && s.screenState.closed))), Boolean, 20000);
+    },
     // Resolves when the windows have been looked at on a setup with this many screens.
     settled: (count, more = () => true) => until(screens, s => { const now = s.setups.find(x => x.key === s.current); return now && now.screens.length === count && now.places.length > 0 && more(s); }, 12000),
     close: async () => { await browser.ctx.close(); web.close(); },

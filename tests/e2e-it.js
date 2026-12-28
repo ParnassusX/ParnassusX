@@ -3,7 +3,7 @@
 //   node tests/e2e-it.js    (headless: needs no display; SCREENSHOT_DIR saves shots)
 const fs = require('fs');
 const path = require('path');
-const { SHOTS, check, wait, start, main } = require('./harness.js');
+const { SHOTS, check, wait, until, start, pages, main } = require('./harness.js');
 
 // Every text node and label on the page, excluding scripts.
 const visibleStrings = () => {
@@ -35,9 +35,9 @@ main('Italian', async () => {
     const popup = await openPage('popup.html', 380, 640);
     const panel = await openPage('sidepanel.html', 400, 780);
     await sw.evaluate(() => chrome.storage.local.clear());
-    await sw.evaluate(async () => {
-      await chrome.windows.create({ url: 'http://127.0.0.1:1/a' });
-    });
+    const web = await pages();
+    await sw.evaluate(url => chrome.windows.create({ url }).then(() => {}), web.base + '/a');
+    await until(() => sw.evaluate(url => chrome.tabs.query({ status: 'complete' }).then(ts => ts.some(t => t.url === url)), web.base + '/a'), Boolean);
     await wait(300);
 
     // ---- Static text and the messages the background produces ----

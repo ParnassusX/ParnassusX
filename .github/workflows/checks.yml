@@ -1,5 +1,6 @@
-# Every push: the tests, the package, and every flow in a real browser.
-# No third-party action runs here and no secret is used.
+# Every push: the tests, the package, every flow in a real browser, and whether the
+# website online is the one in site/. No third-party action runs here and no secret
+# is used.
 name: Checks
 on: [push, workflow_dispatch]
 
@@ -35,3 +36,18 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Every flow in a real browser, on the package
         run: EXTENSION_DIR=dist/extension node tests/run-e2e.js
+
+  website:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Get the code
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: The website online, seen by a stranger
+        run: node tools/check-live-site.js "" 8

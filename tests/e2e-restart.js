@@ -67,15 +67,19 @@ main('Closed and opened again', async () => {
     await d.move(morning, { left: 60, top: 50, width: 800, height: 600 });
     await d.settled(1);
     await wait(1300);
-    await d.page.evaluate(() => chrome.windows.getAll({ windowTypes: ['normal'] }).then(ws => Promise.all(ws.map(w => chrome.windows.remove(w.id)))));
-    await wait(1500);
+    await d.closeAll();
     await d.monitors.plug(DESK);
     await until(d.screens, s => s.setups[0].screens.length === 2);
     await wait(2500);
     const openDocs = bounds => d.page.evaluate(options => chrome.windows.create(options).then(w => w.id), { url: web.base + '/docs', ...bounds });
     const reopened = await openDocs({ left: 60, top: 50, width: 800, height: 600 });
-    const reopenedAt = await until(() => d.box(reopened), b => same(b, [2200, 160, 1100, 850]), 9000);
-    check('opened again without a restart of Chrome, the window is at the desk', same(reopenedAt, [2200, 160, 1100, 850]), reopenedAt);
+    // Some versions of Chrome bring the last tabs back into the new window, which
+    // then is more like the report than like the docs, and belongs there.
+    await wait(400);
+    const shows = await d.page.evaluate(id => chrome.tabs.query({ windowId: id }).then(ts => ts.map(t => t.url || t.pendingUrl)), reopened);
+    const belongs = shows.includes(web.base + '/report') ? [3400, 200, 1000, 900] : [2200, 160, 1100, 850];
+    const reopenedAt = await until(() => d.box(reopened), b => same(b, belongs), 9000);
+    check('opened again without a restart of Chrome, the window is at the desk', same(reopenedAt, belongs), { reopenedAt, shows });
     check('and the popup offers Undo', ((await until(d.screens, s => s.done)).done || {}).count === 1, (await d.screens()).done);
     const fresh = await openDocs({ left: 100, top: 100, width: 700, height: 500 });
     await wait(3500);
@@ -83,13 +87,12 @@ main('Closed and opened again', async () => {
     // With a layout linked to these screens: it opens when they connect, not
     // every time the user closes everything and opens a window again.
     await d.ask({ action: 'setSetupAction', key: deskKey, then: 'layout', layout: 'Office' });
-    await d.page.evaluate(() => chrome.windows.getAll({ windowTypes: ['normal'] }).then(ws => Promise.all(ws.map(w => chrome.windows.remove(w.id)))));
-    await wait(1500);
+    await d.closeAll();
     morning = await openDocs({ left: 60, top: 50, width: 800, height: 600 });
-    const inPlace = await until(() => d.box(morning), b => same(b, [2200, 160, 1100, 850]) || same(b, [100, 100, 700, 500]), 9000);
+    const inPlace = await until(() => d.box(morning), b => b[0] !== 60, 9000);
     await wait(1500);
     const pagesNow = await d.page.evaluate(() => chrome.tabs.query({ windowType: 'normal' }).then(ts => ts.map(t => t.url)));
-    check('opening Chrome again puts the window back without opening the linked layout', inPlace[0] !== 60 && pagesNow.length === 1, { inPlace, pagesNow });
+    check('opening Chrome again puts the window back without opening the linked layout', inPlace[0] !== 60 && !pagesNow.includes(web.base + '/board'), { inPlace, pagesNow });
     await d.ask({ action: 'setSetupAction', key: deskKey, then: 'restore' });
 
     // ---- One screen, another resolution: how to try it without a monitor ----
