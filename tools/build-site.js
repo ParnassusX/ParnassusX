@@ -40,8 +40,8 @@ function copy(config) {
       features: [
         ['Layouts you can name', 'Save the windows and tabs of a task and reopen them with one click or a shortcut.'],
         ['Nothing is reloaded', 'What is already open moves to its place, with whatever you were typing. Only what is missing opens. Nothing opens twice.'],
-        ['A layout for each desk', 'Choose a layout for a set of screens and it opens when you connect them.'],
-        ['Split View too', 'Two pages side by side in one window come back side by side, in the versions of Chrome that allow it.'],
+        ['Ready when you sit down', 'Choose a layout for a set of screens and it opens by itself: when you connect them, and when Chrome starts.'],
+        ['Small windows', 'A compact window has no tabs and no address bar, so it can be as small as you like: eight of them fit on one screen.'],
         ['Undo, always', 'Windows moved, closed or opened, layouts deleted or changed: one click takes it back.'],
         ['Polite', 'A full-screen presentation is never touched. A window you minimized waits until you open it.'],
       ],
@@ -59,6 +59,8 @@ function copy(config) {
       faq: [
         ['Does Windows not do this already?', `Partly. While Chrome stays open, Windows 11 puts the windows back by itself when a monitor returns, and then ${brand} has nothing to do. Once Chrome has been closed, Windows no longer knows which window is which. On the Windows 11 computer where we measured it, Windows put back none of three windows and ${brand} all three. On other systems we have not measured it yet.`],
         ['Does it reopen my windows?', `No, Chrome does. In its settings, under On startup, choose "Continue where you left off". ${brand} then puts each window in its place. Chrome does not reopen installed web apps: they go to their place when you open them.`],
+        ['Can it have everything open when I start the computer?', `Everything that lives in the browser: mail, WhatsApp, Slack, charts, documents. Save the windows as a layout and let it open by itself on your screens. In Chrome for Windows, the settings page called On startup also has a switch to start Chrome with the computer.`],
+        ['I use two Chrome profiles. Does it work?', `Yes. Install ${brand} in both: each one looks after the windows of its own profile.`],
         ['Does it move the windows of other programs?', 'No. A browser extension can only see browser windows. If you want every program to follow, you need a desktop app; if your work happens in the browser, this is enough.'],
         ['What does it send over the internet?', sale ? 'Nothing while you use it. If you buy Pro, the license key is sent to Gumroad once, when you activate it. There is no account, no analytics and no tracking.' : 'Nothing. There is no account, no analytics and no tracking.'],
         ['What does it store about my screens?', 'The position of each window and short fingerprints of the open pages, to recognise a window after a restart. No addresses and no titles. Layouts that you save do contain addresses and titles: that is their purpose.'],
@@ -132,8 +134,8 @@ function copy(config) {
       features: [
         ['Layout con un nome', "Salva le finestre e i tab di un'attività e riaprili con un clic o una scorciatoia."],
         ['Niente viene ricaricato', 'Ciò che è già aperto va al suo posto, con quello che stavi scrivendo. Si apre solo ciò che manca. Niente si apre due volte.'],
-        ['Un layout per ogni scrivania', 'Scegli un layout per un insieme di schermi e si apre quando li colleghi.'],
-        ['Anche le schermate divise', 'Due pagine affiancate nella stessa finestra tornano affiancate, nelle versioni di Chrome che lo permettono.'],
+        ['Pronto quando ti siedi', 'Scegli un layout per un insieme di schermi e si apre da solo: quando li colleghi, e quando parte Chrome.'],
+        ['Finestre piccole', 'Una finestra compatta non ha tab né barra degli indirizzi, quindi può essere piccola quanto vuoi: su uno schermo ce ne stanno otto.'],
         ['Annulla, sempre', 'Finestre spostate, chiuse o aperte, layout eliminati o modificati: un clic e torna com\'era.'],
         ['Educata', 'Una presentazione a schermo intero non si tocca mai. Una finestra che hai ridotto a icona aspetta che la riapra tu.'],
       ],
@@ -151,6 +153,8 @@ function copy(config) {
       faq: [
         ['Windows non lo fa già?', `In parte. Finché Chrome resta aperto, Windows 11 rimette a posto le finestre da solo quando il monitor torna, e allora ${brand} non ha niente da fare. Quando però Chrome è stato chiuso, Windows non sa più quale finestra è quale. Sul computer con Windows 11 dove l'abbiamo misurato, Windows ne ha rimesse a posto zero su tre e ${brand} tutte e tre. Su altri sistemi non l'abbiamo ancora misurato.`],
         ['Riapre lei le mie finestre?', `No, le riapre Chrome. Nelle sue impostazioni, alla voce «All'avvio», scegli «Continua dal punto in cui avevi interrotto». ${brand} poi mette ogni finestra al suo posto. Le app web installate Chrome non le riapre: vanno al loro posto quando le apri tu.`],
+        ['Può farmi trovare tutto aperto quando accendo il computer?', `Tutto quello che vive nel browser: posta, WhatsApp, Slack, grafici, documenti. Salva le finestre come layout e fallo aprire da solo sui tuoi schermi. In Chrome per Windows, la pagina delle impostazioni «All'avvio» permette anche di far partire Chrome insieme al computer.`],
+        ['Uso due profili di Chrome. Funziona?', `Sì. Installa ${brand} in tutti e due: ognuna si occupa delle finestre del suo profilo.`],
         ['Sposta anche le finestre degli altri programmi?', "No. Un'estensione vede solo le finestre del browser. Se vuoi che ogni programma ti segua serve un'app per il computer; se lavori nel browser, questa basta."],
         ['Cosa invia su internet?', sale ? "Niente mentre la usi. Se compri Pro, la chiave di licenza viene inviata a Gumroad una volta, quando la attivi. Nessun account, nessuna statistica, nessun tracciamento." : 'Niente. Nessun account, nessuna statistica, nessun tracciamento.'],
         ['Cosa conserva dei miei schermi?', 'La posizione di ogni finestra e brevi impronte delle pagine aperte, per riconoscere una finestra dopo un riavvio. Nessun indirizzo e nessun titolo. I layout che salvi tu contengono invece indirizzi e titoli: servono a quello.'],

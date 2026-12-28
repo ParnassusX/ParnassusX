@@ -36,7 +36,9 @@ Finché quei campi sono vuoti l'estensione è in "accesso anticipato": tutto sbl
 
 ## 4. Il sito
 
-`npm run site` lo ricostruisce con prezzo, termini e contatto. È una cartella di file statici: va bene qualunque hosting. Poi scrivi l'indirizzo in `siteUrl` e ricostruisci. Allo store serve l'indirizzo di `privacy.html`.
+**Fatto il 28 dicembre: [sash-extension.vercel.app](https://sash-extension.vercel.app).** Allo store serve `https://sash-extension.vercel.app/privacy.html`.
+
+`npm run site` lo ricostruisce con prezzo, termini e contatto. Per ora ogni nuova versione va pubblicata a mano: per farlo succedere da solo a ogni modifica, su Vercel apri il progetto `sash-extension`, Settings, Environments, Production, e scegli il ramo `ccr-6e14a79e-vomjk0`.
 
 Il tuo Vercel è sul piano gratuito, che secondo [i termini](https://vercel.com/legal/terms) è per uso personale o non commerciale. Finché Sash è gratis e sul sito non c'è niente in vendita ci sta dentro. Quando accendi la vendita serve il piano a pagamento oppure un altro hosting: si sposta la cartella e si cambia `siteUrl`.
 

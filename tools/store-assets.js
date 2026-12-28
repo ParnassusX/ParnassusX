@@ -97,7 +97,7 @@ function memory(now, currentKey, displays) {
     // ---- Realistic content, then one state per screenshot ----
     const library = JSON.parse(fs.readFileSync(path.join(root, 'library', 'presets.json'), 'utf8')).presets;
     const nameOf = (id) => { const item = library.find(x => x.id === id); return (item.translations && item.translations[LANG] && item.translations[LANG].name) || item.name; };
-    for (const id of ['code-review', 'writing-with-sources', 'daily-planning', 'presentation-prep', 'meeting-focus']) {
+    for (const id of ['code-review', 'start-of-the-day', 'markets-eight-windows', 'daily-planning', 'meeting-focus']) {
       await send(panel, { action: 'installPreset', presetName: nameOf(id), layoutData: library.find(x => x.id === id).layout });
     }
     for (const [i, id] of ['code-review', 'daily-planning', 'meeting-focus'].entries()) await send(panel, { action: 'setShortcutSlot', index: i + 1, presetName: nameOf(id) });
@@ -113,7 +113,11 @@ function memory(now, currentKey, displays) {
     const store = data => run(d => chrome.storage.local.set(d), data);
     const state = data => run(d => chrome.storage.session.set({ screenState: d }), data);
     await store({ screenMemory: memory(now.getTime(), current, displays) });
-    await run(name => { const key = 'laptop'; return chrome.storage.local.get('screenMemory').then(({ screenMemory }) => { Object.assign(screenMemory.setups.room, { then: 'layout', layout: name }); return chrome.storage.local.set({ screenMemory }).then(() => key); }); }, nameOf('meeting-focus'));
+    await run(([desk, room]) => chrome.storage.local.get('screenMemory').then(({ screenMemory }) => {
+      Object.assign(screenMemory.setups[screenMemory.current], { then: 'layout', layout: desk });
+      Object.assign(screenMemory.setups.room, { then: 'layout', layout: room });
+      return chrome.storage.local.set({ screenMemory });
+    }), [nameOf('start-of-the-day'), nameOf('meeting-focus')]);
     await run(() => chrome.storage.local.remove(['undoLog', 'lastSession']));
     const shot = async (target, file) => { await target.screenshot({ path: path.join(raw, file) }); return path.join(raw, file); };
 

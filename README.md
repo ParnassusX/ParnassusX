@@ -10,9 +10,11 @@ Version 0.9.0. Measured on a Windows 11 laptop with an external monitor: while C
 
 **Layouts.** Save the open windows and tabs under a name, then apply it from the popup, the side panel or Ctrl+Shift+1, 2, 3 (Command on Mac). What is open moves to its place without reloading, what is missing opens, nothing opens twice and nothing is closed. Two other behaviours are available: also close the rest, or always open a new copy. Undo takes back everything an apply did.
 
-**A layout for a set of screens.** Choose one in the Screens tab and it opens when those screens connect.
+**A layout for a set of screens.** From the menu of a layout, "Open it by itself on these screens": it opens when those screens connect and when Chrome starts on them.
 
-**Also.** Split View pairs (where Chrome offers them to extensions), scaling to screens of another size, six ready-made layouts, search, earlier versions, undo for the last ten edits, backup to a file, light and dark themes.
+**Compact windows.** A window of a layout that shows one page can do without tabs and address bar. An ordinary Chrome window cannot be narrower than about 500 pixels; a compact one can, so eight fit on a Full HD screen, four across. Pop-ups and installed web apps are saved this way. Switching does not reload the page.
+
+**Also.** Split View pairs (where Chrome offers them to extensions), scaling to screens of another size, eight ready-made layouts, search, earlier versions, undo for the last ten edits, backup to a file, light and dark themes.
 
 ## Free and Pro
 

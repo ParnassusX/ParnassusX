@@ -27,7 +27,8 @@ WHEN YOUR SCREENS CHANGE
 WHEN ONE ARRANGEMENT IS NOT ENOUGH
 • Save the open windows and tabs as a layout, reopen it with a click or a shortcut.
 • What is already open moves to its place and is not reloaded. Only what is missing opens. Nothing opens twice.
-• Pick a layout for a set of screens and it opens when you connect them.
+• Pick a layout for a set of screens and it opens by itself, when you connect them and when Chrome starts.
+• Compact windows, without tabs and address bar, as small as you like: eight charts on one screen, a chat in a corner.
 • Split View pairs come back side by side, in the versions of Chrome that allow it.
 • Ready-made layouts, search, versions, backup to a file.
 
@@ -63,7 +64,8 @@ QUANDO CAMBIANO GLI SCHERMI
 QUANDO UNA DISPOSIZIONE SOLA NON BASTA
 • Salva finestre e tab aperti come layout, e riaprilo con un clic o una scorciatoia.
 • Ciò che è già aperto va al suo posto e non viene ricaricato. Si apre solo ciò che manca. Niente si apre due volte.
-• Scegli un layout per un insieme di schermi e si apre quando li colleghi.
+• Scegli un layout per un insieme di schermi e si apre da solo, quando li colleghi e quando parte Chrome.
+• Finestre compatte, senza tab né barra degli indirizzi, piccole quanto vuoi: otto grafici su uno schermo, una chat in un angolo.
 • Le schermate divise tornano affiancate, nelle versioni di Chrome che lo permettono.
 • Layout già pronti, ricerca, versioni, backup su file.
 

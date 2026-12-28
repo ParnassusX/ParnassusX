@@ -54,3 +54,6 @@ jobs:
           git checkout -q FETCH_HEAD
       - name: The website online, seen by a stranger
         run: node tools/check-live-site.js "" 8
+      - name: The pages of the ready-made layouts still exist
+        if: always()
+        run: node tools/check-library-links.js

@@ -1,4 +1,4 @@
-# È pronta? Verdetto del 24 dicembre 2026, dopo la prova dal vivo
+# È pronta? Verdetto del 28 dicembre 2026
 
 **In una riga.** Funziona su un PC Windows 11 vero, e il motivo per usarla è più stretto di quello che credevo: **finché Chrome resta aperto, Windows 11 fa già da solo la parte principale.** Sash serve quando Chrome viene chiuso.
 
@@ -24,12 +24,31 @@ Trovati dopo la misura sul PC. Tutti e due stavano proprio nel caso che conta, "
 
 Nello stesso giro: con "Chiedimelo prima" e con "Non fare niente" una finestra ridotta a icona si spostava comunque quando la riaprivi. Ora rispetta la scelta.
 
+## Tre modi di lavorare, provati il 28 dicembre
+
+| Chi | Cosa succede | Esito |
+|---|---|---|
+| Chi segue i mercati con 8 finestrelle | Le salva una volta. La mattina dopo parte Chrome e si aprono tutte al loro posto, senza un clic | Sì. Con finestre compatte: quelle normali Chrome non le fa più strette di 508 pixel, misurato |
+| Chi tiene aperti posta, WhatsApp, Slack e Claude Code | Lo stesso, come pagine web. "Inizio giornata" è già pronto nella Libreria | Sì |
+| Chi usa due profili di Chrome | Va installata in tutti e due: ognuna rimette a posto solo le finestre del suo | Sì, provato con due profili aperti insieme |
+| Chi vuole aprire anche i programmi del PC | Un'estensione non può farlo | **No**, e non potrà mai: serve un'app per il computer |
+
+Accendere tutto insieme al PC: in Chrome per Windows c'è un interruttore, nella pagina "All'avvio" delle impostazioni.
+
+## I controlli prima di pubblicare
+
+- **Sicurezza.** Il browser stesso le impedisce di contattare qualunque server (finché non c'è niente in vendita). Centomila backup malformati o ostili respinti; hanno trovato due modi di rompere l'importazione, corretti. Codice nei titoli delle pagine, indirizzi pericolosi, ordini da un sito: respinti.
+- **Segreti e dati personali**: nessuno, né nei file né nella storia del repository.
+- **Versioni di Chrome**: 159, 153 e 123, la più vecchia dichiarata (su questa senza la simulazione dei monitor, che non ha).
+- **Sito**: zero problemi di accessibilità in 20 combinazioni, 100 su 100 per velocità e buone pratiche, nessuno script e nessun cookie.
+- **A ogni modifica**, su GitHub: test, pacchetto identico due volte, tutti i percorsi in un browser vero, e il sito online confrontato con quello approvato.
+
 ## Il verdetto
 
 | Domanda | Risposta | Perché |
 |---|---|---|
 | Interessante? | **Per chi chiude il portatile la sera e lo riapre alla scrivania la mattina** | Lì Windows si arrende e Sash no. Per chi non chiude mai Chrome su Windows 11 aggiunge poco, oltre ai layout. |
-| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 225 controlli in Chrome su monitor simulati, 113 test sulla logica. |
+| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 244 controlli in Chrome su monitor simulati, 120 test sulla logica. |
 | Sicura per il lavoro? | **Sì** | Applicare un layout non chiude e non ricarica nulla. Tutto si annulla. |
 | Vendibile? | **Tecnicamente sì** | Prova, scadenza, acquisto e chiave provati contro una copia locale di Gumroad, mai contro quello vero. |
 | Regge un aggiornamento? | **Sì** | Pacchetto firmato, installato e aggiornato da Chrome, anche passando da gratis a in vendita: restano layout e posizioni, e chi l'aveva già tiene tutto gratis. |
