@@ -13,7 +13,7 @@ main('Put back', async () => {
     const code = await make('/code', [2300, 200, 1400, 900]);
     const chat = await make('/chat', [3800, 900, 500, 450], 'popup'); // like an installed web app
     await move(code, { state: 'maximized' });
-    const first = await until(memory, m => m && Object.values(m.setups)[0] && Object.values(m.setups[m.current].places).filter(p => p.left >= 1920).length === 3);
+    const first = await until(memory, m => m && Object.values(m.setups)[0] && Object.values(m.setups[m.current].places).filter(p => p.left >= 1920).length === 3 && Object.values(m.setups[m.current].places).some(p => p.state === 'maximized'));
     await wait(300);
     check('the arrangement is remembered without asking for anything', Object.keys(first.setups).length === 1 && Object.keys(first.setups[first.current].places).length >= 4, first.setups);
     check('no address is written to the disk', !/127\.0\.0\.1|\/mail|\/docs/.test(JSON.stringify(first)));

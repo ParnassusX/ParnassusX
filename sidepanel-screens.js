@@ -19,7 +19,8 @@ const ScreensTab = (() => {
 
   const drawing = (setup, size) => preview({ displays: setup.screens.map(bounds => ({ bounds })), windows: setup.places }, size);
 
-  // "When these screens connect": put windows back, also open a layout, or nothing.
+  // When the screens connect, or Chrome starts on them: put windows back, also open
+  // a layout, or nothing.
   function actionMenu(setup) {
     const names = layoutNames();
     const missing = setup.layout && !names.includes(setup.layout) ? [setup.layout] : [];
@@ -62,7 +63,7 @@ const ScreensTab = (() => {
       h('div', { class: 'row' },
         h('div', { class: 'grow' }, h('div', { class: 'preset-name', text: setup.title }), h('div', { class: 'preset-meta', text: `${setup.detail} · ${t('{windows} remembered', { windows: plural(setup.places.length, 'window') })}` })),
         h('button', { class: 'btn btn-ghost btn-icon', type: 'button', title: t('Rename'), 'aria-label': t('Rename {name}', { name: setup.title }), onclick: () => rename(setup) }, icon('rename'))),
-      h('label', { class: 'toggle' }, h('span', { text: t('When these screens connect') }), actionMenu(setup)));
+      h('label', { class: 'toggle' }, h('span', { text: t('When these screens connect or Chrome starts') }), actionMenu(setup)));
   }
 
   function setupCard(setup) {

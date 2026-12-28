@@ -232,6 +232,9 @@ function dispatch(request) {
     case 'removeTab':
       return updatePresetStore((p, now) =>
         undoable(t('Removed a tab from "{name}"', { name: request.presetName }), WLM.removeTab(p, request.presetName, request.windowIndex, request.tabIndex, now))).then(asResponse);
+    case 'setCompact':
+      return updatePresetStore((p, now) =>
+        undoable(t('Changed the windows of "{name}"', { name: request.presetName }), WLM.setCompact(p, request.presetName, request.windowIndex, request.compact === true, now))).then(asResponse);
     case 'installPreset':
       return updatePresetStore((p, now) => {
         const result = WLM.installPreset(p, request.presetName, request.layoutData, now);

@@ -65,7 +65,18 @@ main('Italian', async () => {
       const left = await leftovers(panel);
       check(`side panel (${tab}): no translatable English text is left`, left.length === 0, left);
     }
-    check('the tabs fit in a narrow panel', await panel.evaluate(() => { document.body.style.width = '340px'; const ok = document.querySelector('.tabs').scrollWidth <= document.querySelector('.tabs').clientWidth; document.body.style.width = ''; return ok; }));
+    const fit = await panel.evaluate(() => {
+      const tabs = document.querySelector('.tabs');
+      document.body.style.width = '340px';
+      const sizes = ['', 'Verdana, "DejaVu Sans", sans-serif'].map((font) => { // the second is about as wide as they come
+        document.documentElement.style.setProperty('--font', font);
+        return [tabs.scrollWidth, tabs.clientWidth];
+      });
+      document.body.style.width = '';
+      document.documentElement.style.removeProperty('--font');
+      return sizes;
+    });
+    check('the tabs fit in a narrow panel, whatever the font', fit.every(([needed, there]) => needed <= there), fit);
     const tabNames = await panel.locator('.tab').allTextContents();
     check('side panel tabs are Italian', JSON.stringify(tabNames) === JSON.stringify(['Layout', 'Libreria', 'Schermi', 'Impostazioni']), tabNames);
 

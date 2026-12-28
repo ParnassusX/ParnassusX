@@ -72,3 +72,13 @@ test('similarity ignores nothing-to-compare and is 1 only for the same pages', (
   assert.ok(WLM_ARRANGE.similarity(['a'], ['a', 'b', 'c']) > 0.6);
   assert.ok(WLM_ARRANGE.similarity(['a', 'b', 'c', 'd'], ['a', 'x', 'y', 'z']) < WLM_ARRANGE.MIN_SCORE);
 });
+
+test('a compact window is matched with a compact one, takes its page from an ordinary one, and gives none away', () => {
+  const at = { left: 0, top: 0, width: 400, height: 400 };
+  const saved = (url, compact) => ({ ...at, compact, tabs: [{ url }] });
+  const open = (id, url, compact) => ({ ...at, id, compact, tabs: [{ id: id * 10, url }] });
+  const chat = 'https://chat.test/';
+  assert.deepEqual(WLM_ARRANGE.plan([saved(chat, true)], [open(1, chat, false), open(2, chat, true)]).steps[0], { windowId: 2, tabs: [{ tabId: 20, move: false }] });
+  assert.deepEqual(WLM_ARRANGE.plan([saved(chat, true)], [open(1, chat, false)]).steps[0], { windowId: null, tabs: [{ tabId: 10, move: true }] }, 'the page leaves its window and is not reloaded');
+  assert.deepEqual(WLM_ARRANGE.plan([saved(chat, false)], [open(2, chat, true)]).steps[0], { windowId: null, tabs: [{ tabId: null, move: false }] }, 'Chrome does not let a tab out of a compact window');
+});

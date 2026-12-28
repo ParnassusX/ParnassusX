@@ -265,6 +265,8 @@ async function undoPutBack() {
 }
 
 async function getScreens() {
+  // Asked in its first seconds, before it has looked at the windows: look now.
+  if ((await readScreens()).memory.current === null) await capture();
   const [{ memory, state }, mode, pro] = await Promise.all([readScreens(), screenMode(), proStatus()]);
   const setups = Object.entries(memory.setups)
     .map(([key, setup]) => ({
@@ -304,7 +306,7 @@ function setSetupAction(key, then, layout) {
   return editSetup(key, (setup) => {
     setup.then = WLM_SCREENS.ACTIONS.includes(then) ? then : 'restore';
     setup.layout = setup.then === 'layout' ? layout : null;
-    return '';
+    return setup.layout ? t('"{layout}" opens by itself when these screens connect or Chrome starts.', { layout: setup.layout }) : '';
   });
 }
 

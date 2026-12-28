@@ -6,11 +6,9 @@
 const LAZY_TAB_THRESHOLD = 10;
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-// Layouts are made of ordinary browser windows. Moving also covers installed
-// web apps and pop-ups, which have a place on the screen like any other window.
-function normalWindows() {
-  return chrome.windows.getAll({ populate: true, windowTypes: ['normal'] });
-}
+// Browser windows, pop-ups and installed web apps. In a layout the last two are
+// "compact": they show one page, without tabs and address bar, and can be smaller
+// than the 500 pixels Chrome wants for the others.
 function movableWindows() {
   return chrome.windows.getAll({ populate: true, windowTypes: ['normal', 'popup', 'app'] });
 }
@@ -45,6 +43,7 @@ function describeWindows(windows, displays) {
       state: win.state,
       focused: win.focused,
       displayId: WLM.getDisplayForWindow(win, displays),
+      ...(win.type === 'normal' ? {} : { compact: true }),
       tabs: describeTabs(win.tabs || []),
     })),
     displays: displays.map(d => ({ id: d.id, isPrimary: d.isPrimary, bounds: d.bounds, workArea: d.workArea })),
@@ -54,7 +53,7 @@ function describeWindows(windows, displays) {
 // Private windows are never captured: their addresses must not reach the disk.
 async function captureCurrentWindowLayout() {
   try {
-    const [windows, displays] = await Promise.all([normalWindows(), chrome.system.display.getInfo()]);
+    const [windows, displays] = await Promise.all([movableWindows(), chrome.system.display.getInfo()]);
     if (!displays || displays.length === 0) return { error: t('No display information available.') };
     return describeWindows(windows.filter(win => win.state !== 'minimized' && !win.incognito), displays);
   } catch (error) {
@@ -133,11 +132,11 @@ async function applyLayoutNow(layout, { name = '', behavior, fit = true, lazyTab
   const displays = await chrome.system.display.getInfo();
   if (!displays || displays.length === 0) return { success: false, message: t('No display information available.') };
 
-  const open = (await normalWindows()).filter(win => !win.incognito);
-  const comparable = open.map(win => ({ ...win, tabs: win.tabs.map(tab => ({ id: tab.id, url: tab.url || tab.pendingUrl })) }));
+  const open = (await movableWindows()).filter(win => !win.incognito);
+  const comparable = open.map(win => ({ ...win, compact: win.type !== 'normal', tabs: win.tabs.map(tab => ({ id: tab.id, url: tab.url || tab.pendingUrl })) }));
   const { steps, extras } = WLM_ARRANGE.plan(layout.windows, behavior === 'merge' ? [] : comparable);
   const closing = behavior === 'close_all' || behavior === 'smart_close_pinned'
-    ? open.filter(win => extras.includes(win.id) && win.id !== keepWindowId
+    ? open.filter(win => extras.includes(win.id) && win.type === 'normal' && win.id !== keepWindowId
       && !(behavior === 'smart_close_pinned' && win.tabs.some(tab => tab.pinned)))
     : [];
 
@@ -200,7 +199,8 @@ async function fillWindow(saved, step, place, opened) {
     let id = tabId;
     if (windowId === null) {
       const { left, top, width, height } = place;
-      const created = await chrome.windows.create({ ...(id === null ? { url: tab.url } : { tabId: id }), left, top, width, height, focused: false });
+      const type = saved.compact ? 'popup' : 'normal';
+      const created = await chrome.windows.create({ ...(id === null ? { url: tab.url } : { tabId: id }), type, left, top, width, height, focused: false });
       windowId = created.id;
       if (id === null) id = (created.tabs && created.tabs[0] ? created.tabs[0] : (await chrome.tabs.query({ windowId }))[0]).id;
       if (tab.pinned) await chrome.tabs.update(id, { pinned: true }).catch(() => {});
@@ -284,6 +284,14 @@ function undoLastApply() {
   });
 }
 
+// Chrome moves tabs between ordinary windows only. One that is in a compact window
+// is first given an ordinary window of its own.
+async function bringTab(id, windowId) {
+  const { windowId: from } = await chrome.tabs.get(id);
+  if ((await chrome.windows.get(from)).type !== 'normal') await chrome.windows.create({ tabId: id, focused: false });
+  await chrome.tabs.move(id, { windowId, index: -1 });
+}
+
 // Returns how many tabs were left open because the user went on using them.
 async function takeBack({ before, opened }) {
   for (const id of opened.splits || []) await chrome.tabs.unsplit(id).catch(() => {});
@@ -306,7 +314,7 @@ async function takeBack({ before, opened }) {
     if (order.join() === tabs.map(tab => tab.id).join()) continue;
     for (const [index, tab] of tabs.entries()) {
       const { windowId: from, groupId } = now.get(tab.id);
-      if (from !== windowId) await chrome.tabs.move(tab.id, { windowId, index: -1 }).catch(() => {});
+      if (from !== windowId) await bringTab(tab.id, windowId).catch(() => {});
       if (tab.pinned) await chrome.tabs.update(tab.id, { pinned: true }).catch(() => {});
       await chrome.tabs.move(tab.id, { index }).catch(() => {});
       if (tab.groupId > -1 && (from !== windowId || groupId !== tab.groupId)) await chrome.tabs.group({ tabIds: tab.id, groupId: tab.groupId }).catch(() => {});

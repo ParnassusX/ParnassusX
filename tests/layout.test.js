@@ -297,3 +297,22 @@ test('a different monitor on the same side stands in for the saved one', () => {
   const otherMain = { ...PRIMARY, id: '5', bounds: { left: 0, top: 0, width: 1366, height: 768 } };
   assert.equal(WLM.matchDisplay('1', [PRIMARY], [otherMain]).id, '5', 'the main screen stands for the main screen');
 });
+
+test('a window can be compact when it shows one page, and the choice survives saving, importing and going back', () => {
+  const page = (url, extra = {}) => ({ left: 0, top: 0, width: 480, height: 520, tabs: [{ url }], ...extra });
+  const presets = {};
+  assert.ok(WLM.addPreset(presets, 'Desk', { displays: [], windows: [page('https://a.test/'), page('https://b.test/', { compact: true }), { ...page('https://c.test/'), compact: true, tabs: [{ url: 'https://c.test/' }, { url: 'https://d.test/' }] }] }, 1).ok);
+  const compact = () => presets.Desk.windows.map(w => w.compact === true);
+  assert.deepEqual(compact(), [false, true, false], 'two pages need tabs');
+  assert.ok(WLM.setCompact(presets, 'Desk', null, true, 2).ok);
+  assert.deepEqual(compact(), [true, true, false]);
+  assert.ok(WLM.setCompact(presets, 'Desk', 0, false, 3).ok);
+  assert.deepEqual(compact(), [false, true, false]);
+  assert.equal(WLM.setCompact(presets, 'Desk', 2, true, 4).ok, false);
+  assert.equal(WLM.setCompact(presets, 'Nobody', 0, true, 4).ok, false);
+  const copy = {};
+  WLM.mergeImport(copy, JSON.parse(JSON.stringify(presets)), 5);
+  assert.deepEqual(copy.Desk.windows.map(w => w.compact === true), [false, true, false]);
+  WLM.revertPreset(presets, 'Desk', 6);
+  assert.deepEqual(compact(), [true, true, false], 'the previous version comes back');
+});

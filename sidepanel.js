@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let slots = {};
   let shortcutNames = [];
   let currentSignature = null;
+  let screensNow = null; // the set of screens connected now, as the Screens tab knows it
   let screensDismissed = false;
   let highlightName = null;
   const PAGE_SIZE = 50;
@@ -97,12 +98,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ---- Presets ------------------------------------------------------------
   async function loadPresets() {
-    const [presetResponse, displayResponse, slotResponse] = await Promise.all([
-      send({ action: 'getPresets' }), send({ action: 'getDisplays' }), send({ action: 'getShortcutSlots' }),
+    const [presetResponse, displayResponse, slotResponse, screensResponse] = await Promise.all([
+      send({ action: 'getPresets' }), send({ action: 'getDisplays' }), send({ action: 'getShortcutSlots' }), send({ action: 'getScreens' }),
     ]);
     if (presetResponse.status === 'success') presets = presetResponse.presets;
     if (displayResponse.status === 'success') currentSignature = displayResponse.signature;
     if (slotResponse.status === 'success') slots = slotResponse.slots;
+    screensNow = screensResponse.status === 'success' && screensResponse.mode !== 'off' ? screensResponse.setups.find(setup => setup.key === screensResponse.current) : null;
     shortcutNames = WLM.shortcutTargets(presets, slots);
     renderPresets();
     refreshChangeBanner();
@@ -115,7 +117,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function tabList(name, entry) {
     const lines = entry.windows.flatMap((win, w) => [
-      h('li', { class: 'tab-window', text: win.state !== 'normal' ? t('Window {n} ({state})', { n: w + 1, state: t(win.state) }) : t('Window {n}', { n: w + 1 }) }),
+      h('li', { class: 'tab-window' },
+        h('span', { text: win.state !== 'normal' ? t('Window {n} ({state})', { n: w + 1, state: t(win.state) }) : t('Window {n}', { n: w + 1 }) }),
+        win.tabs.length === 1
+          ? h('button', { class: 'chip', type: 'button', 'aria-pressed': String(win.compact === true), title: t('No tabs and no address bar: the page gets the whole window, however small.'),
+              'aria-label': t('Window {n}: compact', { n: w + 1 }), onclick: () => setCompact(name, w, !win.compact) }, t('compact'))
+          : null),
       ...win.tabs.map((tab, ti) => h('li', { class: 'tab-line' + (tab.pinned ? ' pinned' : ''), title: tab.url },
         h('span', { class: 'tab-text' }, tab.pinned ? h('span', { class: 'pin-mark', 'aria-label': t('pinned') }, '● ') : null, h('span', { text: tab.title || tab.url })),
         entry.windows.reduce((n, x) => n + x.tabs.length, 0) > 1
@@ -142,11 +149,17 @@ document.addEventListener('DOMContentLoaded', () => {
       () => setSlot(index, name), { current: slot === index }));
     if (slot) slotItems.push(menuItem('close', t('Remove shortcut'), () => setSlot(slot, null)));
 
+    const single = entry.windows.filter(win => win.tabs.length === 1);
+    const allCompact = single.length > 0 && single.every(win => win.compact);
+    const linked = Boolean(screensNow) && screensNow.then === 'layout' && screensNow.layout === name;
+
     const menu = h('details', { class: 'menu' },
       h('summary', { class: 'btn btn-ghost btn-icon', title: t('More actions'), 'aria-label': t('More actions for {name}', { name }), 'aria-haspopup': 'menu' }, icon('more')),
       h('div', { class: 'menu-panel', role: 'menu' },
         menuItem('apply', t('Apply and close the others'), () => applyPreset(name, 'close_all')),
         menuItem('external', t('Open a new copy'), () => applyPreset(name, 'merge')),
+        screensNow ? menuItem('screens', linked ? t('Stop opening it by itself here') : t('Open it by itself on these screens'), () => openByItself(name, !linked)) : null,
+        single.length ? menuItem('compact', allCompact ? t('Windows with tabs and address bar') : t('Compact windows'), () => setCompact(name, null, !allCompact)) : null,
         h('div', { class: 'menu-sep', role: 'separator' }),
         menuItem('rename', t('Rename'), () => renamePreset(name)),
         menuItem('copy', t('Duplicate'), () => duplicatePreset(name)),
@@ -164,6 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
       h('div', { class: 'preset-body' },
         h('div', { class: 'preset-name-row' },
           h('span', { class: 'preset-name', title: name, text: name }),
+          linked ? h('span', { class: 'badge', title: t('It opens when these screens connect or Chrome starts.'), text: t('By itself') }) : null,
           slot ? h('span', { class: 'badge', title: t('Ctrl+Shift+{n} (Command+Shift+{n} on Mac)', { n: slot }), text: t('Shortcut {n}', { n: slot }) }) : null),
         h('div', { class: 'preset-meta', text: summaryLine(entry) }),
         h('div', { class: 'preset-meta', text: t('Saved {date}', { date: formatDate(entry.savedAt) }) + (entry.updatedAt !== entry.savedAt ? ' · ' + t('updated {date}', { date: formatDate(entry.updatedAt) }) : '') }),
@@ -288,6 +302,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function removeTab(name, windowIndex, tabIndex) {
     return report(send({ action: 'removeTab', presetName: name, windowIndex, tabIndex }));
+  }
+
+  const setCompact = (name, windowIndex, compact) => report(send({ action: 'setCompact', presetName: name, windowIndex, compact }));
+
+  async function openByItself(name, on) {
+    const response = await send({ action: 'setSetupAction', key: screensNow.key, then: on ? 'layout' : 'restore', layout: on ? name : null });
+    toast(response.message || t('It no longer opens by itself.'), response.success ? 'success' : 'error');
+    loadPresets();
   }
 
   async function setSlot(index, name) {
