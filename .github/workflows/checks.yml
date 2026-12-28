@@ -66,6 +66,7 @@ jobs:
         env:
           EXTENSION_DIR: dist/extension
           CHROME_BIN: ''
+          AT_ONCE: 4 # with all of them Windows runs out of memory and closes every one
         run: node tests/run-e2e.js
 
   website:

@@ -1,5 +1,6 @@
 // Runs every end-to-end test at the same time, each in its own Chrome, and
 // prints what failed.    npm run test:e2e    (or: node tests/run-e2e.js pro it)
+// AT_ONCE=4 limits how many: each Chrome takes a gigabyte or more.
 const { spawn } = require('child_process');
 const os = require('os');
 const path = require('path');
@@ -7,7 +8,7 @@ const path = require('path');
 const ALL = ['consent', 'restart', 'compact', 'layouts', 'apply', 'screens', 'setups', 'devices', 'pro', 'early', 'safety', 'ui', 'it'];
 const chosen = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const queue = [...chosen];
-const slots = Math.min(queue.length, os.cpus().length * 3); // they mostly wait
+const slots = Math.min(queue.length, Number(process.env.AT_ONCE) || os.cpus().length * 3); // they mostly wait
 let failed = false;
 
 function next() {
