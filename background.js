@@ -2,7 +2,7 @@
 // moved in background/windows.js, screens are watched in background/screens.js.
 importScripts(
   'lib/config.js', 'lib/i18n.js', 'locales/it.js',
-  'lib/layout.js', 'lib/arrange.js', 'lib/screens.js', 'lib/pro.js',
+  'lib/pages.js', 'lib/layout.js', 'lib/arrange.js', 'lib/screens.js', 'lib/pro.js',
   'background/windows.js', 'background/license.js', 'background/screens.js', 'background/consent.js',
 );
 
@@ -105,7 +105,8 @@ async function getDisplays() {
 }
 
 // behavior and raise are only passed when the request overrides the settings.
-async function applyPreset(presetName, { keepWindowId, behavior, raise } = {}) {
+// gentle: it opens by itself. screens: what is remembered, when the caller has it.
+async function applyPreset(presetName, { keepWindowId, behavior, raise, gentle, screens } = {}) {
   const allPresets = await getPresets();
   if (!Object.prototype.hasOwnProperty.call(allPresets, presetName)) {
     return { success: false, message: t('Layout "{name}" not found.', { name: presetName }) };
@@ -118,8 +119,11 @@ async function applyPreset(presetName, { keepWindowId, behavior, raise } = {}) {
   }
 
   const settings = await readSettings();
+  const { memory, state } = screens || await readScreens();
   const result = await applyLayout(layout, {
     name: presetName,
+    own: WLM_SCREENS.ownWindows(memory, state.ids, presetName),
+    gentle,
     behavior: behavior || settings.presetBehavior,
     fit: settings.fitToScreens,
     lazyTabs: settings.lazyTabs,
@@ -128,8 +132,22 @@ async function applyPreset(presetName, { keepWindowId, behavior, raise } = {}) {
   });
   if (!result.success) return result;
 
+  claimWindows(presetName, result.filled).catch(() => {}); // not waited for: this may run inside its queue
   updatePresetStore(p => WLM.markUsed(p, presetName, Date.now())).catch(() => {});
-  return { success: true, message: `${t('Applied "{name}".', { name: presetName })} ${whatHappened(result)}` };
+  return { success: true, message: `${t('Applied "{name}".', { name: presetName })} ${whatHappened(result)}`, changed: result.changed };
+}
+
+// A layout saved from the windows that are open now: those are its windows.
+async function claimOpenWindows(presetName) {
+  const layout = WLM.sanitizeLayout((await getPresets())[presetName]);
+  if (!layout) return;
+  const { steps } = WLM_ARRANGE.plan(layout.windows, (await movableWindows()).filter(win => !win.incognito).map(comparable));
+  await claimWindows(presetName, steps.map((step, index) => [index, step.windowId]).filter(([, id]) => id !== null));
+}
+
+function saved(presetName, response) {
+  if (response.success) claimOpenWindows(presetName).catch(error => console.warn('claimOpenWindows:', error.message));
+  return response;
 }
 
 // "2 windows moved, 1 tab opened." The user sees at a glance what changed.
@@ -207,20 +225,20 @@ function dispatch(request) {
         return updatePresetStore((p, now) => {
           const name = WLM.validatePresetName(request.presetName);
           return undoable(t('Saved "{name}"', { name }), WLM.addPreset(p, request.presetName, layout, now));
-        }).then(asResponse);
+        }).then(asResponse).then(response => saved(WLM.validatePresetName(request.presetName), response));
       });
     case 'updateCurrentLayout':
       return captureCurrentWindowLayout().then(layout => {
         if (layout.error) return { status: 'error', success: false, message: layout.error };
         return updatePresetStore((p, now) =>
-          undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, layout, now))).then(asResponse);
+          undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, layout, now))).then(asResponse).then(response => saved(request.presetName, response));
       });
     case 'savePreset':
       return updatePresetStore((p, now) =>
-        undoable(t('Saved "{name}"', { name: request.presetName }), WLM.addPreset(p, request.presetName, request.layoutData, now))).then(asResponse);
+        undoable(t('Saved "{name}"', { name: request.presetName }), WLM.addPreset(p, request.presetName, request.layoutData, now))).then(asResponse).then(response => saved(WLM.validatePresetName(request.presetName), response));
     case 'updatePreset':
       return updatePresetStore((p, now) =>
-        undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, request.layoutData, now))).then(asResponse);
+        undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, request.layoutData, now))).then(asResponse).then(response => saved(request.presetName, response));
     case 'renamePreset':
       return updatePresetStore((p, now) =>
         undoable(t('Renamed "{name}"', { name: request.presetName }), WLM.renamePreset(p, request.presetName, request.newName, now)))
@@ -257,7 +275,7 @@ function dispatch(request) {
         return undoable(t('Deleted "{name}"', { name: request.presetName }), { ok: true, message: t('Layout "{name}" deleted.', { name: request.presetName }) });
       }).then(asResponse);
     case 'getPresets':
-      return getPresets().then(presets => ({ status: 'success', presets }));
+      return Promise.all([getPresets(), chrome.storage.local.get('leads')]).then(([presets, { leads }]) => ({ status: 'success', presets, leads }));
     case 'importPresets':
       return updatePresetStore((p, now) => {
         const result = WLM.mergeImport(p, request.data, now);

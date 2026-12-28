@@ -44,7 +44,7 @@ Il tuo Vercel è sul piano gratuito, che secondo [i termini](https://vercel.com/
 
 ## 5. Chrome Web Store ($5, una volta)
 
-`npm test && npm run kit`, poi apri `dist/negozio/guida.html`: dieci passi nell'ordine del pannello di Google, con ogni testo pronto da copiare e i file da caricare nella stessa cartella.
+`npm test && npm run kit`, poi apri `dist/negozio/guida.html`: una prova con i tuoi siti, poi dieci passi nell'ordine del pannello di Google, con ogni testo pronto da copiare e i file da caricare nella stessa cartella.
 
 Solo tu puoi: aprire l'account (meglio uno nuovo, perché l'indirizzo non si cambia più), pagare i 5 dollari, scegliere il nome pubblico e l'email pubblica, dichiarare se sei un professionista, inviare.
 

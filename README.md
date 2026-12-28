@@ -2,13 +2,13 @@
 
 **Open your laptop at the desk and every browser window is already in its place, even if Chrome was closed.** A Chrome extension (Manifest V3) that remembers the arrangement of your windows on each set of screens, and saves window and tab layouts you can reopen with one click. English and Italian.
 
-Version 0.9.0. Measured on a Windows 11 laptop with an external monitor: while Chrome stays open Windows does this by itself; after Chrome was closed Windows puts back 0 windows of 3 and Sash 3 of 3. Not yet tried on macOS ([the measurement](docs/READINESS.md)).
+Version 0.9.1. Measured on a Windows 11 laptop with an external monitor: while Chrome stays open Windows does this by itself; after Chrome was closed Windows puts back 0 windows of 3 and Sash 3 of 3. Not yet tried on macOS ([the measurement](docs/READINESS.md)).
 
 ## What it does
 
 **When your screens change.** Each set of screens (desk, home, laptop only) has its own arrangement, recorded as you work. When a set returns, windows go back to the same screen, position, size and state. It also works after Chrome was closed, when windows are recognised by the pages they show; Chrome has to be set to continue where you left off. Full-screen windows are never touched. Windows you minimized go to their place when you open them; those that Windows 11 minimized because their screen went away come back with it. A window left out of sight is brought back. Installed web apps, which Chrome does not reopen, go to their place when they are opened. Closing every window while Chrome keeps running, as on a Mac, counts as closing Chrome. Every move can be undone. It can also ask first, or be switched off.
 
-**Layouts.** Save the open windows and tabs under a name, then apply it from the popup, the side panel or Ctrl+Shift+1, 2, 3 (Command on Mac). What is open moves to its place without reloading, what is missing opens, nothing opens twice and nothing is closed. Two other behaviours are available: also close the rest, or always open a new copy. Undo takes back everything an apply did.
+**Layouts.** Save the open windows and tabs under a name, then apply it from the popup, the side panel or Ctrl+Shift+1, 2, 3 (Command on Mac). What is open moves to its place without reloading, what is missing opens, nothing opens twice and nothing is closed. A page also counts as open when its site has sent it on to another address, as Gmail and Slack do (`lib/pages.js`). Two other behaviours are available: also close the rest, or always open a new copy. Undo takes back everything an apply did.
 
 **A layout for a set of screens.** From the menu of a layout, "Open it by itself on these screens": it opens when those screens connect and when Chrome starts on them.
 
@@ -48,7 +48,7 @@ To try it: `npm run package`, open `chrome://extensions`, turn on Developer mode
 | Path | What it is |
 |---|---|
 | `lib/config.js` | Name, price, seller, addresses. The only file to edit before selling. |
-| `lib/screens.js`, `lib/arrange.js`, `lib/layout.js`, `lib/pro.js` | The logic, without browser calls: what is remembered, which window is which, where things go, what is unlocked. |
+| `lib/screens.js`, `lib/arrange.js`, `lib/pages.js`, `lib/layout.js`, `lib/pro.js` | The logic, without browser calls: what is remembered, which window and which page is which, where things go, what is unlocked. |
 | `background.js`, `background/` | The service worker: saved layouts, moving windows, watching screens, the license, the user's consent. |
 | `popup.*`, `sidepanel*`, `welcome.*`, `style.css`, `lib/ui.js`, `lib/preview.js` | The interface. |
 | `lib/i18n.js`, `locales/`, `_locales/` | Translation. A test fails when a string is missing or unused. |

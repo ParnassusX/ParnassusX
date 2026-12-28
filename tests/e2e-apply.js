@@ -68,7 +68,12 @@ main('Apply', async () => {
     // ---- Undo does not close a page the user went on using ----
     await apply('Work');
     const docB = ctx.pages().find(p => p.url() === web.base + '/doc-b') || await until(() => ctx.pages().find(p => p.url() === web.base + '/doc-b'), Boolean);
+    // As a person does it: that tab comes to the front, and then a link is clicked.
+    const used = await tabId('/doc-b');
+    await page.evaluate(id => chrome.tabs.update(id, { active: true }).then(tab => chrome.windows.update(tab.windowId, { focused: true })), used);
+    await wait(700);
     await docB.goto(web.base + '/somewhere-else');
+    await wait(500);
     const partial = await ask({ action: 'undoLastApply' });
     check('undo keeps a page that was used since, and says so', !!(await holding('/somewhere-else')) && /Still open.*1 tab/.test(partial.message), partial.message);
     await page.evaluate(id => chrome.tabs.remove(id), await tabId('/somewhere-else'));

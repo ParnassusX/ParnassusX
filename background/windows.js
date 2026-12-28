@@ -1,9 +1,14 @@
 // Reads the windows that are open, moves them, applies a layout and undoes it.
 // Loaded by background.js. What goes where is decided in lib/arrange.js.
+//
+// chrome.storage.local.leads  where the addresses of layouts have led, see lib/pages.js
 
-// Layouts that open more tabs than this load only the tabs in view; the others
-// are created unloaded, and load when the user opens them.
+// Layouts that open more tabs than this keep loaded only the tabs in view; the
+// others are unloaded as soon as they have their page, and load again when the
+// user opens them.
 const LAZY_TAB_THRESHOLD = 10;
+const FOLLOW_MS = 30000;   // how long the tabs of a layout are followed at most
+const SETTLED_MS = 3000;   // a page that has not moved on for this long has arrived
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Browser windows, pop-ups and installed web apps. In a layout the last two are
@@ -109,6 +114,8 @@ async function moveWindows(moves, rounds = [0, 400], stillWanted = () => true) {
 //   merge               always open a new copy, touch nothing else
 // keepWindowId is the window the request came from. It is never closed, so the
 // side panel that asked does not disappear.
+// own: the open windows that are this layout's, Map(window id -> index).
+// gentle: the layout opens by itself, nobody has asked for it now.
 
 // One at a time: a second click on Apply finds the first one done, and opens
 // nothing twice.
@@ -127,14 +134,16 @@ function applyLayout(layout, options) {
 // stops when this changes: the user has decided where they go.
 let layoutsApplied = 0;
 
-async function applyLayoutNow(layout, { name = '', behavior, fit = true, lazyTabs = false, keepWindowId, raise = true }) {
+async function applyLayoutNow(layout, { name = '', behavior, fit = true, lazyTabs = false, keepWindowId, raise = true, own = new Map(), gentle = false }) {
   layoutsApplied++;
   const displays = await chrome.system.display.getInfo();
   if (!displays || displays.length === 0) return { success: false, message: t('No display information available.') };
 
   const open = (await movableWindows()).filter(win => !win.incognito);
-  const comparable = open.map(win => ({ ...win, compact: win.type !== 'normal', tabs: win.tabs.map(tab => ({ id: tab.id, url: tab.url || tab.pendingUrl })) }));
-  const { steps, extras } = WLM_ARRANGE.plan(layout.windows, behavior === 'merge' ? [] : comparable);
+  const { leads } = await chrome.storage.local.get('leads');
+  const { steps, extras } = WLM_ARRANGE.plan(layout.windows, behavior === 'merge' ? [] : open.map(comparable), {
+    leads: WLM_PAGES.leadsFrom(leads), owns: (win, now) => own.get(now.id) === layout.windows.indexOf(win), gentle,
+  });
   const closing = behavior === 'close_all' || behavior === 'smart_close_pinned'
     ? open.filter(win => extras.includes(win.id) && win.type === 'normal' && win.id !== keepWindowId
       && !(behavior === 'smart_close_pinned' && win.tabs.some(tab => tab.pinned)))
@@ -148,6 +157,8 @@ async function applyLayoutNow(layout, { name = '', behavior, fit = true, lazyTab
   await remember();
 
   const moves = [];
+  const filled = []; // [index in the layout, window id]
+  const outOfSight = new Set(); // tabs to unload once they have their page
   const missing = steps.reduce((n, step) => n + step.tabs.filter(tab => tab.tabId === null).length, 0);
   for (const [index, step] of steps.entries()) {
     const saved = layout.windows[index];
@@ -158,14 +169,16 @@ async function applyLayoutNow(layout, { name = '', behavior, fit = true, lazyTab
       if (step.windowId === null) {
         const front = Math.max(0, saved.tabs.findIndex(tab => tab.active));
         await chrome.tabs.update(tabIds[front], { active: true }).catch(() => {});
-        if (lazyTabs && missing > LAZY_TAB_THRESHOLD) await unloadHiddenTabs(windowId, opened);
+        if (lazyTabs && missing > LAZY_TAB_THRESHOLD) step.tabs.forEach((tab, i) => { if (tab.tabId === null && i !== front) outOfSight.add(tabIds[i]); });
       }
       moves.push({ id: windowId, to: place, focused: saved.focused });
+      filled.push([index, windowId]);
     } catch (error) {
       console.error('A window of the layout could not be opened:', error.message);
     }
   }
   await remember();
+  followTabs(opened.tabs, outOfSight).catch(error => console.warn('The new tabs could not be followed:', error.message));
   if (moves.length === 0) return { success: false, message: t('The layout could not be opened.') };
 
   const moved = moves.filter(move => {
@@ -186,8 +199,15 @@ async function applyLayoutNow(layout, { name = '', behavior, fit = true, lazyTab
       await chrome.windows.update(move.id, { focused: true }).catch(() => {});
     }
   }
-  return { success: true, moved, opened: opened.tabs.length, closed: closing.length };
+  return { success: true, moved, opened: opened.tabs.length, closed: closing.length, filled, changed: !nothingDone };
 }
+
+// An open window as lib/arrange.js wants it. A tab that a layout has just opened
+// counts as the page it was opened for, wherever the site is taking it.
+const comparable = win => ({
+  ...win, compact: win.type !== 'normal',
+  tabs: win.tabs.map(tab => ({ id: tab.id, url: arriving.has(tab.id) ? arriving.get(tab.id).asked : tab.url || tab.pendingUrl })),
+});
 
 // Creates the window when there is none to reuse, then brings over or opens its
 // tabs in order. Returns the id of every tab, in the order of the layout.
@@ -235,14 +255,68 @@ async function joinSplits(saved, tabIds, opened) {
   }
 }
 
-// Unloads the tabs that are not in view. They keep their address and title.
-async function unloadHiddenTabs(windowId, opened) {
-  for (const tab of await chrome.tabs.query({ windowId })) {
-    const entry = opened.tabs.find(o => o.id === tab.id);
-    if (!entry || tab.active || tab.splitViewId > -1) continue;
-    const unloaded = await chrome.tabs.discard(tab.id).catch(() => null);
-    if (unloaded) entry.id = unloaded.id; // Chrome may give an unloaded tab a new id
+// ---- After the pages have been asked for --------------------------------
+
+// The tabs a layout has opened whose page has not settled yet, by id.
+const arriving = new Map();
+
+// Follows the tabs a layout has just opened, until their pages have settled.
+// Sites send the browser on to other addresses. That is not the user's doing: Undo
+// can still close such a tab, and the next time the layout is applied that address
+// counts as the one it asks for. Only in the window in front, once its page is
+// complete, somebody may have clicked: another page then counts as theirs.
+// A tab out of sight is unloaded once it has its page and title. Unloaded before,
+// it would stay blank for ever: Chrome only keeps the address of a page that has
+// arrived. One that does not arrive in time is left alone.
+async function followTabs(tabs, outOfSight) {
+  const mine = tabs.map(({ id, url }) => ({ id, asked: url, seen: new Set(), went: new Set(), at: null, since: Date.now(), complete: false, unload: outOfSight.has(id) }));
+  for (const tab of mine) arriving.set(tab.id, tab);
+  const end = Date.now() + FOLLOW_MS;
+  let left = mine;
+  while (left.length && Date.now() < end) {
+    await pause(300);
+    const windows = await movableWindows();
+    const front = new Set(windows.filter(win => win.focused).map(win => win.id));
+    const now = new Map(windows.flatMap(win => win.tabs).map(tab => [tab.id, tab]));
+    const done = left.filter(tab => !stillArriving(tab, now.get(tab.id), front));
+    left = left.filter(tab => !done.includes(tab));
+    if (done.length) await inApplyQueue(() => noteArrivals(done)).catch(() => {});
   }
+  for (const tab of left) tab.unload = false;
+  if (left.length) await inApplyQueue(() => noteArrivals(left)).catch(() => {});
+}
+
+// Notes what a tab shows now. False when there is nothing more to wait for.
+//   at: where the site has taken it. seen: every address on the way. went: the same,
+//   and where it was if somebody may have clicked.
+function stillArriving(tab, now, front) {
+  if (!now || now.active || now.splitViewId > -1) tab.unload = false; // closed, or in view
+  if (!now) return false;
+  if (!WLM.sanitizeUrl(now.url)) return true; // no page yet
+  if (tab.at !== now.url) {
+    tab.went.add(now.url);
+    if (tab.complete && now.active && front.has(now.windowId) && !WLM_PAGES.isInside(tab.asked, now.url)) return false;
+    Object.assign(tab, { at: now.url, since: Date.now() });
+    tab.seen.add(now.url);
+  }
+  tab.complete = tab.complete || now.status === 'complete';
+  if (tab.unload) return !tab.complete && (!now.title || now.url.includes(now.title));
+  return !tab.complete || Date.now() - tab.since < SETTLED_MS;
+}
+
+async function noteArrivals(tabs) {
+  const { lastSession, leads: known } = await chrome.storage.local.get(['lastSession', 'leads']);
+  let leads = known;
+  for (const tab of tabs) {
+    const entry = lastSession && lastSession.opened && lastSession.opened.tabs.find(({ id, url }) => id === tab.id && url === tab.asked);
+    if (entry) entry.seen = [...tab.seen].map(url => WLM_PAGES.hash(WLM.urlKey(url)));
+    if (tab.at) leads = WLM_PAGES.learn(leads, tab.asked, tab.at, [...tab.went]);
+    if (!tab.unload) continue;
+    const unloaded = await chrome.tabs.discard(tab.id).catch(() => null);
+    if (unloaded && entry) entry.id = unloaded.id; // Chrome may give an unloaded tab a new id
+  }
+  await chrome.storage.local.set({ leads: leads || [], ...(lastSession ? { lastSession } : {}) });
+  for (const tab of tabs) arriving.delete(tab.id);
 }
 
 // ---- Undoing it ---------------------------------------------------------
@@ -323,10 +397,11 @@ async function takeBack({ before, opened }) {
 
   // Close what the layout opened, except tabs the user has gone elsewhere with.
   let stay = 0;
-  for (const { id, url } of opened.tabs) {
+  for (const { id, url, seen = [] } of opened.tabs) {
     const tab = await chrome.tabs.get(id).catch(() => null);
     if (!tab) continue;
-    if (WLM.urlKey(tab.pendingUrl || tab.url || url) === WLM.urlKey(url)) await chrome.tabs.remove(id).catch(() => {});
+    const here = WLM.urlKey(tab.pendingUrl || tab.url || url);
+    if (here === WLM.urlKey(url) || seen.includes(WLM_PAGES.hash(here)) || arriving.has(id)) await chrome.tabs.remove(id).catch(() => {});
     else stay++;
   }
 

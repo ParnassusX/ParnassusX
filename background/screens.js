@@ -191,8 +191,8 @@ async function linkedLayout(setup) {
 // and on whether the automatic part is theirs.
 async function bringBack(screens, moves, windows, layout, rounds) {
   if (await screenMode() === 'auto' && (await proStatus()).automatic) {
-    const moved = await putBack(screens, moves, windows, layout, rounds);
-    if (moved || layout) await startTrial();
+    const { moved, opened } = await putBack(screens, moves, windows, layout, rounds);
+    if (moved || opened) await startTrial();
   } else {
     screens.state.offer = { count: moves.length, layout, at: Date.now() };
   }
@@ -200,8 +200,10 @@ async function bringBack(screens, moves, windows, layout, rounds) {
 
 // Moves the windows and notes where they were, so it can be undone. A window
 // that refuses to move keeps its remembered place for the next time.
-// Returns how many have moved.
-async function putBack({ state }, moves, windows, layout, rounds) {
+// Returns how many have moved, and whether the layout had anything to do. If not,
+// Undo must leave the layout alone: it would take back an earlier time.
+async function putBack(screens, moves, windows, layout, rounds) {
+  const { state } = screens;
   const appliedBefore = layoutsApplied;
   const failed = await moveWindows(moves, rounds, () => layoutsApplied === appliedBefore);
   ignoreMovesUntil = Date.now() + CAPTURE_MS;
@@ -212,11 +214,13 @@ async function putBack({ state }, moves, windows, layout, rounds) {
     return { id, to: { left, top, width, height, state: windowState } };
   });
   // The layout never closes anything here: nobody is watching.
-  if (layout) await applyPreset(layout, { behavior: 'arrange', raise: false });
-  const earlier = state.done && Date.now() - state.done.at < SAME_UNDO_MS ? state.done : { count: 0, layout: null, before: [] };
-  state.done = { count: earlier.count + moved.length, layout: layout || earlier.layout, at: Date.now(), before: [...earlier.before, ...before] };
+  const opened = Boolean(layout) && (await applyPreset(layout, { behavior: 'arrange', raise: false, gentle: true, screens })).changed === true;
+  if (moved.length || opened) {
+    const earlier = state.done && Date.now() - state.done.at < SAME_UNDO_MS ? state.done : { count: 0, layout: null, before: [] };
+    state.done = { count: earlier.count + moved.length, layout: opened ? layout : earlier.layout, at: Date.now(), before: [...earlier.before, ...before] };
+  }
   state.offer = null;
-  return moved.length;
+  return { moved: moved.length, opened };
 }
 
 // ---- What the interface asks for ----------------------------------------
@@ -230,7 +234,7 @@ async function acceptOffer() {
     const windows = await sketchWindows();
     state.ids = WLM_SCREENS.bind(memory, state.ids, windows, newToken, Date.now());
     const plan = WLM_SCREENS.planPutBack(memory, memory.current, windows, state.ids, displays);
-    const moved = await putBack(screens, plan.back, windows, state.offer.layout, [0, 400]);
+    const { moved } = await putBack(screens, plan.back, windows, state.offer.layout, [0, 400]);
     await writeScreens(screens);
     await showBadge(null);
     return { success: true, message: t('Back in place: {windows}.', { windows: I18N.count(moved, 'window') }) };
@@ -337,11 +341,28 @@ async function undoForgetSetup() {
   return { success: true, message: t('Remembered again.') };
 }
 
-// A renamed layout keeps opening on the screens it was linked to.
+// A renamed layout keeps opening on the screens it was linked to, and its windows.
 function renameLinkedLayout(from, to) {
   return inScreenQueue(async () => {
     const screens = await readScreens();
     for (const setup of Object.values(screens.memory.setups)) if (setup.layout === from) setup.layout = to;
+    WLM_SCREENS.renameLayout(screens.memory, from, to);
+    await writeScreens(screens);
+  });
+}
+
+// Notes which open windows are the windows of a layout: [[index, window id]]. It
+// waits for its turn, so never wait for it from inside the queue.
+async function claimWindows(layout, filled) {
+  if (await screenMode() === 'off') return;
+  await inScreenQueue(async () => {
+    const screens = await readScreens();
+    const { memory, state } = screens;
+    // Others that are new are left to capture(), which has to see them as new.
+    const ids = new Set(filled.map(([, id]) => id));
+    const known = (await sketchWindows()).filter(win => ids.has(win.id) || state.ids[win.id]);
+    Object.assign(state.ids, WLM_SCREENS.bind(memory, state.ids, known, newToken, Date.now()));
+    WLM_SCREENS.claimWindows(memory, state.ids, layout, filled);
     await writeScreens(screens);
   });
 }

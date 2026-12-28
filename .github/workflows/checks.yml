@@ -70,7 +70,7 @@ jobs:
           CHROME_BIN: ''
           HEADED: 1
           AT_ONCE: 3
-        run: node tests/run-e2e.js consent ui it layouts safety
+        run: node tests/run-e2e.js consent sites ui it layouts safety
       - name: Chrome closed and opened again, and eight windows when it starts
         if: always()
         env:
@@ -95,3 +95,28 @@ jobs:
       - name: The pages of the ready-made layouts still exist
         if: always()
         run: node tools/check-library-links.js
+
+  # The ready-made layouts on the real sites. By hand only: sites change, and a
+  # site that is down must not stop anything.
+  real-sites:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: A browser for the tests
+        run: |
+          npm run package
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Open them, twice, dock again, undo
+        env:
+          EXTENSION_DIR: dist/extension
+          CHROME_BIN: ''
+        run: node tools/check-real-sites.js

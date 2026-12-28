@@ -35,6 +35,18 @@ Nello stesso giro: con "Chiedimelo prima" e con "Non fare niente" una finestra r
 
 Accendere tutto insieme al PC: in Chrome per Windows c'è un interruttore, nella pagina "All'avvio" delle impostazioni.
 
+## I siti veri, provati la sera del 28 dicembre
+
+Fino ad allora i test usavano pagine che rispondono subito e non cambiano mai indirizzo. Una prova su Windows, più lento, ha fatto sospettare il resto. Con siti che si comportano come quelli veri sono usciti tre difetti seri, tutti e tre corretti:
+
+| Cosa succedeva | Quando | Ora |
+|---|---|---|
+| Lo stesso sito si riapriva a ogni aggancio e a ogni avvio: dopo un'ora di prove c'erano 7 copie | Un layout collegato agli schermi, con Gmail, Slack, Todoist e simili, che cambiano indirizzo da soli | Ne resta una. Vale l'indirizzo a cui il sito porta, la pagina più interna, la finestra che il layout aveva già aperto |
+| "Annulla" lasciava aperte quelle pagine e diceva che le avevi usate | Gli stessi siti | Le chiude |
+| I tab nascosti restavano bianchi, senza indirizzo | Un layout con più di 10 pagine e siti che impiegano un attimo a rispondere, cioè quasi tutti | Ogni tab si mette a riposo solo quando ha la sua pagina e il suo titolo |
+
+Il test che li tiene chiusi è `tests/e2e-sites.js`: siti lenti, che rimandano altrove o che non rispondono mai. **La lezione:** il mio "funziona" di prima valeva per pagine semplici. Con i tuoi siti veri e il tuo account la prova la puoi fare solo tu: usala un giorno prima di inviarla.
+
 ## I controlli prima di pubblicare
 
 - **Regole dello store**, lette alla fonte il 28 dicembre. Hanno cambiato tre cose. Sash registrava appena installata: ora mostra cosa ricorda e aspetta un sì, e prima di quello non conserva e non sposta niente. Un permesso non serviva: tolto. Icona e copertine rifatte come le vuole Google.
@@ -44,14 +56,14 @@ Accendere tutto insieme al PC: in Chrome per Windows c'è un interruttore, nella
 - **Versioni di Chrome**: 159, 153 e 123, la più vecchia dichiarata (su questa senza la simulazione dei monitor, che non ha).
 - **Accessibilità**: zero problemi nelle pagine nuove dell'estensione (due lingue, chiaro e scuro), e si risponde anche con la sola tastiera.
 - **Sito**: zero problemi di accessibilità in 20 combinazioni, 100 su 100 per velocità e buone pratiche, nessuno script e nessun cookie.
-- **A ogni modifica**, su GitHub: test, pacchetto identico due volte, tutti i percorsi in un browser vero, e il sito online confrontato con quello approvato.
+- **A ogni modifica**, su GitHub: test, pacchetto identico due volte, tutti i percorsi in un browser vero, e il sito online confrontato con quello approvato. Su un vero Windows: la pagina del consenso, i siti lenti e che cambiano indirizzo, i layout, l'interfaccia nelle due lingue, Chrome chiuso e riaperto, le otto finestre all'avvio. Lì c'è un solo schermo, quindi i monitor si provano su Linux, simulati, e sul PC.
 
 ## Il verdetto
 
 | Domanda | Risposta | Perché |
 |---|---|---|
 | Interessante? | **Per chi chiude il portatile la sera e lo riapre alla scrivania la mattina** | Lì Windows si arrende e Sash no. Per chi non chiude mai Chrome su Windows 11 aggiunge poco, oltre ai layout. |
-| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 268 controlli in Chrome su monitor simulati, 125 test sulla logica. |
+| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 280 controlli in Chrome su monitor simulati, 135 test sulla logica. |
 | Sicura per il lavoro? | **Sì** | Applicare un layout non chiude e non ricarica nulla. Tutto si annulla. |
 | Vendibile? | **Tecnicamente sì** | Prova, scadenza, acquisto e chiave provati contro una copia locale di Gumroad, mai contro quello vero. |
 | Regge un aggiornamento? | **Sì** | Pacchetto firmato, installato e aggiornato da Chrome, anche passando da gratis a in vendita: restano layout e posizioni, e chi l'aveva già tiene tutto gratis. |

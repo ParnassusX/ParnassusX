@@ -77,7 +77,7 @@ function copy(config) {
         sections: [
           ['What it keeps, and where', [
             'Places. For each set of screens: the size and position of the screens, the position, size and state of each window, and short fingerprints (32-bit hashes) of the pages it shows, used to recognise the window after a restart. No address and no title. Kept on this computer.',
-            'Layouts. Only when you save one: the address (URL) and title of each web tab, and the position, size and state of each window. Kept on this computer, with a short history so that you can undo.',
+            'Layouts. Only when you save one: the address (URL) and title of each web tab, and the position, size and state of each window. Kept on this computer, with a short history so that you can undo. When it opens a layout, it also notes the fingerprints of the addresses its pages lead to, so that the next time the same page is not opened twice.',
             'Undo. The last layout you applied can be undone, so the addresses of the windows it closed are kept on this computer until you undo it or apply another one.',
             `${sale ? 'Settings, the start of the trial, the license key and, if you had the extension before it had a price, a note that says so' : 'Settings, and a note that you had the extension before it had a price'}. Kept in Chrome's sync storage, so they follow you if Chrome Sync is on.`]],
           ['What it never does', [
@@ -172,7 +172,7 @@ function copy(config) {
         sections: [
           ['Cosa conserva, e dove', [
             "Posizioni. Per ogni insieme di schermi: dimensione e posizione degli schermi, posizione, dimensione e stato di ogni finestra, e brevi impronte (hash a 32 bit) delle pagine che mostra, usate per riconoscere la finestra dopo un riavvio. Nessun indirizzo e nessun titolo. Restano su questo computer.",
-            "Layout. Solo quando ne salvi uno: indirizzo (URL) e titolo di ogni tab web, e posizione, dimensione e stato di ogni finestra. Restano su questo computer, con una breve cronologia per poter annullare.",
+            "Layout. Solo quando ne salvi uno: indirizzo (URL) e titolo di ogni tab web, e posizione, dimensione e stato di ogni finestra. Restano su questo computer, con una breve cronologia per poter annullare. Quando apre un layout annota anche le impronte degli indirizzi a cui portano le sue pagine, così la volta dopo la stessa pagina non si apre due volte.",
             "Annulla. L'ultimo layout applicato si può annullare, quindi gli indirizzi delle finestre che ha chiuso restano su questo computer finché non lo annulli o ne applichi un altro.",
             `${sale ? "Impostazioni, inizio della prova, chiave di licenza e, se avevi l'estensione prima che avesse un prezzo, un'annotazione che lo dice" : "Impostazioni, e un'annotazione che dice che avevi l'estensione prima che avesse un prezzo"}. Stanno nella memoria di sincronizzazione di Chrome, così ti seguono se la sincronizzazione è attiva.`]],
           ['Cosa non fa mai', [

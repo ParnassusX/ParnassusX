@@ -1,12 +1,12 @@
-// Builds dist/negozio/: the package, the pictures and an Italian guide to the
-// Chrome Web Store forms, with every text ready to copy, in the order in which the
-// forms ask for them.    npm run kit
+// Builds dist/negozio/: the package, the same files to try it first, the pictures
+// and an Italian guide to the Chrome Web Store forms, with every text ready to copy,
+// in the order in which the forms ask for them.    npm run kit
 // The texts come from docs/STORE-LISTING.md, the names from _locales/ and the
 // addresses from lib/config.js. The names of the fields are those of Google's
 // documentation (developer.chrome.com/docs/webstore), read on 28 December 2026.
 const fs = require('fs');
 const path = require('path');
-const { build, shippedManifest, zip } = require('./package.js');
+const { build, shippedFiles, shippedManifest, zip } = require('./package.js');
 const CONFIG = require('../lib/config.js');
 const PRO = require('../lib/pro.js');
 
@@ -37,6 +37,7 @@ function listing(text = read('docs/STORE-LISTING.md')) {
   };
 }
 
+const TRIAL = 'estensione-da-provare';
 const PICTURES = [
   ['icons/icon128.png', 'icona-128.png'],
   ['store/promo-small.jpg', 'copertina-piccola.jpg'],
@@ -119,6 +120,17 @@ function guide(texts, packageName) {
 <h1>${esc(CONFIG.brand)} sul Chrome Web Store, passo per passo</h1>
 <p>I file da caricare sono nella stessa cartella di questa guida. Dove c'è «Copia», premi e incolla nel campo con lo stesso nome.</p>
 <p class="soft">I nomi dei campi sono quelli inglesi della documentazione di Google. Se il pannello è in italiano possono essere tradotti: l'ordine è lo stesso.</p>
+
+${step('Provala un giorno con i tuoi siti', `
+<p>Consigliato: le prove automatiche usano siti finti. Con il tuo Gmail, il tuo Slack e il tuo Claude puoi provarla solo tu.</p>
+${paste('Apri questa pagina in Chrome', 'chrome://extensions')}
+<ol>
+<li>In alto a destra accendi <strong>Modalità sviluppatore</strong>, premi <strong>Carica estensione non pacchettizzata</strong> e scegli la cartella <code>${TRIAL}</code>.</li>
+<li>Premi <strong>Accetto, inizia</strong>. Se Chrome non riapre le finestre da solo, la stessa pagina ti porta all'impostazione giusta.</li>
+<li>Clicca l'icona di ${esc(CONFIG.brand)}, poi <strong>Gestisci</strong>. Dalla <strong>Libreria</strong> aggiungi «Inizio giornata» e applicalo. Nel suo menu scegli <strong>Aprilo da solo su questi schermi</strong>.</li>
+<li>Chiudi Chrome e riaprilo. Ogni sito deve esserci <strong>una volta sola</strong>, al suo posto.</li>
+</ol>
+<p>Se qualcosa non torna, mandami una foto. Quando installerai quella dello store, togli questa: due copie insieme si danno fastidio.</p>`)}
 
 ${step('Prepara un account Google dedicato', `
 <ul>
@@ -228,6 +240,7 @@ function buildKit() {
     { name: 'guida.html', data: Buffer.from(guide(listing(), packageName)) },
     { name: packageName, data: fs.readFileSync(archive) },
     ...PICTURES.map(([from, name]) => ({ name, data: fs.readFileSync(path.join(root, from)) })),
+    ...shippedFiles().map(name => ({ name: `${TRIAL}/${name}`, data: fs.readFileSync(path.join(root, 'dist', 'extension', name)) })),
   ];
   const out = path.join(root, 'dist', 'negozio');
   for (const { name, data } of files) {

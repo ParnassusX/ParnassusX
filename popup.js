@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       suggest.classList.remove('hidden');
     }
 
-    const match = WLM.matchPreset(layout, saved.presets);
+    const match = WLM.matchPreset(layout, saved.presets, WLM_PAGES.leadsFrom(saved.leads));
     matchedName = null;
     if (!match || match.score < 0.5) return;
     matchCard.classList.remove('hidden');

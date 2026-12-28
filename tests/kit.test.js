@@ -6,7 +6,7 @@ const { listing, guide, PICTURES } = require('../tools/store-kit.js');
 const { shippedManifest } = require('../tools/package.js');
 
 const texts = listing();
-const html = guide(texts, 'sash-0.9.0.zip');
+const html = guide(texts, 'sash-1.2.3.zip');
 
 test('every text the store asks for is there, and none has a blank to fill in', () => {
   for (const [name, text] of Object.entries({ ...texts, permissions: '-' })) {
