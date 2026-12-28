@@ -1,0 +1,37 @@
+# Every push: the tests, the package, and every flow in a real browser.
+# No third-party action runs here and no secret is used.
+name: Checks
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Unit tests
+        run: npm test
+      - name: Package, twice, and the same both times
+        run: |
+          npm run package && sha256sum dist/*.zip > first.txt
+          npm run package && sha256sum --check first.txt
+      - name: A browser for the tests
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Every flow in a real browser, on the package
+        run: EXTENSION_DIR=dist/extension node tests/run-e2e.js
