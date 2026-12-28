@@ -156,7 +156,8 @@ ${step('Carica il pacchetto', `
 <li>Menu a sinistra, ${field('Items')}, poi il pulsante ${field('Add new item')}.</li>
 <li>Scegli <code>${esc(packageName)}</code>. Caricalo così com'è, <strong>senza aprirlo</strong>.</li>
 </ol>
-<p>Il nome lo legge da solo: «${esc(names.en)}» in inglese, «${esc(names.it)}» in italiano.</p>`)}
+<p>Il nome lo legge da solo: «${esc(names.en)}» in inglese, «${esc(names.it)}» in italiano. Si può cambiare più avanti con un aggiornamento.</p>
+<p class="soft">«${esc(CONFIG.brand)}» è libero negli store di Chrome, Edge e Firefox, ma nessuno ha controllato i marchi registrati. La ricerca gratuita è su <a href="https://www.tmdn.org/tmview/" target="_blank" rel="noreferrer">TMview</a>.</p>`)}
 
 ${step('Scheda Store listing', `
 <p>In alto scegli la lingua: comincia da <strong>English</strong>.</p>
