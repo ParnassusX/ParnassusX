@@ -45,7 +45,7 @@ test('a half configured sale is refused', () => {
 test('the package asks for Gumroad only when there is something to buy', () => {
   const early = shippedManifest({ ...CONFIG, checkoutUrl: '', productId: '', siteUrl: '' });
   assert.doesNotMatch(JSON.stringify(early), /https?:/, 'no address of any kind');
-  assert.deepEqual(early.permissions, ['windows', 'tabs', 'storage', 'system.display', 'sidePanel']);
+  assert.deepEqual(early.permissions, ['tabs', 'storage', 'system.display', 'sidePanel']);
   const sale = shippedManifest({ ...CONFIG, checkoutUrl: 'https://x.test', productId: 'p', siteUrl: 'https://site.test' });
   assert.deepEqual(sale.optional_host_permissions, [`${new URL(CONFIG.verifyUrl).origin}/*`]);
   assert.equal(sale.homepage_url, 'https://site.test');

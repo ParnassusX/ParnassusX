@@ -16,7 +16,7 @@ const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 function copy(config) {
   const { brand, priceLabel: price, trialDays, refundDays, contactEmail, sellerName } = config;
   const sale = PRO.forSale(config);
-  const updated = { en: 'Last updated: 24 December 2026', it: 'Ultimo aggiornamento: 24 dicembre 2026' };
+  const updated = { en: 'Last updated: 28 December 2026', it: 'Ultimo aggiornamento: 28 dicembre 2026' };
   return {
     en: {
       lang: 'en', other: { code: 'it', label: 'Italiano' },
@@ -32,7 +32,7 @@ function copy(config) {
       problem: 'You close the laptop in the evening and open it at your desk the next morning. Chrome opens everything on the small screen, half of it minimized, and you drag the windows to the monitor one by one. Again.',
       howTitle: 'It works from the first minute',
       how: [
-        ['Install it and forget it', 'Arrange your windows as you like; the places are remembered as you work. One thing to check: Chrome has to continue where you left off when it starts.'],
+        ['Install it and forget it', 'It shows what it keeps and starts when you agree. Then arrange your windows as you like: the places are remembered as you work. One thing to check: Chrome has to continue where you left off when it starts.'],
         ['Close, move, open', 'Each set of screens has its own arrangement: desk, home, meeting room, laptop only.'],
         ['Everything is back', 'Same screen, same position, same size, maximized windows included. Not what you wanted? Undo.'],
       ],
@@ -87,10 +87,11 @@ function copy(config) {
           ...(sale ? [['The one request it can make', [
             'If you buy a Pro license and press Activate, the license key and the product number are sent to Gumroad to check that the key is valid. Chrome asks for your permission first, and the permission is given back right after. This happens once per activation. As with any web request, Gumroad can see your IP address. Gumroad handles the payment under its own privacy policy; we receive from Gumroad what is needed for the sale, such as your email address.']]] : []),
           ['Your control', [
+            `After the installation ${brand} shows what it keeps and waits for your answer. Until you agree it remembers nothing and moves nothing.`,
             'You can delete a layout, forget a set of screens or switch the memory off at any time. Removing the extension removes everything it kept on this computer.',
             'A backup file that you export contains the addresses and titles of your tabs. Treat it like your browsing history.']],
           ['Limited use', [`The use of information received from Chrome APIs follows the Chrome Web Store User Data Policy, including its Limited Use requirements.`]],
-          ['Changes', ['If this policy changes in a way that affects your data, the change is described in the store listing and in the release notes.']],
+          ['Changes', [`If ${brand} starts to keep something new, it shows it and asks you again before it goes on. The change is also described in the store listing.`]],
         ],
       },
       terms: {
@@ -126,7 +127,7 @@ function copy(config) {
       problem: 'La sera chiudi il portatile e la mattina lo apri alla scrivania. Chrome riapre tutto sullo schermo piccolo, metà ridotto a icona, e tu trascini le finestre sul monitor una per una. Di nuovo.',
       howTitle: 'Funziona dal primo minuto',
       how: [
-        ['La installi e te ne dimentichi', 'Disponi le finestre come vuoi: le posizioni si ricordano mentre lavori. Una sola cosa da controllare: quando si avvia, Chrome deve continuare dal punto in cui avevi interrotto.'],
+        ['La installi e te ne dimentichi', 'Mostra cosa conserva e parte quando accetti. Poi disponi le finestre come vuoi: le posizioni si ricordano mentre lavori. Una sola cosa da controllare: quando si avvia, Chrome deve continuare dal punto in cui avevi interrotto.'],
         ['Chiudi, ti sposti, riapri', 'Ogni insieme di schermi ha la sua disposizione: scrivania, casa, sala riunioni, solo portatile.'],
         ['È tutto di nuovo lì', 'Stesso schermo, stessa posizione, stessa dimensione, finestre massimizzate comprese. Non era quello che volevi? Annulla.'],
       ],
@@ -181,10 +182,11 @@ function copy(config) {
           ...(sale ? [["L'unica richiesta che può fare", [
             "Se compri una licenza Pro e premi Attiva, la chiave di licenza e il numero del prodotto vengono inviati a Gumroad per controllare che la chiave sia valida. Chrome ti chiede prima il permesso, che viene restituito subito dopo. Succede una volta per attivazione. Come per ogni richiesta web, Gumroad può vedere il tuo indirizzo IP. Gumroad gestisce il pagamento secondo la propria informativa; da Gumroad riceviamo ciò che serve alla vendita, come il tuo indirizzo email."]]] : []),
           ['Il tuo controllo', [
+            `Dopo l'installazione ${brand} mostra cosa conserva e aspetta la tua risposta. Finché non accetti non ricorda e non sposta niente.`,
             "Puoi eliminare un layout, dimenticare un insieme di schermi o spegnere la memoria quando vuoi. Rimuovendo l'estensione si rimuove tutto ciò che ha conservato su questo computer.",
             'Un file di backup che esporti contiene indirizzi e titoli dei tuoi tab. Trattalo come la tua cronologia di navigazione.']],
           ['Uso limitato', ["L'uso delle informazioni ricevute dalle API di Chrome rispetta la User Data Policy del Chrome Web Store, compresi i requisiti di uso limitato (Limited Use)."]],
-          ['Modifiche', ['Se questa informativa cambia in modo da influire sui tuoi dati, la modifica viene descritta nella scheda dello store e nelle note di rilascio.']],
+          ['Modifiche', [`Se ${brand} comincia a conservare qualcosa di nuovo, lo mostra e te lo chiede di nuovo prima di andare avanti. La modifica è descritta anche nella scheda dello store.`]],
         ],
       },
       terms: {
@@ -269,12 +271,12 @@ ${base ? `<meta property="og:image" content="${esc(base)}/img/${c.lang}/share.jp
 <link rel="canonical" href="${esc(address(c.lang))}">
 <link rel="alternate" hreflang="en" href="${esc(address('en'))}">
 <link rel="alternate" hreflang="it" href="${esc(address('it'))}">
-` : ''}<link rel="icon" href="${rel}img/icon.png">
+` : ''}<link rel="icon" href="${rel}img/icon48.png">
 <link rel="stylesheet" href="${rel}style.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-<a class="brand" href="index.html"><img src="${rel}img/icon.png" alt="" width="30" height="30"><span>${esc(config.brand)}</span></a>
+<a class="brand" href="index.html"><img src="${rel}img/icon.svg" alt="" width="30" height="30"><span>${esc(config.brand)}</span></a>
 <nav class="links" aria-label="${esc(config.brand)}">${c.nav.map(([to, label]) => `<a href="${home}${to}">${esc(label)}</a>`).join('')}</nav>
 <a class="lang" href="${other}" hreflang="${c.other.code}" lang="${c.other.code}">${esc(c.other.label)}</a>
 </div></header>
@@ -341,11 +343,11 @@ function notFound(config) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Page not found · ${esc(config.brand)}</title>
-<link rel="icon" href="/img/icon.png">
+<link rel="icon" href="/img/icon48.png">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="brand" href="/index.html"><img src="/img/icon.png" alt="" width="30" height="30"><span>${esc(config.brand)}</span></a></div></header>
+<header class="top"><div class="wrap"><a class="brand" href="/index.html"><img src="/img/icon.svg" alt="" width="30" height="30"><span>${esc(config.brand)}</span></a></div></header>
 <main class="doc"><h1>This page is not here</h1><p><a href="/index.html">Go to the first page</a></p>
 <p lang="it">Questa pagina non esiste. <a href="/it/index.html">Vai alla prima pagina</a></p></main>
 </body></html>
@@ -406,11 +408,11 @@ function build() {
   fs.rmSync(out, { recursive: true, force: true });
   const write = (name, content) => { const file = path.join(out, name); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, content); };
   write('style.css', CSS.trim() + '\n');
-  write('img/icon.png', fs.readFileSync(path.join(root, 'icons', 'icon128.png')));
+  for (const name of ['icon.svg', 'icon48.png']) write(`img/${name}`, fs.readFileSync(path.join(root, 'icons', name)));
   write('img/demo.svg', fs.readFileSync(path.join(root, 'icons', 'demo.svg')));
   for (const lang of ['en', 'it']) {
     for (const name of GALLERY) write(`img/${lang}/${name}.png`, fs.readFileSync(path.join(root, 'store', lang, `${name}.png`)));
-    write(`img/${lang}/share.jpg`, fs.readFileSync(path.join(root, 'store', lang, 'promo-marquee.jpg')));
+    write(`img/${lang}/share.jpg`, fs.readFileSync(path.join(root, 'store', lang, 'share.jpg')));
   }
   const files = render();
   const others = { '404.html': notFound(CONFIG), 'vercel.json': JSON.stringify(HOSTING, null, 2) + '\n', ...forSearchEngines(CONFIG, Object.keys(files)) };

@@ -4,7 +4,7 @@ Tutto quello che si poteva fare senza di te è fatto. Restano i passi che richie
 
 ## Il mio consiglio sull'ordine
 
-Prima pubblicala **gratis** (passi 1, 2, 4 e 5): costa $5 e dice se interessa a qualcuno. Gumroad e commercialista (passi 3 e 6) solo dopo. Il perché è in [MONETIZATION.md](MONETIZATION.md).
+Prima pubblicala **gratis** (passi 2 e 5, il resto è fatto): costa $5 e dice se interessa a qualcuno. Gumroad e commercialista (passi 3 e 6) solo dopo. Il perché è in [MONETIZATION.md](MONETIZATION.md).
 
 ## 1. La prova dal vivo: fatta su Windows 11
 
@@ -44,10 +44,17 @@ Il tuo Vercel è sul piano gratuito, che secondo [i termini](https://vercel.com/
 
 ## 5. Chrome Web Store ($5, una volta)
 
-1. Registrati come sviluppatore e dichiara se vendi per professione: l'UE lo richiede, e in quel caso i tuoi contatti sono pubblici.
-2. `npm test && npm run package`, poi carica lo zip in `dist/`.
-3. Testi, permessi e note per chi revisiona: `docs/STORE-LISTING.md`. Immagini: `store/en` e `store/it`.
-4. Quando è approvata, metti l'indirizzo in `storeUrl` e ricostruisci il sito.
+`npm test && npm run kit`, poi apri `dist/negozio/guida.html`: dieci passi nell'ordine del pannello di Google, con ogni testo pronto da copiare e i file da caricare nella stessa cartella.
+
+Solo tu puoi: aprire l'account (meglio uno nuovo, perché l'indirizzo non si cambia più), pagare i 5 dollari, scegliere il nome pubblico e l'email pubblica, dichiarare se sei un professionista, inviare.
+
+Quando è approvata, metti l'indirizzo in `storeUrl` e ricostruisci il sito.
+
+**Le regole di Google che hanno cambiato il prodotto** (lette il 28 dicembre 2026 su developer.chrome.com, sezione Chrome Web Store):
+
+- [Consenso](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq): prima di usare i dati, l'estensione stessa deve dire quali e chiedere un sì, anche se restano sul computer. Ora lo fa la pagina di benvenuto. Se un giorno conserverà qualcosa di nuovo, alza `NOTICE` in `background/consent.js`: lo chiederà di nuovo a tutti.
+- [Permessi](https://developer.chrome.com/docs/webstore/program-policies/permissions): solo quelli usati. `windows` non faceva niente ed è stato tolto.
+- [Immagini](https://developer.chrome.com/docs/webstore/images): icona con 16 pixel trasparenti intorno; le due copertine non si possono tradurre, quindi hanno solo il nome.
 
 ## 6. Prova l'acquisto prima degli altri
 

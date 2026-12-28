@@ -13,7 +13,7 @@ main('Layouts', async () => {
   try {
     const sw = browser.worker();
     const panel = await browser.openPage('sidepanel.html', 400, 760);
-    const fresh = () => sw.evaluate(() => chrome.storage.local.clear());
+    const fresh = browser.forgetAll;
     const normalWindows = () => sw.evaluate(() => chrome.windows.getAll({ populate: true, windowTypes: ['normal'] })
       .then(ws => ws.map(w => ({ tabs: w.tabs.map(t => ({ url: t.url || t.pendingUrl, pinned: t.pinned })) }))));
     const allUrls = async () => (await normalWindows()).flatMap(w => w.tabs.map(t => t.url));

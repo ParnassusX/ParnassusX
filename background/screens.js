@@ -34,7 +34,9 @@ function inScreenQueue(task) {
   return run;
 }
 
+// Also off until the user has agreed to what is remembered.
 async function screenMode() {
+  if (!await hasConsent()) return 'off';
   const { screenMode: mode } = await chrome.storage.sync.get({ screenMode: 'auto' }).catch(() => ({ screenMode: 'auto' }));
   return SCREEN_MODES.includes(mode) ? mode : 'auto';
 }
@@ -57,12 +59,14 @@ const newToken = () => crypto.randomUUID().slice(0, 8);
 const sketchWindows = async () => (await movableWindows()).map(WLM_SCREENS.sketch);
 const noBrowser = windows => !windows.some(win => win.type === 'normal');
 
-// The number on the icon says how many windows are waiting for a click.
-async function showBadge(offer) {
+async function setBadge(text) {
   await chrome.action.setBadgeBackgroundColor({ color: '#b45309' });
   await chrome.action.setBadgeTextColor({ color: '#ffffff' });
-  await chrome.action.setBadgeText({ text: offer ? String(offer.count || '•') : '' });
+  await chrome.action.setBadgeText({ text });
 }
+
+// The number on the icon says how many windows are waiting for a click.
+const showBadge = offer => setBadge(offer ? String(offer.count || '•') : '');
 
 // ---- Remembering --------------------------------------------------------
 

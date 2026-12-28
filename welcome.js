@@ -4,6 +4,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const { theme } = await chrome.storage.sync.get({ theme: 'system' });
   if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+  await UI.ready();
+  document.querySelector('.welcome-ready').focus(); // where the question was, for who cannot see it change
 
   const { mode, pro } = await send({ action: 'getScreens' });
   automatic.checked = mode === 'auto';

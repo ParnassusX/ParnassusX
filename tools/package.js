@@ -124,7 +124,8 @@ function build() {
   console.log(PRO.forSale(CONFIG)
     ? `For sale: ${CONFIG.priceLabel} at ${CONFIG.checkoutUrl}, after ${CONFIG.trialDays} days of trial.`
     : 'Early access: everything is unlocked and nothing is for sale (checkoutUrl and productId in lib/config.js are empty).');
+  return file;
 }
 
 if (require.main === module) build();
-module.exports = { shippedFiles, shippedManifest, problems, zip };
+module.exports = { shippedFiles, shippedManifest, problems, zip, build };

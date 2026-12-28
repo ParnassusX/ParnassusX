@@ -15,11 +15,12 @@ async function proStatus() {
   return WLM_PRO.status({ config: WLM_CONFIG, ...await readLicense(), now: Date.now() });
 }
 
-// Until there is a price, everyone who has the extension is marked as an early
+// Until there is a price, everyone who uses the extension is marked as an early
 // user, and keeps everything for free afterwards. The mark is in sync storage,
-// so it follows them to their other computers.
+// so it follows them to their other computers. Called when the user agrees
+// (background/consent.js), and at every start and update after that.
 async function noteEarlyUser() {
-  if (WLM_PRO.forSale(WLM_CONFIG)) return;
+  if (WLM_PRO.forSale(WLM_CONFIG) || !await hasConsent()) return;
   await chrome.storage.sync.set({ early: true }).catch(error => console.error('noteEarlyUser:', error.message));
 }
 chrome.runtime.onInstalled.addListener(noteEarlyUser);

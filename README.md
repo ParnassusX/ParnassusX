@@ -24,7 +24,9 @@ Everything works for free with a click. Pro removes the click: windows go back, 
 
 No account, no analytics, no server. For the screens it stores positions and 32-bit hashes of the open pages, never addresses. Layouts hold addresses and titles, on this device. Private windows are never captured. The only request it can make is the license check, when the user presses Activate, and only once Pro is for sale. Full text: [site/privacy.html](site/privacy.html).
 
-Permissions: `windows`, `tabs`, `storage`, `system.display`, `sidePanel`; `api.gumroad.com` is optional, asked for at activation, and only in the package once Pro is for sale. Reasons in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
+After the installation it shows what it keeps and waits: until the user agrees nothing is stored and nothing moves (`background/consent.js`).
+
+Permissions: `tabs`, `storage`, `system.display`, `sidePanel`; `api.gumroad.com` is optional, asked for at activation, and only in the package once Pro is for sale. Reasons in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
 
 ## Commands
 
@@ -34,6 +36,7 @@ npm run test:e2e         # every flow in real Chrome, about a minute (needs Play
 npm run test:live        # Windows only: measures it on this computer's real screens (add "-- unplug")
                          # "-- reopen" and "-- eight" touch no screen, and run on macOS and Linux too
 npm run package          # dist/sash-<version>.zip for the store, dist/extension to load unpacked
+npm run kit              # the same, and dist/negozio: pictures and an Italian guide with every text to paste
 npm run site             # rebuild site/ from lib/config.js
 LANG_CODE=en node tools/store-assets.js    # store images from the real interface (en or it)
 ```
@@ -46,7 +49,7 @@ To try it: `npm run package`, open `chrome://extensions`, turn on Developer mode
 |---|---|
 | `lib/config.js` | Name, price, seller, addresses. The only file to edit before selling. |
 | `lib/screens.js`, `lib/arrange.js`, `lib/layout.js`, `lib/pro.js` | The logic, without browser calls: what is remembered, which window is which, where things go, what is unlocked. |
-| `background.js`, `background/` | The service worker: saved layouts, moving windows, watching screens, the license. |
+| `background.js`, `background/` | The service worker: saved layouts, moving windows, watching screens, the license, the user's consent. |
 | `popup.*`, `sidepanel*`, `welcome.*`, `style.css`, `lib/ui.js`, `lib/preview.js` | The interface. |
 | `lib/i18n.js`, `locales/`, `_locales/` | Translation. A test fails when a string is missing or unused. |
 | `library/presets.json` | The ready-made layouts. |

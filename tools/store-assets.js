@@ -1,8 +1,9 @@
 // Generates the Chrome Web Store images from the real extension UI: five
-// 1280x800 screenshots, a 440x280 tile, a 1400x560 marquee, and the website's
-// pictures.
+// 1280x800 screenshots and the website's pictures in store/<lang>/, and, with
+// LANG_CODE=en, the 440x280 tile and the 1400x560 marquee in store/. The store
+// shows those two in every language, so they have no words but the name.
 //   LANG_CODE=en|it  CHROME_BIN=...  node tools/store-assets.js
-// Needs Playwright. Output: store/<lang>/
+// Needs Playwright.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -16,7 +17,6 @@ const OUT = path.join(root, 'store', LANG);
 const COPY = {
   en: {
     tagline: 'Open your laptop at the desk.<br>Your windows are in place.',
-    promo: 'Your windows go back<br>where they belong',
     names: { desk: 'Desk', laptop: 'Laptop only', room: 'Meeting room' },
     shots: [
       ['Open your laptop at the desk. Your windows are in place.', 'Each one returns to where it was on those screens, even after Chrome was closed. Changed your mind? Undo.'],
@@ -28,7 +28,6 @@ const COPY = {
   },
   it: {
     tagline: 'Apri il portatile alla scrivania.<br>Le finestre sono a posto.',
-    promo: 'Le finestre tornano<br>al loro posto',
     names: { desk: 'Scrivania', laptop: 'Solo portatile', room: 'Sala riunioni' },
     shots: [
       ['Apri il portatile alla scrivania. Le finestre sono a posto.', "Ognuna torna dov'era su quegli schermi, anche dopo aver chiuso Chrome. Hai cambiato idea? Annulla."],
@@ -148,17 +147,17 @@ function memory(now, currentKey, displays) {
     const compose = await ctx.newPage();
     const dims = (file) => { const b = fs.readFileSync(file); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
     const widthAt = (file, height) => Math.round(height * dims(file).w / dims(file).h);
-    const icon = uri(path.join(root, 'icons', 'icon128.png'));
+    const icon = uri(path.join(root, 'icons', 'icon.svg'), 'image/svg+xml');
     const brand = (left, top) => `<div class="brand" style="left:${left}px;top:${top}px"><img src="${icon}" alt=""><span>${CONFIG.brand}</span></div>`;
     const words = ([title, sub], left, top, width, size = 50) => `<div style="position:absolute;left:${left}px;top:${top}px;width:${width}px"><h2 style="font-size:${size}px">${title.split(/(?<=\.) /).map(part => `<span style="display:inline-block">${part}</span>`).join(' ')}</h2><p class="sub" style="font-size:22px;margin-top:20px">${sub}</p></div>`;
     const frame = (file, left, top, height) => `<div class="shot" style="left:${left}px;top:${top}px;width:${widthAt(file, height)}px;height:${height}px"><img src="${uri(file)}" alt=""></div>`;
-    const render = async (file, w, h, html, options = {}) => {
+    const render = async (file, w, h, html, { folder = OUT, ...options } = {}) => {
       await compose.setViewportSize({ width: w, height: h });
       await compose.setContent(options.bare ? page(w, h, html, '') : page(w, h, html));
       if (options.bare) await compose.addStyleTag({ content: 'html,body{background:transparent!important}' });
       await wait(300);
-      await compose.screenshot({ path: path.join(OUT, file), scale: 'css', ...(options.bare ? { omitBackground: true } : { type: 'jpeg', quality: 94 }) });
-      console.log('wrote', path.join('store', LANG, file));
+      await compose.screenshot({ path: path.join(folder, file), scale: 'css', ...(options.bare ? { omitBackground: true } : { type: 'jpeg', quality: 94 }) });
+      console.log('wrote', path.relative(root, path.join(folder, file)));
     };
 
     const [c1, c2, c3, c4, c5] = COPY.shots;
@@ -173,8 +172,12 @@ function memory(now, currentKey, displays) {
     await render('screenshot-3.jpg', 1280, 800, brand(64, 56) + words(c3, 64, 250, x0 - 64 - 40) + frame(popupShot, x0, 80, hp) + frame(layoutsShot, x0 + widthAt(popupShot, hp) - 40, 190, hl));
     await render('screenshot-4.jpg', 1280, 800, brand(64, 56) + words(c4, 64, 250, 500) + cut(appliedShot, 684, 60, 520, 800));
     await render('screenshot-5.jpg', 1280, 800, brand(64, 56) + words(c5, 64, 250, 500) + cut(darkShot, 684, 60, 520, 800));
-    await render('promo-small.jpg', 440, 280, `<div style="position:absolute;inset:0;padding:22px 24px"><div class="brand" style="position:static;font-size:19px"><img src="${icon}" alt="" style="width:32px;height:32px"><span>${CONFIG.brand}</span></div><h2 style="font-size:25px;margin-top:12px">${COPY.promo}</h2><img src="${demo}" style="width:300px;margin:12px 0 0 46px;display:block" alt=""></div>`);
-    await render('promo-marquee.jpg', 1400, 560, `<div style="position:absolute;left:72px;top:150px;width:620px"><div class="brand" style="position:static;margin-bottom:22px"><img src="${icon}" alt=""><span>${CONFIG.brand}</span></div><h2 style="font-size:42px;white-space:nowrap">${COPY.tagline}</h2></div><img class="demo" src="${demo}" style="left:690px;top:150px;width:650px" alt="">`);
+    await render('share.jpg', 1400, 560, `<div style="position:absolute;left:72px;top:150px;width:620px"><div class="brand" style="position:static;margin-bottom:22px"><img src="${icon}" alt=""><span>${CONFIG.brand}</span></div><h2 style="font-size:42px;white-space:nowrap">${COPY.tagline}</h2></div><img class="demo" src="${demo}" style="left:690px;top:150px;width:650px" alt="">`);
+    if (LANG === 'en') {
+      const name = size => `<div class="brand" style="position:static;font-size:${size}px;gap:${size * 0.4}px;font-weight:750;letter-spacing:-.03em"><img src="${icon}" alt="" style="width:${size * 1.25}px;height:${size * 1.25}px;border-radius:${size * 0.29}px"><span>${CONFIG.brand}</span></div>`;
+      await render('promo-small.jpg', 440, 280, `<div style="position:absolute;left:28px;top:24px">${name(38)}</div><img class="demo" src="${demo}" style="left:20px;top:92px;width:400px" alt="">`, { folder: path.dirname(OUT) });
+      await render('promo-marquee.jpg', 1400, 560, `<div style="position:absolute;left:96px;top:214px">${name(104)}</div><img class="demo" src="${demo}" style="left:590px;top:130px;width:740px" alt="">`, { folder: path.dirname(OUT) });
+    }
     // For the website, on a transparent background.
     for (const [file, source] of [['popup.png', backShot], ['screens.png', screensShot], ['layouts.png', appliedShot]]) {
       const height = 640; const pad = 44;

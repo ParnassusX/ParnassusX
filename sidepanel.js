@@ -1,5 +1,6 @@
-document.addEventListener('DOMContentLoaded', () => {
-  const { send, h, icon, preview, toast, summaryLine, applySummary, formatDate, promptDialog, plural } = UI;
+document.addEventListener('DOMContentLoaded', async () => {
+  const { send, h, icon, preview, toast, summaryLine, applySummary, formatDate, promptDialog, plural, siteLink } = UI;
+  await UI.ready();
 
   const tabs = [...document.querySelectorAll('.tab')];
   const panels = { presets: 'panel-presets', library: 'panel-library', screens: 'panel-screens', settings: 'panel-settings' };
@@ -408,15 +409,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // Version, and how to reach whoever makes it. Links appear once lib/config.js
   // has an address to point to.
   function renderAbout() {
-    const { brand, siteUrl, contactEmail, checkoutUrl } = WLM_CONFIG;
+    const { brand, contactEmail, checkoutUrl } = WLM_CONFIG;
     const { version } = chrome.runtime.getManifest();
-    const page = file => `${siteUrl.replace(/\/$/, '')}/${I18N.language() === 'it' ? 'it/' : ''}${file}`;
-    const link = (label, href) => h('a', { href, target: '_blank', rel: 'noreferrer', text: label });
     document.getElementById('about').replaceChildren(...[
       h('span', { text: `${brand} ${version}` }),
-      siteUrl && link(t('Privacy'), page('privacy.html')),
-      siteUrl && checkoutUrl && link(t('Terms of sale'), page('terms.html')),
-      contactEmail && link(t('Write to us'), `mailto:${contactEmail}?subject=${encodeURIComponent(`${brand} ${version}`)}`),
+      siteLink(t('Privacy policy'), 'privacy.html'),
+      checkoutUrl && siteLink(t('Terms of sale'), 'terms.html'),
+      contactEmail && h('a', { href: `mailto:${contactEmail}?subject=${encodeURIComponent(`${brand} ${version}`)}`, target: '_blank', rel: 'noreferrer', text: t('Write to us') }),
     ].filter(Boolean));
   }
 

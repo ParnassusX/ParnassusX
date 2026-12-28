@@ -37,9 +37,12 @@ Accendere tutto insieme al PC: in Chrome per Windows c'è un interruttore, nella
 
 ## I controlli prima di pubblicare
 
+- **Regole dello store**, lette alla fonte il 28 dicembre. Hanno cambiato tre cose. Sash registrava appena installata: ora mostra cosa ricorda e aspetta un sì, e prima di quello non conserva e non sposta niente. Un permesso non serviva: tolto. Icona e copertine rifatte come le vuole Google.
+- **Il consenso con pacchetti firmati**, installati e aggiornati da Chrome come fa lo store: chi non risponde non viene disturbato a ogni avvio, un aggiornamento normale non chiede niente, uno che conserva dati nuovi chiede di nuovo e nel frattempo si ferma.
 - **Sicurezza.** Il browser stesso le impedisce di contattare qualunque server (finché non c'è niente in vendita). Centomila backup malformati o ostili respinti; hanno trovato due modi di rompere l'importazione, corretti. Codice nei titoli delle pagine, indirizzi pericolosi, ordini da un sito: respinti.
 - **Segreti e dati personali**: nessuno, né nei file né nella storia del repository.
 - **Versioni di Chrome**: 159, 153 e 123, la più vecchia dichiarata (su questa senza la simulazione dei monitor, che non ha).
+- **Accessibilità**: zero problemi nelle pagine nuove dell'estensione (due lingue, chiaro e scuro), e si risponde anche con la sola tastiera.
 - **Sito**: zero problemi di accessibilità in 20 combinazioni, 100 su 100 per velocità e buone pratiche, nessuno script e nessun cookie.
 - **A ogni modifica**, su GitHub: test, pacchetto identico due volte, tutti i percorsi in un browser vero, e il sito online confrontato con quello approvato.
 
@@ -48,7 +51,7 @@ Accendere tutto insieme al PC: in Chrome per Windows c'è un interruttore, nella
 | Domanda | Risposta | Perché |
 |---|---|---|
 | Interessante? | **Per chi chiude il portatile la sera e lo riapre alla scrivania la mattina** | Lì Windows si arrende e Sash no. Per chi non chiude mai Chrome su Windows 11 aggiunge poco, oltre ai layout. |
-| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 245 controlli in Chrome su monitor simulati, 120 test sulla logica. |
+| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 268 controlli in Chrome su monitor simulati, 125 test sulla logica. |
 | Sicura per il lavoro? | **Sì** | Applicare un layout non chiude e non ricarica nulla. Tutto si annulla. |
 | Vendibile? | **Tecnicamente sì** | Prova, scadenza, acquisto e chiave provati contro una copia locale di Gumroad, mai contro quello vero. |
 | Regge un aggiornamento? | **Sì** | Pacchetto firmato, installato e aggiornato da Chrome, anche passando da gratis a in vendita: restano layout e posizioni, e chi l'aveva già tiene tutto gratis. |

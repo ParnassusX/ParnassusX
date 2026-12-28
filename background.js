@@ -3,7 +3,7 @@
 importScripts(
   'lib/config.js', 'lib/i18n.js', 'locales/it.js',
   'lib/layout.js', 'lib/arrange.js', 'lib/screens.js', 'lib/pro.js',
-  'background/windows.js', 'background/license.js', 'background/screens.js',
+  'background/windows.js', 'background/license.js', 'background/screens.js', 'background/consent.js',
 );
 
 const UNDO_LIMIT = 10;
@@ -186,6 +186,14 @@ async function runShortcut(index) {
 
 // ---- Message routing ----------------------------------------------------
 
+// Before the user has agreed to what is remembered, everything else is refused.
+async function answer(request) {
+  if (request.action === 'getConsent') return { agreed: await hasConsent() };
+  if (request.action === 'agree') return agree();
+  if (!await hasConsent()) return { success: false, message: t('Click the {brand} icon and agree to what it remembers first.', { brand: WLM_CONFIG.brand }) };
+  return dispatch(request);
+}
+
 function dispatch(request) {
   switch (request.action) {
     case 'captureLayout':
@@ -316,15 +324,14 @@ if (chrome.sidePanel) {
     .catch((error) => console.error('Error setting side panel behavior:', error));
 }
 
-chrome.runtime.onInstalled.addListener((details) => {
-  captureSoon(); // from now on this set of screens is remembered
-  if (details.reason === 'install') {
-    chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
-  }
+// After an update too, if its notice says something new.
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (await hasConsent()) captureSoon();
+  else if (reason === 'install' || reason === 'update') askForConsent();
 });
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  dispatch(request).then(response => {
+  answer(request).then(response => {
     // Every answer carries `status`; most handlers only say success or not.
     const normalized = { ...response };
     if (normalized.status === undefined) {
@@ -344,7 +351,9 @@ const SHORTCUT_INDEX = { 'apply-preset-1': 0, 'apply-preset-2': 1, 'apply-preset
 chrome.commands.onCommand.addListener((command) => {
   const index = SHORTCUT_INDEX[command];
   if (index === undefined) return;
-  runShortcut(index).then(result => {
+  hasConsent().then(async (yes) => {
+    if (!yes) return askForConsent();
+    const result = await runShortcut(index);
     if (!result.success) console.error(`Shortcut failed: ${result.message}`);
   }).catch(error => console.error(`Error handling command "${command}":`, error.message));
 });

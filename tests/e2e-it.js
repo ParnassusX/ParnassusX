@@ -34,7 +34,7 @@ main('Italian', async () => {
 
     const popup = await openPage('popup.html', 380, 640);
     const panel = await openPage('sidepanel.html', 400, 780);
-    await sw.evaluate(() => chrome.storage.local.clear());
+    await browser.forgetAll();
     const web = await pages();
     await sw.evaluate(url => chrome.windows.create({ url }).then(() => {}), web.base + '/a');
     await until(() => sw.evaluate(url => chrome.tabs.query({ status: 'complete' }).then(ts => ts.some(t => t.url === url)), web.base + '/a'), Boolean);
@@ -97,9 +97,17 @@ main('Italian', async () => {
     const banner = await panel.locator('#change-banner p').textContent();
     check('the undo banner is Italian', /Eliminato "Lavoro"/.test(banner), banner);
 
-    // ---- Welcome page ----
+    // ---- Welcome page, first as someone sees it who has not answered yet ----
+    await sw.evaluate(() => chrome.storage.local.remove('consent'));
     const welcome = await ctx.newPage();
     await welcome.goto(`chrome-extension://${browser.id}/welcome.html`); await wait(700);
+    const question = await welcome.locator('.notice').innerText();
+    check('the question before it starts is Italian', question.includes('cosa ricorda Sash') && question.includes('Accetto, inizia') && !/[{}]/.test(question), question);
+    const leftQuestion = await leftovers(welcome);
+    check('the question: no translatable English text is left', leftQuestion.length === 0, leftQuestion);
+    check('its link opens the Italian privacy policy', /\/it\/privacy\.html$/.test(await welcome.locator('.notice a').getAttribute('href')));
+    if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await welcome.screenshot({ path: path.join(SHOTS, 'it-question.png') }); }
+    await welcome.click('#agree'); await until(() => welcome.locator('#automatic').isVisible(), Boolean);
     const welcomeText = await welcome.evaluate(visibleStrings);
     check('welcome page headline is Italian', welcomeText.includes('Apri il portatile alla scrivania. Le finestre sono già a posto.'), welcomeText.slice(0, 5));
     const leftWelcome = await leftovers(welcome);

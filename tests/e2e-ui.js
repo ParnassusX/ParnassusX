@@ -17,7 +17,7 @@ main('Interface', async () => {
     const panel = await openPage('sidepanel.html', 400, 780);
     const storedNames = () => sw.evaluate(() => chrome.storage.local.get('presets')).then(d => Object.keys(d.presets || {}).sort());
 
-    await sw.evaluate(() => chrome.storage.local.clear());
+    await browser.forgetAll();
     await sw.evaluate(async (b) => {
       const w = await chrome.windows.create({ url: b + '/a' });
       await chrome.tabs.update(w.tabs[0].id, { pinned: true });
@@ -245,7 +245,7 @@ main('Interface', async () => {
     await welcome.close();
 
     // ---- Put back the layouts the screenshots use ----
-    await sw.evaluate(() => chrome.storage.local.clear());
+    await browser.forgetAll();
     for (const n of ['Alpha', 'Bravo', 'Charlie']) await send(popup, { action: 'saveCurrentLayout', presetName: n });
 
     // ---- Long lists render in pages ----

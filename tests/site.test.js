@@ -103,10 +103,11 @@ test('the privacy policy names what is stored, where, and the only request, when
 
 test('the store images exist at the sizes the Chrome Web Store asks for', () => {
   const size = file => { const b = fs.readFileSync(file); let i = 2; while (i < b.length) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); } return null; };
+  const store = path.join(__dirname, '..', 'store');
+  assert.deepEqual(size(path.join(store, 'promo-small.jpg')), [440, 280]);
+  assert.deepEqual(size(path.join(store, 'promo-marquee.jpg')), [1400, 560]);
   for (const lang of ['en', 'it']) {
-    const dir = path.join(__dirname, '..', 'store', lang);
+    const dir = path.join(store, lang);
     for (let n = 1; n <= 5; n++) assert.deepEqual(size(path.join(dir, `screenshot-${n}.jpg`)), [1280, 800], `${lang} screenshot ${n}`);
-    assert.deepEqual(size(path.join(dir, 'promo-small.jpg')), [440, 280]);
-    assert.deepEqual(size(path.join(dir, 'promo-marquee.jpg')), [1400, 560]);
   }
 });

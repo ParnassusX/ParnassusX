@@ -56,7 +56,9 @@ function extensionCopy(edits) {
   return dir;
 }
 
-async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = process.env.HEADED === '1', profile = null, args = [], locale, env } = {}) {
+// agreed: the user has already clicked "Agree and start". false leaves the
+// extension as it is right after the installation (tests/e2e-consent.js).
+async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = process.env.HEADED === '1', profile = null, args = [], locale, env, agreed = true } = {}) {
   const userData = profile || temporaryFolder('wlm-profile-');
   const ctx = await chromium.launchPersistentContext(userData, {
     headless: false, executablePath: process.env.CHROME_BIN || undefined, viewport: null, locale, env,
@@ -74,6 +76,7 @@ async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = process
     throw new Error(`the extension in ${extension} did not start. ${version} says: ${said.replace(/\s+/g, ' ').slice(0, 1500)}`);
   });
   const id = new URL(first.url()).host;
+  if (agreed) await first.evaluate(async () => { if (!await hasConsent()) await agree(); });
   const errors = [];
 
   // Extension pages live in pop-up windows, so closing browser windows does not
@@ -90,6 +93,12 @@ async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = process
     return page;
   }
   const worker = () => ctx.serviceWorkers().at(-1);
+  // As after the installation, with the answer already given.
+  const forgetAll = () => worker().evaluate(async () => {
+    const { consent } = await chrome.storage.local.get('consent');
+    await chrome.storage.local.clear();
+    await chrome.storage.local.set({ consent });
+  });
   const send = (page, message) => page.evaluate(m => new Promise(resolve => chrome.runtime.sendMessage(m, resolve)), message);
 
   // Talks to the browser through a page that is open: tests close windows too.
@@ -121,7 +130,7 @@ async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = process
     return until(workersRunning, n => n === 0, 5000);
   }
 
-  return { ctx, id, worker, openPage, send, monitors, putWorkerToSleep, errors, userData };
+  return { ctx, id, worker, openPage, send, forgetAll, monitors, putWorkerToSleep, errors, userData };
 }
 
 // ---- A desk with a laptop and a monitor ---------------------------------

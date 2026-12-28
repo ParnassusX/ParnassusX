@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const { send, h, icon, preview, toast, plural } = UI;
   const form = document.getElementById('save-form');
   const nameInput = document.getElementById('name');
@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
   chrome.storage.sync.get({ theme: 'system' }, ({ theme }) => {
     if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
   });
+  await UI.ready();
 
   // The window the user is working in. The popup itself is not a normal window.
   function lastFocusedWindowId() {
