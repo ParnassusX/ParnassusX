@@ -35,7 +35,10 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: Every flow in a real browser, on the package
-        run: EXTENSION_DIR=dist/extension node tests/run-e2e.js
+        env:
+          EXTENSION_DIR: dist/extension
+          CHROME_BIN: '' # GitHub sets it to its own Chrome, which refuses unpacked extensions
+        run: node tests/run-e2e.js
 
   website:
     runs-on: ubuntu-24.04
