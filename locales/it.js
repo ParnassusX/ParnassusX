@@ -236,6 +236,7 @@
   "The layout has no windows with web (http/https) tabs to save.": "Il layout non ha finestre con tab web (http/https) da salvare.",
   "The same, and close the other windows": "Lo stesso, e chiudi le altre finestre",
   "The same, and close the others except pinned": "Lo stesso, e chiudi le altre tranne quelle fissate",
+  "The sizes are the ones Chrome sees, after the {zoom}% zoom set in Windows.": "Le misure sono quelle che vede Chrome, dopo lo zoom del {zoom}% impostato in Windows.",
   "The trial is over": "La prova è finita",
   "The window you are using stays. Undo reopens the others.": "La finestra che stai usando resta. Annulla riapre le altre.",
   "Theme": "Tema",

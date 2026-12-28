@@ -5,8 +5,10 @@
 //   node tools/live-check.js simulated    simulated monitors that behave like
 //                                         Windows 11, to try this script
 //   node tools/live-check.js reopen       touches no screen: every window closed,
-//                                         Chrome still running, then opened again.
-//                                         Also on macOS and Linux
+//                                         Chrome still running, then opened again
+//   node tools/live-check.js eight        touches no screen: Chrome starts, and eight
+//                                         small windows open by themselves in place
+//                                         (these two also on macOS and Linux)
 // Add "brief" to tell only the last story without the extension.
 // It opens a separate Chrome with an empty profile: the browser in daily use is not
 // touched. The same story is told twice, first with the memory switched off, to see
@@ -24,7 +26,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 const { LAPTOP, DESK, check, wait, until, start, pages, temporaryFolder, main } = require('../tests/harness.js');
 
-const HOW = ['unplug', 'simulated', 'reopen'].includes(process.argv[2]) ? process.argv[2] : 'resolution';
+const HOW = ['unplug', 'simulated', 'reopen', 'eight'].includes(process.argv[2]) ? process.argv[2] : 'resolution';
 const CLOSE_PX = 3; // scaled screens round
 const BRIEF = process.argv.includes('brief');
 const WATCH_MS = 7000;
@@ -85,6 +87,40 @@ async function reopen() {
     check('Chrome reopens the window where it was closed, not where it belongs', close(reopened, moved), { reopened, moved });
     const back = await until(at, now => close(now, wanted), 9000);
     check('and Sash puts it back', close(back, wanted), { back, wanted });
+    check('no page reported an error', browser.errors.length === 0, browser.errors);
+  } finally { await browser.ctx.close(); web.close(); }
+}
+
+// What someone who follows prices wants in the morning: Chrome starts and eight
+// windows are there, side by side on the main screen, without a click.
+async function eight() {
+  const web = await pages();
+  const profile = temporaryFolder('wlm-profile-');
+  let browser = await start({ headed: true, profile });
+  try {
+    let page = await browser.openPage('popup.html', 360, 420);
+    const displays = await page.evaluate(() => chrome.system.display.getInfo().then(all => all.map(({ id, isPrimary, bounds, workArea }) => ({ id, isPrimary, bounds, workArea }))));
+    const { id: displayId, workArea: area } = displays.find(d => d.isPrimary);
+    const [width, height] = [Math.floor(area.width / 4), Math.floor(area.height / 2)];
+    const place = i => [area.left + (i % 4) * width, area.top + Math.floor(i / 4) * height, width, height];
+    const close = (a, b) => Boolean(a) && a.every((v, i) => Math.abs(v - b[i]) <= 8); // frames differ between systems
+
+    const ordinary = await page.evaluate(options => chrome.windows.create(options).then(async (w) => { await new Promise(r => setTimeout(r, 500)); const { width: got } = await chrome.windows.get(w.id); await chrome.windows.remove(w.id); return got; }), { url: `${web.base}/ordinary`, left: area.left, top: area.top, width, height });
+    console.log(`main screen ${area.width}x${area.height}: each window has to be ${width}x${height}. An ordinary one comes out ${ordinary} wide.`);
+    const windows = Array.from({ length: 8 }, (_, i) => { const [left, top] = place(i); return { left, top, width, height, displayId, compact: true, tabs: [{ url: `${web.base}/chart-${i + 1}`, title: `Chart ${i + 1}`, active: true }] }; });
+    await browser.send(page, { action: 'savePreset', presetName: 'Eight', layoutData: { displays, windows } });
+    const { current } = await browser.send(page, { action: 'getScreens' });
+    await browser.send(page, { action: 'setSetupAction', key: current, then: 'layout', layout: 'Eight' });
+    await browser.ctx.close();
+
+    const from = Date.now();
+    browser = await start({ headed: true, profile });
+    page = await browser.openPage('popup.html', 360, 420);
+    const open = () => page.evaluate(base => chrome.windows.getAll({ populate: true, windowTypes: ['popup'] }).then(ws => Object.fromEntries(ws.map(w => [(w.tabs[0].url || w.tabs[0].pendingUrl).replace(base, ''), [w.left, w.top, w.width, w.height]]))), web.base);
+    const ready = now => windows.every((_, i) => close(now[`/chart-${i + 1}`], place(i)));
+    const morning = await until(open, ready, 25000, 200);
+    check(`Chrome starts and all eight windows open in their place, with no click (after ${((Date.now() - from) / 1000).toFixed(1)} s)`, ready(morning), morning);
+    await wait(1500);
     check('no page reported an error', browser.errors.length === 0, browser.errors);
   } finally { await browser.ctx.close(); web.close(); }
 }
@@ -283,4 +319,4 @@ const measure = async () => {
   }
 };
 
-main(`Live check (${HOW})`, HOW === 'reopen' ? reopen : measure);
+main(`Live check (${HOW})`, { reopen, eight }[HOW] || measure);

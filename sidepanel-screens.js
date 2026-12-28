@@ -58,11 +58,16 @@ const ScreensTab = (() => {
       card.append(h('p', { class: 'muted', text: t('Nothing is remembered yet. Move a window and it will show up here.') }));
       return;
     }
+    // Chrome measures a screen after the zoom of the system: a Full HD laptop at
+    // 125% is 1536 pixels wide to it, which looks wrong to whoever knows the screen.
+    const zoom = Math.round(devicePixelRatio * 100);
+    const zoomed = zoom > 100 && navigator.userAgentData && navigator.userAgentData.platform === 'Windows';
     card.append(
       drawing(setup, { width: 340, height: 130 }),
       h('div', { class: 'row' },
         h('div', { class: 'grow' }, h('div', { class: 'preset-name', text: setup.title }), h('div', { class: 'preset-meta', text: `${setup.detail} · ${t('{windows} remembered', { windows: plural(setup.places.length, 'window') })}` })),
         h('button', { class: 'btn btn-ghost btn-icon', type: 'button', title: t('Rename'), 'aria-label': t('Rename {name}', { name: setup.title }), onclick: () => rename(setup) }, icon('rename'))),
+      ...(zoomed ? [h('p', { class: 'muted small', id: 'zoom-note', text: t('The sizes are the ones Chrome sees, after the {zoom}% zoom set in Windows.', { zoom }) })] : []),
       h('label', { class: 'toggle' }, h('span', { text: t('When these screens connect or Chrome starts') }), actionMenu(setup)));
   }
 

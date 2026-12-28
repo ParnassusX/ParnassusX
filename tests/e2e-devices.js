@@ -26,6 +26,14 @@ async function mixedScales() {
     await d.monitors.plug({ left: monitor.left, top: monitor.top, width: 3840, height: 2160, devicePixelRatio: 1.5 });
     const back = await until(now, windows => close(windows, home));
     check('screens with different scaling: every window is back within 2 pixels', close(back, home), { home, back });
+
+    // On Windows the sizes need a word of explanation.
+    await d.ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => ({ platform: 'Windows' }) }));
+    const panel = await d.openPage('sidepanel.html', 400, 800);
+    await panel.reload();
+    await panel.click('#tab-screens');
+    const note = await panel.locator('#zoom-note').textContent({ timeout: 5000 }).catch(() => 'missing');
+    check('on Windows the panel says that sizes are measured after the zoom', /\b(150|200)% zoom/.test(note), note);
   } finally { await d.close(); }
 }
 
