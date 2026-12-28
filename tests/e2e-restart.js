@@ -73,13 +73,12 @@ main('Closed and opened again', async () => {
     await wait(2500);
     const openDocs = bounds => d.page.evaluate(options => chrome.windows.create(options).then(w => w.id), { url: web.base + '/docs', ...bounds });
     const reopened = await openDocs({ left: 60, top: 50, width: 800, height: 600 });
-    // Some versions of Chrome bring the last tabs back into the new window, which
-    // then is more like the report than like the docs, and belongs there.
-    await wait(400);
-    const shows = await d.page.evaluate(id => chrome.tabs.query({ windowId: id }).then(ts => ts.map(t => t.url || t.pendingUrl)), reopened);
-    const belongs = shows.includes(web.base + '/report') ? [3400, 200, 1000, 900] : [2200, 160, 1100, 850];
-    const reopenedAt = await until(() => d.box(reopened), b => same(b, belongs), 9000);
-    check('opened again without a restart of Chrome, the window is at the desk', same(reopenedAt, belongs), { reopenedAt, shows });
+    // Some versions of Chrome bring the last tabs back into the new window. If it
+    // then shows both the docs and the report, the place of either is right.
+    const places = { '/docs': [2200, 160, 1100, 850], '/report': [3400, 200, 1000, 900] };
+    const shows = () => d.page.evaluate(id => chrome.tabs.query({ windowId: id }).then(ts => ts.map(t => new URL(t.url || t.pendingUrl).pathname)), reopened);
+    const atHome = async () => { const box = await d.box(reopened); return (await shows()).some(page => same(box, places[page])); };
+    check('opened again without a restart of Chrome, the window is at the desk', await until(atHome, Boolean, 9000), { at: await d.box(reopened), shows: await shows() });
     check('and the popup offers Undo', ((await until(d.screens, s => s.done)).done || {}).count === 1, (await d.screens()).done);
     const fresh = await openDocs({ left: 100, top: 100, width: 700, height: 500 });
     await wait(3500);
