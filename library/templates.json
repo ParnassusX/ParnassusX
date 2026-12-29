@@ -1,0 +1,571 @@
+{
+ "jobs": {
+  "code": {
+   "en": "Code",
+   "it": "Programmazione"
+  },
+  "write": {
+   "en": "Writing",
+   "it": "Scrittura"
+  },
+  "plan": {
+   "en": "Planning",
+   "it": "Pianificazione"
+  },
+  "present": {
+   "en": "Presenting",
+   "it": "Presentazioni"
+  },
+  "read": {
+   "en": "Reading",
+   "it": "Lettura"
+  },
+  "meet": {
+   "en": "Meetings",
+   "it": "Riunioni"
+  },
+  "day": {
+   "en": "Every day",
+   "it": "Ogni giorno"
+  },
+  "markets": {
+   "en": "Markets",
+   "it": "Mercati"
+  }
+ },
+ "templates": [
+  {
+   "id": "code-review",
+   "job": "code",
+   "en": {
+    "name": "Code review",
+    "what": "Pull requests on the left, reference docs on the right. Good for reviewing a change while reading the spec."
+   },
+   "it": {
+    "name": "Revisione del codice",
+    "what": "Pull request a sinistra, documentazione di riferimento a destra. Ottimo per rivedere una modifica leggendo le specifiche."
+   },
+   "screens": [
+    {
+     "left": 0,
+     "top": 0,
+     "width": 1920,
+     "height": 1080,
+     "primary": true
+    }
+   ],
+   "windows": [
+    {
+     "screen": 0,
+     "x": 0,
+     "y": 0,
+     "w": 0.5,
+     "h": 1,
+     "pages": [
+      {
+       "url": "https://github.com/pulls?q=is%3Aopen+is%3Apr+review-requested%3A%40me",
+       "title": "Review requested"
+      },
+      {
+       "url": "https://github.com/notifications",
+       "title": "Notifications"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.5,
+     "y": 0,
+     "w": 0.5,
+     "h": 1,
+     "pages": [
+      {
+       "url": "https://developer.mozilla.org/en-US/docs/Web/API",
+       "title": "Web APIs - MDN"
+      },
+      {
+       "url": "https://nodejs.org/docs/latest/api/",
+       "title": "Node.js API docs"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "writing-with-sources",
+   "job": "write",
+   "en": {
+    "name": "Writing with sources",
+    "what": "Draft in a large window on the left, with the research notes and the bibliography on the right."
+   },
+   "it": {
+    "name": "Scrittura con fonti",
+    "what": "Bozza in una finestra grande a sinistra, con appunti di ricerca e bibliografia a destra."
+   },
+   "screens": [
+    {
+     "left": 0,
+     "top": 0,
+     "width": 1920,
+     "height": 1080,
+     "primary": true
+    }
+   ],
+   "windows": [
+    {
+     "screen": 0,
+     "x": 0,
+     "y": 0,
+     "w": 0.625,
+     "h": 1,
+     "pages": [
+      {
+       "url": "https://docs.google.com/document/u/0/",
+       "title": "Draft"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.625,
+     "y": 0,
+     "w": 0.375,
+     "h": 0.5,
+     "pages": [
+      {
+       "url": "https://scholar.google.com/",
+       "title": "Google Scholar"
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/Main_Page",
+       "title": "Wikipedia"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.625,
+     "y": 0.5,
+     "w": 0.375,
+     "h": 0.5,
+     "pages": [
+      {
+       "url": "https://www.zotero.org/",
+       "title": "Zotero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "daily-planning",
+   "job": "plan",
+   "en": {
+    "name": "Daily planning",
+    "what": "Calendar and mail side by side, with the task list pinned in the mail window."
+   },
+   "it": {
+    "name": "Pianificazione",
+    "what": "Calendario e posta affiancati, con l'elenco delle attività fissato nella finestra della posta."
+   },
+   "screens": [
+    {
+     "left": 0,
+     "top": 0,
+     "width": 1920,
+     "height": 1080,
+     "primary": true
+    }
+   ],
+   "windows": [
+    {
+     "screen": 0,
+     "x": 0,
+     "y": 0,
+     "w": 0.5,
+     "h": 1,
+     "pages": [
+      {
+       "url": "https://calendar.google.com/",
+       "title": "Calendar"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.5,
+     "y": 0,
+     "w": 0.5,
+     "h": 1,
+     "pages": [
+      {
+       "url": "https://mail.google.com/",
+       "title": "Inbox"
+      },
+      {
+       "url": "https://todoist.com/app",
+       "title": "Tasks"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "presentation-prep",
+   "job": "present",
+   "en": {
+    "name": "Presentation prep",
+    "what": "Slides in a large window, speaker notes and a timer in a narrow window on the right."
+   },
+   "it": {
+    "name": "Presentazione",
+    "what": "Slide in una finestra grande, note del relatore e timer in una finestra stretta a destra."
+   },
+   "screens": [
+    {
+     "left": 0,
+     "top": 0,
+     "width": 1920,
+     "height": 1080,
+     "primary": true
+    }
+   ],
+   "windows": [
+    {
+     "screen": 0,
+     "x": 0,
+     "y": 0,
+     "w": 0.7292,
+     "h": 1,
+     "pages": [
+      {
+       "url": "https://docs.google.com/presentation/u/0/",
+       "title": "Slides"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.7292,
+     "y": 0,
+     "w": 0.2708,
+     "h": 1,
+     "pages": [
+      {
+       "url": "https://docs.google.com/document/u/0/",
+       "title": "Speaker notes"
+      },
+      {
+       "url": "https://www.timeanddate.com/timer/",
+       "title": "Timer"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reading-session",
+   "job": "read",
+   "en": {
+    "name": "Reading session",
+    "what": "A single window for long reads: the reading list pinned on the left, articles in tabs."
+   },
+   "it": {
+    "name": "Lettura",
+    "what": "Una sola finestra per le letture lunghe: l'elenco di lettura fissato, gli articoli nei tab."
+   },
+   "screens": [
+    {
+     "left": 0,
+     "top": 0,
+     "width": 1920,
+     "height": 1080,
+     "primary": true
+    }
+   ],
+   "windows": [
+    {
+     "screen": 0,
+     "x": 0,
+     "y": 0,
+     "w": 1,
+     "h": 1,
+     "pages": [
+      {
+       "url": "https://news.ycombinator.com/",
+       "title": "Hacker News"
+      },
+      {
+       "url": "https://en.wikipedia.org/wiki/Systems_theory",
+       "title": "Systems theory"
+      },
+      {
+       "url": "https://arxiv.org/list/cs.HC/recent",
+       "title": "arXiv cs.HC"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "meeting-focus",
+   "job": "meet",
+   "en": {
+    "name": "Meeting focus",
+    "what": "Video call on the left two-thirds, shared notes and the agenda on the right."
+   },
+   "it": {
+    "name": "Riunione",
+    "what": "Videochiamata nei due terzi a sinistra, note condivise e agenda a destra."
+   },
+   "screens": [
+    {
+     "left": 0,
+     "top": 0,
+     "width": 1920,
+     "height": 1080,
+     "primary": true
+    }
+   ],
+   "windows": [
+    {
+     "screen": 0,
+     "x": 0,
+     "y": 0,
+     "w": 0.6667,
+     "h": 1,
+     "pages": [
+      {
+       "url": "https://meet.google.com/",
+       "title": "Meet"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.6667,
+     "y": 0,
+     "w": 0.3333,
+     "h": 1,
+     "pages": [
+      {
+       "url": "https://docs.google.com/document/u/0/",
+       "title": "Meeting notes"
+      },
+      {
+       "url": "https://calendar.google.com/",
+       "title": "Agenda"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "start-of-the-day",
+   "job": "day",
+   "en": {
+    "name": "Start of the day",
+    "what": "Claude Code in a large window with mail and calendar behind it, WhatsApp and Slack beside it. Let it open by itself on your screens and it is ready when Chrome starts."
+   },
+   "it": {
+    "name": "Inizio giornata",
+    "what": "Claude Code in una finestra grande, con posta e calendario dietro, WhatsApp e Slack a fianco. Fallo aprire da solo sui tuoi schermi ed è pronto quando parte Chrome."
+   },
+   "screens": [
+    {
+     "left": 0,
+     "top": 0,
+     "width": 1920,
+     "height": 1080,
+     "primary": true
+    }
+   ],
+   "windows": [
+    {
+     "screen": 0,
+     "x": 0,
+     "y": 0,
+     "w": 0.625,
+     "h": 1,
+     "pages": [
+      {
+       "url": "https://claude.ai/code",
+       "title": "Claude Code"
+      },
+      {
+       "url": "https://mail.google.com/",
+       "title": "Gmail"
+      },
+      {
+       "url": "https://calendar.google.com/",
+       "title": "Google Calendar"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.625,
+     "y": 0,
+     "w": 0.375,
+     "h": 0.5,
+     "compact": true,
+     "pages": [
+      {
+       "url": "https://web.whatsapp.com/",
+       "title": "WhatsApp"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.625,
+     "y": 0.5,
+     "w": 0.375,
+     "h": 0.5,
+     "compact": true,
+     "pages": [
+      {
+       "url": "https://app.slack.com/client",
+       "title": "Slack"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "markets-eight-windows",
+   "job": "markets",
+   "en": {
+    "name": "Markets, eight windows",
+    "what": "Four charts, a market map, news and the economic calendar in eight compact windows on one screen. Put your own symbols in, then press Update."
+   },
+   "it": {
+    "name": "Mercati, otto finestre",
+    "what": "Quattro grafici, una mappa del mercato, notizie e calendario economico in otto finestre compatte su un solo schermo. Metti i tuoi titoli, poi premi Aggiorna."
+   },
+   "screens": [
+    {
+     "left": 0,
+     "top": 0,
+     "width": 1920,
+     "height": 1080,
+     "primary": true
+    }
+   ],
+   "windows": [
+    {
+     "screen": 0,
+     "x": 0,
+     "y": 0,
+     "w": 0.25,
+     "h": 0.5,
+     "compact": true,
+     "pages": [
+      {
+       "url": "https://www.tradingview.com/chart/?symbol=SP%3ASPX",
+       "title": "S&P 500 - TradingView"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.25,
+     "y": 0,
+     "w": 0.25,
+     "h": 0.5,
+     "compact": true,
+     "pages": [
+      {
+       "url": "https://www.tradingview.com/chart/?symbol=NASDAQ%3ANDX",
+       "title": "Nasdaq 100 - TradingView"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.5,
+     "y": 0,
+     "w": 0.25,
+     "h": 0.5,
+     "compact": true,
+     "pages": [
+      {
+       "url": "https://www.tradingview.com/chart/?symbol=FX%3AEURUSD",
+       "title": "EUR/USD - TradingView"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.75,
+     "y": 0,
+     "w": 0.25,
+     "h": 0.5,
+     "compact": true,
+     "pages": [
+      {
+       "url": "https://www.tradingview.com/chart/?symbol=BITSTAMP%3ABTCUSD",
+       "title": "Bitcoin - TradingView"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0,
+     "y": 0.5,
+     "w": 0.25,
+     "h": 0.5,
+     "compact": true,
+     "pages": [
+      {
+       "url": "https://finviz.com/map.ashx",
+       "title": "Market map - Finviz"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.25,
+     "y": 0.5,
+     "w": 0.25,
+     "h": 0.5,
+     "compact": true,
+     "pages": [
+      {
+       "url": "https://finance.yahoo.com/",
+       "title": "Yahoo Finance"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.5,
+     "y": 0.5,
+     "w": 0.25,
+     "h": 0.5,
+     "compact": true,
+     "pages": [
+      {
+       "url": "https://www.investing.com/economic-calendar/",
+       "title": "Economic calendar - Investing.com"
+      }
+     ]
+    },
+    {
+     "screen": 0,
+     "x": 0.75,
+     "y": 0.5,
+     "w": 0.25,
+     "h": 0.5,
+     "compact": true,
+     "pages": [
+      {
+       "url": "https://www.cnbc.com/markets/",
+       "title": "Markets - CNBC"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

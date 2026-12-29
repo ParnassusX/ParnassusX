@@ -2,9 +2,9 @@
 // or ask for a login: that is fine, a person would get in. A page that is gone, or
 // a site that no longer has an address, is not.
 //   node tools/check-library-links.js
-const library = require('../library/presets.json');
+const { templates } = require('../library/templates.json');
 
-const pages = [...new Set(library.presets.flatMap(p => p.layout.windows.flatMap(w => w.tabs.map(tab => tab.url))))];
+const pages = [...new Set(templates.flatMap(({ windows }) => windows.flatMap(win => win.pages.map(({ url }) => url))))];
 const headers = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', accept: 'text/html' };
 
 async function look(url) {

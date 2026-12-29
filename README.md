@@ -52,7 +52,7 @@ To try it: `npm run package`, open `chrome://extensions`, turn on Developer mode
 | `background.js`, `background/` | The service worker: saved layouts, moving windows, watching screens, the license, the user's consent. |
 | `popup.*`, `sidepanel*`, `welcome.*`, `style.css`, `lib/ui.js`, `lib/preview.js` | The interface. |
 | `lib/i18n.js`, `locales/`, `_locales/` | Translation. A test fails when a string is missing or unused. |
-| `library/presets.json` | The ready-made layouts. |
+| `library/templates.json` | The ready-made layouts. |
 | `tests/` | Unit tests, and end-to-end tests with a harness that plugs and unplugs monitors. |
 | `site/`, `store/`, `tools/` | Website, store images, and the scripts that generate them. |
 | `docs/` | [Launch steps](docs/LAUNCH.md), [how it sells](docs/MONETIZATION.md), [verdict](docs/READINESS.md), [store texts](docs/STORE-LISTING.md), earlier reviews. `docs/strategy/` holds early concept notes that do not describe what is built. |

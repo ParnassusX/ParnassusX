@@ -9,6 +9,7 @@ const os = require('os');
 const path = require('path');
 const { start, wait, until } = require('../tests/harness.js');
 const CONFIG = require('../lib/config.js');
+const SHAPES = require('../lib/shapes.js');
 
 const root = path.resolve(__dirname, '..');
 const LANG = process.env.LANG_CODE || 'en';
@@ -94,10 +95,11 @@ function memory(now, currentKey, displays) {
     const run = (fn, arg) => sw.evaluate(fn, arg);
 
     // ---- Realistic content, then one state per screenshot ----
-    const library = JSON.parse(fs.readFileSync(path.join(root, 'library', 'presets.json'), 'utf8')).presets;
-    const nameOf = (id) => { const item = library.find(x => x.id === id); return (item.translations && item.translations[LANG] && item.translations[LANG].name) || item.name; };
+    const { templates } = require('../library/templates.json');
+    const byId = id => templates.find(template => template.id === id);
+    const nameOf = id => byId(id)[LANG].name;
     for (const id of ['code-review', 'start-of-the-day', 'markets-eight-windows', 'daily-planning', 'meeting-focus']) {
-      await send(panel, { action: 'installPreset', presetName: nameOf(id), layoutData: library.find(x => x.id === id).layout });
+      await send(panel, { action: 'installPreset', presetName: nameOf(id), layoutData: SHAPES.asDrawn(byId(id)) });
     }
     for (const [i, id] of ['code-review', 'daily-planning', 'meeting-focus'].entries()) await send(panel, { action: 'setShortcutSlot', index: i + 1, presetName: nameOf(id) });
     await until(() => send(panel, { action: 'getScreens' }), s => s.current);

@@ -67,7 +67,7 @@ main('Safety', async () => {
     await web.goto(base + '/page');
     const order = await web.evaluate(id => (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage ? 'no way to talk to it' : new Promise(resolve => chrome.runtime.sendMessage(id, { action: 'getPresets' }, answer => resolve(answer ? 'answered' : 'no answer')))), d.id);
     check('a web page cannot talk to it', order !== 'answered', order);
-    const file2 = await web.evaluate(id => fetch(`chrome-extension://${id}/library/presets.json`).then(() => 'read', () => 'refused'), d.id);
+    const file2 = await web.evaluate(id => fetch(`chrome-extension://${id}/library/templates.json`).then(() => 'read', () => 'refused'), d.id);
     check('nor read its files, so it cannot tell that it is installed', file2 === 'refused', file2);
     const errors = d.errors.filter(text => !/leak-from|Content Security Policy|Failed to fetch/i.test(text)); // the attempts above
     check('no other error', errors.length === 0, errors);

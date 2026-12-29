@@ -46,7 +46,7 @@ function temporaryFolder(prefix) {
 function extensionCopy(edits) {
   const dir = temporaryFolder('wlm-ext-');
   for (const entry of ['manifest.json', 'background.js', 'background', 'lib', 'locales', '_locales', 'icons', 'library', 'style.css',
-    'popup.html', 'popup.js', 'sidepanel.html', 'sidepanel.js', 'sidepanel-screens.js', 'welcome.html', 'welcome.js']) {
+    'popup.html', 'popup.js', 'sidepanel.html', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-programs.js', 'welcome.html', 'welcome.js']) {
     fs.cpSync(path.join(EXT_DIR, entry), path.join(dir, entry), { recursive: true });
   }
   for (const [file, edit] of Object.entries(edits)) {

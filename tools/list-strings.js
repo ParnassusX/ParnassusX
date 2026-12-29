@@ -6,8 +6,8 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const SCRIPTS = ['background.js', 'background/windows.js', 'background/screens.js', 'background/license.js', 'background/consent.js',
-  'popup.js', 'sidepanel.js', 'sidepanel-screens.js', 'welcome.js',
+const SCRIPTS = ['background.js', 'background/windows.js', 'background/programs.js', 'background/screens.js', 'background/license.js', 'background/consent.js',
+  'popup.js', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-programs.js', 'welcome.js',
   'lib/ui.js', 'lib/layout.js', 'lib/preview.js', 'lib/screens.js', 'lib/pro.js'];
 const PAGES = ['popup.html', 'sidepanel.html', 'welcome.html'];
 
@@ -41,7 +41,7 @@ function pageKeys() {
 
 // Words built at run time: counts, and the window states shown in the tab list.
 const DYNAMIC = [];
-for (const word of ['window', 'tab', 'screen', 'layout', 'day']) DYNAMIC.push(`{n} ${word}`, `{n} ${word}s`);
+for (const word of ['window', 'tab', 'program', 'screen', 'layout', 'day']) DYNAMIC.push(`{n} ${word}`, `{n} ${word}s`);
 DYNAMIC.push('maximized', 'fullscreen');
 
 function allKeys() {

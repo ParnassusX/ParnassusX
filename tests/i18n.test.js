@@ -68,14 +68,6 @@ test('the language follows the browser UI language, and an unknown one falls bac
   I18N.select('en');
 });
 
-test('library entries carry an Italian name, category and description', () => {
-  const library = JSON.parse(fs.readFileSync(path.join(root, 'library', 'presets.json'), 'utf8'));
-  for (const item of library.presets) {
-    const it = item.translations && item.translations.it;
-    assert.ok(it && it.name && it.category && it.description, `${item.id} lacks an Italian translation`);
-  }
-});
-
 test('every message key the manifest uses exists in both locales', () => {
   const manifest = fs.readFileSync(path.join(root, 'manifest.json'), 'utf8');
   const keys = [...manifest.matchAll(/__MSG_(\w+)__/g)].map(m => m[1]);

@@ -219,6 +219,7 @@ input[type="text"]:focus, input[type="search"]:focus { border-color: var(--accen
 .preview .win.hue-190 { --h: 190; }
 .preview .win.hue-142 { --h: 142; }
 .preview .win.hue-290 { --h: 290; }
+.preview .win.program { fill: light-dark(#6b7090, #9aa1c4); stroke: light-dark(#454a66, #ccd1ea); }
 .preset:hover .preview .win, .quick-item:hover .preview .win { transform: scale(1.05); }
 
 /* ---- Menus ---- */
@@ -288,6 +289,12 @@ dialog.dialog::backdrop { background: rgba(8, 10, 24, 0.5); }
 .status-line .icon { color: var(--accent); }
 .status-line.off .icon { color: var(--text-muted); }
 
+/* ---- Other programs in a layout ---- */
+.program-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.program-list .choice span { min-width: 0; }
+.program-list .choice small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.btn { text-decoration: none; }
+
 /* ---- Settings ---- */
 .choice {
   display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--border);
@@ -324,8 +331,21 @@ kbd {
 }
 .badge-key { display: inline-flex; align-items: center; gap: 3px; }
 .badge-key .icon { width: 13px; height: 13px; }
-.library-grid { display: flex; flex-direction: column; gap: 10px; }
-.library-card .preset-body p { font-size: 13px; color: var(--text-muted); }
+
+/* ---- Library: ready-made layouts, two or more in a row when there is room ---- */
+.library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.library-card {
+  display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px; box-shadow: var(--shadow);
+  transition: box-shadow 160ms, border-color 160ms;
+}
+.library-card:hover { box-shadow: var(--shadow-lift); border-color: var(--border-control); }
+.library-card .preview { width: 100%; height: auto; }
+.library-card h3 { font-size: 14px; }
+.library-card p { font-size: 13px; color: var(--text-muted); }
+.library-others summary { cursor: pointer; font-weight: 600; padding: 8px 2px; }
+#library-list > h2:not(:first-child) { margin-top: 10px; }
 
 /* ---- Tab list inside a preset card ---- */
 .tab-details { grid-column: 1 / -1; font-size: 13px; }

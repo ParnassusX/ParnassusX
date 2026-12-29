@@ -25,6 +25,9 @@
     "system.display",
     "sidePanel"
   ],
+  "optional_permissions": [
+    "nativeMessaging"
+  ],
   "optional_host_permissions": [
     "https://api.gumroad.com/*"
   ],

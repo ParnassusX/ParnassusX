@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { EXT_DIR, check, wait, start, pages, main } = require('./harness.js');
+const SHAPES = require('../lib/shapes.js');
 
 main('Layouts', async () => {
   const web = await pages();
@@ -89,10 +90,11 @@ main('Layouts', async () => {
     check('names after rename and duplicate', names.includes('Deep work') && names.includes('Deep work (copy)'), names);
 
     // ---- Library: install and apply a built-in layout ----
-    const lib = JSON.parse(fs.readFileSync(path.join(EXT_DIR, 'library', 'presets.json'), 'utf8')).presets;
-    const installed = await send(panel, { action: 'installPreset', presetName: lib[0].name, layoutData: lib[0].layout });
+    const [template] = JSON.parse(fs.readFileSync(path.join(EXT_DIR, 'library', 'templates.json'), 'utf8')).templates;
+    const readyMade = { action: 'installPreset', presetName: template.en.name, layoutData: SHAPES.asDrawn(template) };
+    const installed = await send(panel, readyMade);
     check('library preset installs', installed.success === true, installed);
-    const again = await send(panel, { action: 'installPreset', presetName: lib[0].name, layoutData: lib[0].layout });
+    const again = await send(panel, readyMade);
     check('installing the same library preset twice gets a unique name', again.success === true, again);
 
     // ---- Import rejects file: URLs, apply of stored file: presets is refused ----

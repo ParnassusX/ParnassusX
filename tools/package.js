@@ -15,7 +15,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'u
 // manifest, the pages and the scripts mention is in here.
 const SHIPPED = [
   'manifest.json', 'background.js', 'background', 'lib', 'locales', '_locales', 'library', 'style.css', 'LICENSE',
-  'popup.html', 'popup.js', 'sidepanel.html', 'sidepanel.js', 'sidepanel-screens.js', 'welcome.html', 'welcome.js',
+  'popup.html', 'popup.js', 'sidepanel.html', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-programs.js', 'welcome.html', 'welcome.js',
   'icons/icon16.png', 'icons/icon48.png', 'icons/icon128.png', 'icons/demo.svg',
 ];
 
@@ -53,12 +53,14 @@ function problems(config = CONFIG) {
 
 // The manifest that ships: with the website, so Chrome can link to it. Until
 // there is something to buy, without access to Gumroad, and with a policy by
-// which Chrome itself stops the extension from contacting any server.
+// which Chrome itself stops the extension from contacting any server. Until Sash
+// Programs can be downloaded, without the permission to talk to it.
 function shippedManifest(config = CONFIG) {
-  const { optional_host_permissions, content_security_policy: { extension_pages: policy }, ...rest } = manifest;
+  const { optional_permissions, optional_host_permissions, content_security_policy: { extension_pages: policy }, ...rest } = manifest;
   const sale = PRO.forSale(config);
   return {
     ...rest,
+    ...(config.programsUrl ? { optional_permissions } : {}),
     ...(sale ? { optional_host_permissions } : {}),
     content_security_policy: { extension_pages: sale ? policy : policy.replace(/ https:[^; ]+/g, '') },
     ...(config.siteUrl ? { homepage_url: config.siteUrl } : {}),

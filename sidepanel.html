@@ -32,8 +32,11 @@
     </section>
 
     <section id="panel-library" class="tab-panel stack" role="tabpanel" aria-labelledby="tab-library" hidden>
-      <p class="muted">Ready-made layouts for common work. They are scaled to your screen when you add and apply them.</p>
-      <div id="library-list" class="library-grid"></div>
+      <div class="row">
+        <p class="muted grow">Ready-made layouts, drawn on your screens.</p>
+        <select id="job" aria-label="Kind of work"></select>
+      </div>
+      <div id="library-list" class="stack"></div>
     </section>
 
     <section id="panel-screens" class="tab-panel stack" role="tabpanel" aria-labelledby="tab-screens" hidden>
@@ -126,10 +129,13 @@
   <script src="lib/i18n.js"></script>
   <script src="locales/it.js"></script>
   <script src="lib/pages.js"></script>
+  <script src="lib/programs.js"></script>
   <script src="lib/layout.js"></script>
+  <script src="lib/shapes.js"></script>
   <script src="lib/preview.js"></script>
   <script src="lib/ui.js"></script>
   <script src="sidepanel-screens.js"></script>
+  <script src="sidepanel-programs.js"></script>
   <script src="sidepanel.js"></script>
 </body>
 </html>

@@ -2,8 +2,8 @@
 // moved in background/windows.js, screens are watched in background/screens.js.
 importScripts(
   'lib/config.js', 'lib/i18n.js', 'locales/it.js',
-  'lib/pages.js', 'lib/layout.js', 'lib/arrange.js', 'lib/shapes.js', 'lib/screens.js', 'lib/pro.js',
-  'background/windows.js', 'background/license.js', 'background/screens.js', 'background/consent.js',
+  'lib/pages.js', 'lib/programs.js', 'lib/layout.js', 'lib/arrange.js', 'lib/shapes.js', 'lib/screens.js', 'lib/pro.js',
+  'background/windows.js', 'background/programs.js', 'background/license.js', 'background/screens.js', 'background/consent.js',
 );
 
 const UNDO_LIMIT = 10;
@@ -131,10 +131,12 @@ async function applyPreset(presetName, { keepWindowId, behavior, raise, gentle, 
     raise,
   });
   if (!result.success) return result;
+  if (layout.programs) startPrograms(layout, presetName, { fit: settings.fitToScreens });
 
   claimWindows(presetName, result.filled).catch(() => {}); // not waited for: this may run inside its queue
   updatePresetStore(p => WLM.markUsed(p, presetName, Date.now())).catch(() => {});
-  return { success: true, message: `${t('Applied "{name}".', { name: presetName })} ${whatHappened(result)}`, changed: result.changed };
+  const programs = layout.programs ? ` ${t('Its programs: {programs}.', { programs: layout.programs.map(program => program.name).join(', ') })}` : '';
+  return { success: true, message: `${t('Applied "{name}".', { name: presetName })} ${whatHappened(result)}${programs}`, changed: result.changed, programs: Boolean(layout.programs) };
 }
 
 // A layout saved from the windows that are open now: those are its windows.
@@ -228,8 +230,9 @@ function dispatch(request) {
         }).then(asResponse).then(response => saved(WLM.validatePresetName(request.presetName), response));
       });
     case 'updateCurrentLayout':
-      return captureCurrentWindowLayout().then(layout => {
+      return captureCurrentWindowLayout().then(async (layout) => {
         if (layout.error) return { status: 'error', success: false, message: layout.error };
+        layout.programs = await programsWhereTheyAre(((await getPresets())[request.presetName] || {}).programs);
         return updatePresetStore((p, now) =>
           undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, layout, now))).then(asResponse).then(response => saved(request.presetName, response));
       });
@@ -263,7 +266,7 @@ function dispatch(request) {
         undoable(t('Changed the windows of "{name}"', { name: request.presetName }), WLM.setCompact(p, request.presetName, request.windowIndex, request.compact === true, now))).then(asResponse);
     case 'installPreset':
       return updatePresetStore((p, now) => {
-        const result = WLM.installPreset(p, request.presetName, request.layoutData, now);
+        const result = WLM.installPreset(p, request.presetName, request.layoutData, now, request.reference !== false);
         return result.ok ? undoable(t('Added "{name}" from the library', { name: result.name }), result) : result;
       }).then(result => ({ ...asResponse(result), name: result.name }));
     case 'deletePreset':
@@ -293,6 +296,14 @@ function dispatch(request) {
       return applyPreset(request.presetName, { keepWindowId: request.keepWindowId, behavior: request.behavior });
     case 'useShape':
       return arrangeOpen(Array.isArray(request.places) ? request.places.slice(0, 40) : [], { name: String(request.name || '').slice(0, 100), keepWindowId: request.keepWindowId });
+    case 'getProgramsState':
+      return programsState();
+    case 'listPrograms':
+      return openPrograms().then(windows => ({ windows }));
+    case 'choosePrograms':
+      return choosePrograms(request.presetName, request.windows, request.keep);
+    case 'programsDone':
+      return programsDone();
     case 'undoLastApply':
       return undoLastApply();
     case 'getLastSession':

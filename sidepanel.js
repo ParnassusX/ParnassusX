@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let shortcutNames = [];
   let currentSignature = null;
   let screensNow = null; // the set of screens connected now, as the Screens tab knows it
+  let programsOffered = false; // other programs can be part of a layout: only on Windows
   let screensDismissed = false;
   let highlightName = null;
   const PAGE_SIZE = 50;
@@ -99,9 +100,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---- Presets ------------------------------------------------------------
   async function loadPresets() {
-    const [presetResponse, displayResponse, slotResponse, screensResponse] = await Promise.all([
-      send({ action: 'getPresets' }), send({ action: 'getDisplays' }), send({ action: 'getShortcutSlots' }), send({ action: 'getScreens' }),
+    const [presetResponse, displayResponse, slotResponse, screensResponse, offered] = await Promise.all([
+      send({ action: 'getPresets' }), send({ action: 'getDisplays' }), send({ action: 'getShortcutSlots' }), send({ action: 'getScreens' }), ProgramsBox.isOffered(),
     ]);
+    programsOffered = offered;
     if (presetResponse.status === 'success') presets = presetResponse.presets;
     if (displayResponse.status === 'success') currentSignature = displayResponse.signature;
     if (slotResponse.status === 'success') slots = slotResponse.slots;
@@ -131,6 +133,10 @@ document.addEventListener('DOMContentLoaded', async () => {
               onclick: () => removeTab(name, w, ti) }, icon('close'))
           : null)),
     ]);
+    if (entry.programs) {
+      lines.push(h('li', { class: 'tab-window' }, h('span', { text: t('Other programs') })),
+        ...entry.programs.map(program => h('li', { class: 'tab-line' }, h('span', { class: 'tab-text', text: program.name }))));
+    }
     return h('details', { class: 'tab-details' },
       h('summary', { text: t('Show {tabs}', { tabs: plural(entry.windows.reduce((n, w) => n + w.tabs.length, 0), 'tab') }) }),
       h('ul', { class: 'tab-tree' }, ...lines));
@@ -162,6 +168,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         screensNow ? menuItem('screens', linked ? t('Stop opening it by itself here') : t('Open it by itself on these screens'), () => openByItself(name, !linked)) : null,
         single.length ? menuItem('compact', allCompact ? t('Windows with tabs and address bar') : t('Compact windows'), () => setCompact(name, null, !allCompact)) : null,
         h('div', { class: 'menu-sep', role: 'separator' }),
+        programsOffered ? menuItem('layers', t('Other programs…'), () => choosePrograms(name)) : null,
         menuItem('rename', t('Rename'), () => renamePreset(name)),
         menuItem('copy', t('Duplicate'), () => duplicatePreset(name)),
         menuItem('history', t('Previous version'), () => revertPreset(name), { disabled: entry.history.length === 0 }),
@@ -256,6 +263,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     toast(response.message, response.success ? 'success' : 'error');
     refreshApplyBanner();
     loadPresets();
+    if (!response.programs) return;
+    const programs = await send({ action: 'programsDone' }); // slow ones take many seconds
+    toast(programs.message, programs.success ? 'success' : 'error');
+    refreshApplyBanner();
+  }
+
+  async function choosePrograms(name) {
+    if (await ProgramsBox.choose(name, presets[name])) loadPresets();
   }
 
   async function undoLastApply() {
@@ -325,56 +340,98 @@ document.addEventListener('DOMContentLoaded', async () => {
   captureButton.addEventListener('click', captureNew);
 
   // ---- Library ------------------------------------------------------------
+  // Ready-made layouts, described as parts of a screen: see lib/shapes.js. The
+  // ones made for the screens connected now come first, drawn on them.
+  const jobSelect = document.getElementById('job');
   let library = null;
 
   async function loadLibrary() {
     if (library) return library;
     try {
-      const response = await fetch('library/presets.json');
-      library = (await response.json()).presets;
+      library = await (await fetch('library/templates.json')).json();
     } catch (error) {
-      library = [];
       toast(t('Could not load the library: {error}', { error: error.message }), 'error');
+      return { jobs: {}, templates: [] };
     }
+    const inLanguage = texts => texts[I18N.language()] || texts.en;
+    library.templates = library.templates.map(template => ({ ...template, ...inLanguage(template) }));
+    jobSelect.replaceChildren(h('option', { value: '', text: t('All kinds of work') }),
+      ...Object.entries(library.jobs).map(([job, texts]) => h('option', { value: job, text: inLanguage(texts) })));
     return library;
   }
 
-  // A library entry may carry translations: { it: { name, category, description } }.
-  function libraryText(item) {
-    const translated = item.translations && item.translations[I18N.language()];
-    return { name: item.name, category: item.category, description: item.description, ...(translated || {}) };
+  function screenName(screen) {
+    const form = WLM_SHAPES.formOf(screen);
+    if (form === 'tall') return t('Upright monitor');
+    if (form === 'wide') return t('Ultrawide');
+    if (form === 'very-wide') return t('Super ultrawide');
+    return [t('Laptop'), t('Monitor'), t('Large monitor')][WLM_SHAPES.sizeOf(screen)];
+  }
+
+  // "Laptop + 2 × Monitor"
+  function screenNames(screens) {
+    const names = screens.map(screenName);
+    return [...new Set(names)].map((name) => {
+      const n = names.filter(other => other === name).length;
+      return n > 1 ? `${n} × ${name}` : name;
+    }).join(' + ');
   }
 
   async function renderLibrary() {
-    const items = await loadLibrary();
-    libraryList.replaceChildren();
-    for (const item of items) {
-      const stored = WLM.normalizeStoredEntry(item.layout, 0);
-      if (!stored) continue;
-      libraryList.append(h('article', { class: 'preset library-card' },
-        preview(stored, { width: 96, height: 60 }),
-        h('div', { class: 'preset-body' },
-          h('div', { class: 'preset-name', text: libraryText(item).name }),
-          h('span', { class: 'chip', text: libraryText(item).category }),
-          h('p', { text: libraryText(item).description }),
-          h('div', { class: 'preset-actions' },
-            h('button', { class: 'btn', type: 'button', onclick: () => addFromLibrary(item), 'aria-label': t('Add {name} to my layouts', { name: libraryText(item).name }) }, icon('plus'), t('Add to my layouts')),
-          ),
-        ),
-      ));
-    }
+    const [{ templates }, { displays }] = await Promise.all([loadLibrary(), send({ action: 'getDisplays' })]);
+    const items = templates.filter(({ job }) => !jobSelect.value || job === jobSelect.value)
+      .map(template => ({ template, fit: WLM_SHAPES.fit(template, displays) }))
+      .sort((a, b) => (b.fit ? b.fit.score : 0) - (a.fit ? a.fit.score : 0));
+    const cards = list => h('div', { class: 'library-grid' }, ...list.map(item => libraryCard(item, displays)));
+    const mine = items.filter(({ fit }) => fit && fit.same);
+    const close = items.filter(({ fit }) => fit && !fit.same);
+    const others = items.filter(({ fit }) => !fit);
+    libraryList.replaceChildren(...[
+      h('h2', { class: 'card-title', text: t('For your screens: {screens}', { screens: screenNames(displays.map(({ bounds }) => bounds)) }) }),
+      mine.length ? cards(mine) : h('p', { class: 'muted', text: t('Nothing made exactly for these. The ones below adapt.') }),
+      close.length ? h('h2', { class: 'card-title', text: t('They adapt to your screens') }) : null,
+      close.length ? cards(close) : null,
+      others.length ? h('details', { class: 'library-others' }, h('summary', { text: t('For other screens ({n})', { n: others.length }) }), cards(others)) : null,
+    ].filter(Boolean));
   }
 
-  async function addFromLibrary(item) {
-    const response = await send({ action: 'installPreset', presetName: libraryText(item).name, layoutData: item.layout });
+  function libraryCard({ template, fit }, displays) {
+    const { name, what } = template;
+    // Drawn where the windows would go: on the screens of whoever is looking.
+    const layout = fit ? { ...WLM_SHAPES.place(template, fit.displays), displays } : WLM_SHAPES.asDrawn(template);
+    const roomy = layout.windows.filter(win => win.width >= WLM_SHAPES.MIN_ORDINARY_PX);
+    return h('article', { class: 'library-card', 'data-id': template.id },
+      preview(layout, { width: 340, height: 116 }),
+      h('div', { class: 'row' }, h('h3', { class: 'grow', text: name }), h('span', { class: 'badge', text: screenNames(template.screens) })),
+      h('p', { text: what }),
+      h('div', { class: 'preset-actions' },
+        fit && roomy.length > 1
+          ? h('button', { class: 'btn', type: 'button', title: t('Puts the windows open now into this shape. No page opens or closes.'), 'aria-label': t('Arrange my windows like {name}', { name }),
+              onclick: () => arrangeLike(name, layout.windows) }, icon('library'), t('Arrange my windows'))
+          : null,
+        h('button', { class: 'btn', type: 'button', title: t('With its example pages. Change them as you like.'), 'aria-label': t('Add {name} to my layouts', { name }),
+          onclick: () => addFromLibrary(name, layout, !fit) }, icon('plus'), t('Add'))));
+  }
+
+  // The windows open now, in the shape of a ready-made layout.
+  async function arrangeLike(name, places) {
+    const response = await send({ action: 'useShape', name, places, keepWindowId: await currentWindowId() });
+    toast(response.message, response.success ? 'success' : 'error', response.success ? { label: t('Undo'), onClick: undoLastApply } : null);
+    refreshApplyBanner();
+  }
+
+  // elsewhere: made for screens that are not here, so it is scaled wherever it is used.
+  async function addFromLibrary(name, layoutData, elsewhere) {
+    const response = await send({ action: 'installPreset', presetName: name, layoutData, reference: elsewhere });
     if (!response.success) return toast(response.message, 'error');
-    const name = response.name || libraryText(item).name;
     await loadPresets();
-    toast(t('Added "{name}".', { name }), 'success', {
+    toast(t('Added "{name}".', { name: response.name }), 'success', {
       label: t('View'),
-      onClick: () => { highlightName = name; selectTab('presets'); },
+      onClick: () => { highlightName = response.name; selectTab('presets'); },
     });
   }
+
+  jobSelect.addEventListener('change', renderLibrary);
 
   // ---- Settings -----------------------------------------------------------
   function applyTheme(value) {

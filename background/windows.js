@@ -387,7 +387,9 @@ function undoLastApply() {
     const { lastSession } = await chrome.storage.local.get('lastSession');
     if (!lastSession || !lastSession.layout) return { success: false, message: t('Nothing to undo.') };
 
-    const stay = lastSession.before && lastSession.session === await browserSession() ? await takeBack(lastSession) : 0;
+    const valid = lastSession.before && lastSession.session === await browserSession();
+    if (valid) await putProgramsBack(lastSession);
+    const stay = valid ? await takeBack(lastSession) : 0;
     const closed = WLM.sanitizeLayout(lastSession.layout);
     if (closed) {
       const result = await applyLayoutNow(closed, { behavior: 'merge' });
@@ -396,7 +398,8 @@ function undoLastApply() {
     await chrome.storage.local.remove('lastSession');
     return {
       success: true,
-      message: t('Previous layout restored.') + (stay ? ' ' + t('Still open because you used them: {tabs}.', { tabs: I18N.count(stay, 'tab') }) : ''),
+      message: t('Previous layout restored.') + (stay ? ' ' + t('Still open because you used them: {tabs}.', { tabs: I18N.count(stay, 'tab') }) : '')
+        + (valid && lastSession.programs && lastSession.programs.started.length ? ' ' + t('Still open: {programs}.', { programs: lastSession.programs.started.join(', ') }) : ''),
     };
   });
 }
