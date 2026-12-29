@@ -122,11 +122,12 @@ function guide(texts, packageName) {
 <p class="soft">I nomi dei campi sono quelli inglesi della documentazione di Google. Se il pannello è in italiano possono essere tradotti: l'ordine è lo stesso.</p>
 
 ${step('Provala un giorno con i tuoi siti', `
-<p>Consigliato: le prove automatiche usano siti finti. Con il tuo Gmail, il tuo Slack e il tuo Claude puoi provarla solo tu.</p>
+<p>Consigliato: è stata provata su siti finti e su quelli veri, ma senza un account. Con il tuo Gmail, il tuo Slack e il tuo Claude puoi provarla solo tu.</p>
+<p class="warn"><strong>Hai molte cose aperte?</strong> Aspetta un momento tranquillo: applicando un layout, le finestre con quei siti si spostano. «Annulla» le rimette dov'erano.</p>
 ${paste('Apri questa pagina in Chrome', 'chrome://extensions')}
 <ol>
 <li>In alto a destra accendi <strong>Modalità sviluppatore</strong>, premi <strong>Carica estensione non pacchettizzata</strong> e scegli la cartella <code>${TRIAL}</code>.</li>
-<li>Premi <strong>Accetto, inizia</strong>. Se Chrome non riapre le finestre da solo, la stessa pagina ti porta all'impostazione giusta.</li>
+<li>Premi <strong>Accetto, inizia</strong>, poi <strong>Apri l'impostazione</strong>: deve essere scelto «Continua dal punto in cui avevi interrotto». <strong>Senza, chiudendo Chrome perdi i tab aperti.</strong></li>
 <li>Clicca l'icona di ${esc(CONFIG.brand)}, poi <strong>Gestisci</strong>. Dalla <strong>Libreria</strong> aggiungi «Inizio giornata» e applicalo. Nel suo menu scegli <strong>Aprilo da solo su questi schermi</strong>.</li>
 <li>Chiudi Chrome e riaprilo. Ogni sito deve esserci <strong>una volta sola</strong>, al suo posto.</li>
 </ol>

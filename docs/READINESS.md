@@ -45,7 +45,11 @@ Fino ad allora i test usavano pagine che rispondono subito e non cambiano mai in
 | "Annulla" lasciava aperte quelle pagine e diceva che le avevi usate | Gli stessi siti | Le chiude |
 | I tab nascosti restavano bianchi, senza indirizzo | Un layout con più di 10 pagine e siti che impiegano un attimo a rispondere, cioè quasi tutti | Ogni tab si mette a riposo solo quando ha la sua pagina e il suo titolo |
 
-Il test che li tiene chiusi è `tests/e2e-sites.js`: siti lenti, che rimandano altrove o che non rispondono mai. **La lezione:** il mio "funziona" di prima valeva per pagine semplici. Con i tuoi siti veri e il tuo account la prova la puoi fare solo tu: usala un giorno prima di inviarla.
+Il test che li tiene chiusi è `tests/e2e-sites.js`: siti lenti, che rimandano altrove o che non rispondono mai.
+
+Poi i siti veri, dalle macchine di GitHub: gli otto layout pronti, 32 indirizzi tra cui Gmail, Calendar, WhatsApp, Slack, Claude e TradingView. Aperti, applicati una seconda volta, ricollegato il monitor, annullato: **24 controlli su 24** (`tools/check-real-sites.js`). Senza un account, quindi molti si fermano alla pagina di accesso.
+
+**La lezione:** il mio "funziona" di prima valeva per pagine semplici. Con il tuo account la prova la puoi fare solo tu: usala un giorno prima di inviarla.
 
 ## I controlli prima di pubblicare
 
