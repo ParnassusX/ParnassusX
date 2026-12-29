@@ -240,3 +240,58 @@ test('the memory stays small and keeps what the user named', () => {
 test('damaged or foreign data is replaced by an empty memory', () => {
   for (const bad of [null, undefined, 42, {}, { version: 2, setups: {}, windows: {} }]) assert.deepEqual(S.readMemory(bad), S.emptyMemory());
 });
+
+// ---- Days that went wrong: see tests/e2e-baddays.js ----
+const shows = (id, url, left = 100, more = {}) => S.sketch({ id, left, top: 50, width: 900, height: 700, state: 'normal', type: 'normal', tabs: [{ url }], ...more });
+const counter = () => { let n = 0; return () => `t${++n}`; };
+
+test('in calm moments a new window is new, even on the site of one that was closed', () => {
+  const memory = S.emptyMemory();
+  const token = counter();
+  const [report] = Object.values(S.bind(memory, {}, [shows(1, 'https://a.test/document/report')], token, 1000));
+  const letter = shows(2, 'https://a.test/document/letter');
+  assert.notEqual(S.bind(memory, {}, [letter], token, 2000, false)[2], report);
+  assert.equal(S.bind(structuredClone(memory), {}, [shows(3, 'https://a.test/document/report')], token, 3000, false)[3], report, 'the same page is the same window');
+});
+
+test('just after a start another page of the same site is good enough', () => {
+  const memory = S.emptyMemory();
+  const token = counter();
+  const [first] = Object.values(S.bind(memory, {}, [shows(1, 'https://a.test/tickets/1')], token, 1000));
+  assert.equal(S.bind(memory, {}, [shows(2, 'https://a.test/tickets/9')], token, 2000, true)[2], first);
+});
+
+test('a window whose site has sent it to log in is known by its place, if only one was there', () => {
+  const memory = S.emptyMemory();
+  const token = counter();
+  const ids = S.bind(memory, {}, [shows(1, 'https://crm.test/', 100), shows(2, 'https://bank.test/', 1200)], token, 1000);
+  const places = { [ids[1]]: { left: 100, top: 50, width: 900, height: 700, state: 'normal' }, [ids[2]]: { left: 1200, top: 50, width: 900, height: 700, state: 'normal' } };
+  const login = shows(11, 'https://login.test/a', 1200);
+  assert.equal(S.bind(structuredClone(memory), {}, [login], token, 2000, true, places)[11], ids[2]);
+  assert.ok(!Object.values(ids).includes(S.bind(structuredClone(memory), {}, [shows(12, 'https://login.test/a', 500)], token, 2000, true, places)[12]), 'nobody was there');
+  const both = S.bind(structuredClone(memory), {}, [login, shows(13, 'https://login.test/b', 1200)], token, 2000, true, places);
+  assert.ok(!Object.values(ids).includes(both[11]) && !Object.values(ids).includes(both[13]), 'two at the same place: neither is taken for it');
+  assert.ok(!Object.values(ids).includes(S.bind(structuredClone(memory), {}, [shows(14, 'chrome://newtab/', 1200)], token, 2000, true, places)[14]), 'Chrome opens an empty window there too');
+});
+
+test('what was noted about a closed window does not pass to another', () => {
+  const held = { a: 'waiting', b: 'failed' };
+  S.forgetClosed(held, { 7: 'b' });
+  assert.deepEqual(held, { b: 'failed' });
+});
+
+test('the same windows with the same ids: the extension was updated, Chrome was not started', () => {
+  const memory = S.emptyMemory();
+  memory.ids = S.bind(memory, {}, [shows(1, 'https://a.test/'), shows(2, 'https://b.test/')], counter(), 1000);
+  assert.deepEqual(S.sameWindows(memory, [shows(1, 'https://a.test/'), shows(2, 'https://b.test/other'), shows(3, 'https://c.test/')]), memory.ids);
+  assert.equal(S.sameWindows(memory, [shows(8, 'https://a.test/')]), null, 'other ids: Chrome has started');
+  assert.equal(S.sameWindows(memory, [shows(1, 'https://elsewhere.test/')]), null, 'an id used again after a crash');
+  assert.equal(S.sameWindows(S.emptyMemory(), [shows(1, 'https://a.test/')]), null);
+});
+
+test('when a window leaves a layout, those after it move up by one', () => {
+  const memory = S.emptyMemory();
+  memory.windows = { a: { of: { Day: 0 } }, b: { of: { Day: 1, Night: 1 } }, c: { of: { Day: 2 } } };
+  S.removeWindowOf(memory, 'Day', 1);
+  assert.deepEqual(memory.windows, { a: { of: { Day: 0 } }, b: { of: { Night: 1 } }, c: { of: { Day: 1 } } });
+});

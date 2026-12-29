@@ -31,7 +31,7 @@ function updatePresetStore(mutate) {
 
     let log = Array.isArray(data.undoLog) ? data.undoLog : [];
     if (result.undoLabel) {
-      log = [{ label: result.undoLabel, at: Date.now(), presets: before }, ...log];
+      log = [{ label: result.undoLabel, at: Date.now(), presets: before, ...(result.renamed ? { renamed: result.renamed } : {}) }, ...log];
     }
     // The log is capped by size, not only by count. If the newest snapshot does
     // not fit, the log is emptied: keeping only older snapshots would let Undo
@@ -60,6 +60,8 @@ function updatePresetStore(mutate) {
 function undoable(label, result) {
   return result.ok ? { ...result, undoLabel: label } : result;
 }
+
+const renaming = (result, { presetName, newName }) => (result.ok ? { ...result, renamed: [presetName, newName.trim()] } : result);
 
 function asResponse(result) {
   return { success: result.ok, message: result.message };
@@ -156,9 +158,13 @@ async function claimOpenWindows(presetName) {
   await claimWindows(presetName, steps.map((step, index) => [index, step.windowId]).filter(([, id]) => id !== null));
 }
 
-function saved(presetName, response) {
-  if (response.success) claimOpenWindows(presetName).catch(error => console.warn('claimOpenWindows:', error.message));
-  return response;
+// layout: as captured, when it has just been. What is not in it is said: people save a
+// layout to find everything again.
+function saved(presetName, response, { leftOut = {} } = {}) {
+  if (!response.success) return response;
+  claimOpenWindows(presetName).catch(error => console.warn('claimOpenWindows:', error.message));
+  const missing = [leftOut.minimized && I18N.count(leftOut.minimized, 'minimized window'), leftOut.files && I18N.count(leftOut.files, 'local file')].filter(Boolean);
+  return missing.length ? { ...response, message: `${response.message} ${t('Left out: {what}.', { what: missing.join(', ') })}` } : response;
 }
 
 // "2 windows moved, 1 tab opened." The user sees at a glance what changed.
@@ -179,15 +185,28 @@ async function getUndoInfo() {
   return { status: 'success', undo: top ? { label: top.label, at: top.at } : null };
 }
 
-function undoPresetChange() {
-  return serialized(async () => {
+async function undoPresetChange() {
+  let renamed = null;
+  const response = await serialized(async () => {
     const data = await chrome.storage.local.get('undoLog');
     const log = Array.isArray(data.undoLog) ? data.undoLog : [];
     if (log.length === 0) return { status: 'error', success: false, message: t('Nothing to undo.') };
     const [top, ...rest] = log;
     await chrome.storage.local.set({ presets: top.presets, undoLog: rest });
+    renamed = top.renamed || null;
     return { status: 'success', success: true, message: t('Undone: {label}.', { label: top.label }) };
   });
+  if (renamed) await followName(renamed[1], renamed[0]);
+  return response;
+}
+
+// The shortcut and the screens a layout is linked to follow its name.
+async function followName(from, to) {
+  await serialized(async () => {
+    const data = await chrome.storage.local.get('shortcutSlots');
+    await chrome.storage.local.set({ shortcutSlots: WLM.renameInSlots(data.shortcutSlots || {}, from, to) });
+  });
+  await renameLinkedLayout(from, to);
 }
 
 // ---- Shortcut slots -----------------------------------------------------
@@ -236,14 +255,14 @@ function dispatch(request) {
         return updatePresetStore((p, now) => {
           const name = WLM.validatePresetName(request.presetName);
           return undoable(t('Saved "{name}"', { name }), WLM.addPreset(p, request.presetName, layout, now));
-        }).then(asResponse).then(response => saved(WLM.validatePresetName(request.presetName), response));
+        }).then(asResponse).then(response => saved(WLM.validatePresetName(request.presetName), response, layout));
       });
     case 'updateCurrentLayout':
       return captureCurrentWindowLayout().then(async (layout) => {
         if (layout.error) return { status: 'error', success: false, message: layout.error };
         layout.programs = await programsWhereTheyAre(((await getPresets())[request.presetName] || {}).programs);
         return updatePresetStore((p, now) =>
-          undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, layout, now))).then(asResponse).then(response => saved(request.presetName, response));
+          undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, layout, now))).then(asResponse).then(response => saved(request.presetName, response, layout));
       });
     case 'savePreset':
       return updatePresetStore((p, now) =>
@@ -253,12 +272,10 @@ function dispatch(request) {
         undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, request.layoutData, now))).then(asResponse).then(response => saved(request.presetName, response));
     case 'renamePreset':
       return updatePresetStore((p, now) =>
-        undoable(t('Renamed "{name}"', { name: request.presetName }), WLM.renamePreset(p, request.presetName, request.newName, now)))
+        undoable(t('Renamed "{name}"', { name: request.presetName }), renaming(WLM.renamePreset(p, request.presetName, request.newName, now), request)))
         .then(async (result) => {
           if (result.ok) {
-            const data = await chrome.storage.local.get('shortcutSlots');
-            await chrome.storage.local.set({ shortcutSlots: WLM.renameInSlots(data.shortcutSlots || {}, request.presetName, request.newName.trim()) });
-            await renameLinkedLayout(request.presetName, request.newName.trim());
+            await followName(request.presetName, request.newName.trim());
           }
           return asResponse(result);
         });
@@ -269,7 +286,10 @@ function dispatch(request) {
         undoable(t('Restored an earlier version of "{name}"', { name: request.presetName }), WLM.revertPreset(p, request.presetName, now))).then(asResponse);
     case 'removeTab':
       return updatePresetStore((p, now) =>
-        undoable(t('Removed a tab from "{name}"', { name: request.presetName }), WLM.removeTab(p, request.presetName, request.windowIndex, request.tabIndex, now))).then(asResponse);
+        undoable(t('Removed a tab from "{name}"', { name: request.presetName }), WLM.removeTab(p, request.presetName, request.windowIndex, request.tabIndex, now))).then(async (result) => {
+        if (result.ok && result.windowGone) await forgetWindowOf(request.presetName, request.windowIndex);
+        return asResponse(result);
+      });
     case 'setCompact':
       return updatePresetStore((p, now) =>
         undoable(t('Changed the windows of "{name}"', { name: request.presetName }), WLM.setCompact(p, request.presetName, request.windowIndex, request.compact === true, now))).then(asResponse);

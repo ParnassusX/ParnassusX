@@ -41,7 +41,7 @@ function pageKeys() {
 
 // Words built at run time: counts, and the window states shown in the tab list.
 const DYNAMIC = [];
-for (const word of ['window', 'tab', 'program', 'screen', 'layout', 'day']) DYNAMIC.push(`{n} ${word}`, `{n} ${word}s`);
+for (const word of ['window', 'tab', 'program', 'screen', 'layout', 'day', 'minimized window', 'local file']) DYNAMIC.push(`{n} ${word}`, `{n} ${word}s`);
 DYNAMIC.push('maximized', 'fullscreen');
 
 function allKeys() {

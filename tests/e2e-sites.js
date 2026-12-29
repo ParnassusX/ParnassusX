@@ -69,11 +69,13 @@ main('Real sites', async () => {
     await go(at('docs', '/document/d/A/edit'), at('docs', '/document/d/C/edit'));
     await wait(1500);
     const working = show(await open());
-    // Unplugged, the system brings one of the windows onto the laptop.
-    const redock = async () => {
+    // Unplugged, the system brings one of the windows onto the laptop. at work: the user
+    // does something there, so it was not just the monitor going to sleep.
+    const redock = async ({ atWork = false } = {}) => {
       await d.monitors.unplug(DESK.left);
       await d.move((await windowOf(at('mail'))).window, { left: 60, top: 60, width: 900, height: 600 });
       await d.settled(1); await wait(1300);
+      if (atWork) { await wait(4000); await d.page.evaluate(() => chrome.tabs.create({ url: 'about:blank' }).then(tab => chrome.tabs.remove(tab.id))); await wait(1500); }
       await d.monitors.plug(DESK);
       await d.settled(2, s => s.done); await wait(2500);
     };
@@ -99,7 +101,7 @@ main('Real sites', async () => {
     if (MONITORS) {
       await d.page.evaluate(id => chrome.windows.remove(id), chat.window);
       await wait(1300);
-      await redock();
+      await redock({ atWork: true });
       await settled(['chat/client/T1/general']);
       check('a window that was closed opens again', show(await open()).filter(url => url.startsWith('chat/')).length === 1, show(await open()));
     }

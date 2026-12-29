@@ -12,12 +12,7 @@ main("Chrome's permission", async () => {
   const b = await start({ extension: extensionCopy(OFFERED), profile, headed: true, args: ['--window-size=700,700', '--window-position=0,0'] });
   try {
     helper.install(b.id);
-    // An unpacked extension may start again only in developer mode, which is on for
-    // whoever loads one by hand. One from the store has no such rule.
-    const settings = await b.ctx.newPage();
-    await settings.goto('chrome://extensions');
-    await settings.evaluate(() => new Promise(resolve => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }, resolve)));
-    await settings.close();
+    await b.developerMode();
     const panel = await b.openPage('sidepanel.html', 440, 760);
     await b.send(panel, { action: 'savePreset', presetName: 'Work', layoutData: { windows: [{ left: 0, top: 0, width: 800, height: 600, tabs: [{ url: 'https://example.com/', title: 'a' }] }], displays: [] } });
     await until(() => panel.locator('.preset').count(), n => n === 1);

@@ -56,11 +56,15 @@ function describeWindows(windows, displays) {
 }
 
 // Private windows are never captured: their addresses must not reach the disk.
+// leftOut: what the user may miss later, to be said when a layout is saved.
 async function captureCurrentWindowLayout() {
   try {
     const [windows, displays] = await Promise.all([movableWindows(), chrome.system.display.getInfo()]);
     if (!displays || displays.length === 0) return { error: t('No display information available.') };
-    return describeWindows(windows.filter(win => win.state !== 'minimized' && !win.incognito), displays);
+    const mine = windows.filter(win => !win.incognito);
+    const visible = mine.filter(win => win.state !== 'minimized');
+    const files = visible.flatMap(win => win.tabs).filter(tab => (tab.url || '').startsWith('file:'));
+    return { ...describeWindows(visible, displays), leftOut: { minimized: mine.length - visible.length, files: files.length } };
   } catch (error) {
     console.error('captureCurrentWindowLayout:', error.message);
     return { error: t('Failed to capture layout: {error}', { error: error.message }) };
@@ -91,13 +95,16 @@ async function placeWindow(win, { left, top, width, height, state }) {
 // moves: [{ id, to }]. Returns the moves that did not succeed.
 async function moveWindows(moves, rounds = [0, 400], stillWanted = () => true) {
   let left = moves;
+  const arrived = new Set();
   for (const delay of rounds) {
     if (delay) await pause(delay);
     if (!stillWanted()) return [];
     const open = new Map((await movableWindows()).map(win => [win.id, win]));
-    left = moves.filter(move => open.has(move.id) && !WLM_SCREENS.inPlace(open.get(move.id), move.to));
+    // One that was in place, is in front and is elsewhere now has been moved by the user.
+    left = moves.filter(({ id, to }) => open.has(id) && !WLM_SCREENS.inPlace(open.get(id), to) && !(arrived.has(id) && open.get(id).focused));
+    for (const move of moves) if (open.has(move.id) && WLM_SCREENS.inPlace(open.get(move.id), move.to)) arrived.add(move.id);
     for (const move of left) {
-      await placeWindow(open.get(move.id), move.to).catch(error => console.warn('A window could not be moved:', error.message));
+      await placeWindow(open.get(move.id), move.to).then(win => { if (win && WLM_SCREENS.inPlace(win, move.to)) arrived.add(move.id); }, error => console.warn('A window could not be moved:', error.message));
     }
   }
   if (left.length === 0) return [];
@@ -185,8 +192,16 @@ async function applyLayoutNow(layout, { name = '', behavior, fit = true, lazyTab
     const win = open.find(candidate => candidate.id === move.id);
     return win && !WLM_SCREENS.inPlace(win, move.to);
   }).length;
-  await moveWindows(moves);
+  // Nobody has asked for it now: a presentation goes on, what the user minimized stays so.
+  await moveWindows(gentle ? moves.filter(({ id }) => !open.some(win => win.id === id && WLM_SCREENS.isResting(win))) : moves);
   for (const win of closing) await chrome.windows.remove(win.id).catch(() => {});
+  // A page with unsaved work can refuse. Then its window has not been closed.
+  if (closing.length) {
+    await pause(500);
+    const left = new Set((await movableWindows()).map(win => win.id));
+    closing.splice(0, closing.length, ...closing.filter(win => !left.has(win.id)));
+    await remember();
+  }
 
   // A second click on Apply finds nothing to do. It must not take away the
   // chance to undo the first one.
@@ -206,7 +221,7 @@ async function applyLayoutNow(layout, { name = '', behavior, fit = true, lazyTab
 // counts as the page it was opened for, wherever the site is taking it.
 const comparable = win => ({
   ...win, compact: win.type !== 'normal',
-  tabs: win.tabs.map(tab => ({ id: tab.id, url: arriving.has(tab.id) ? arriving.get(tab.id).asked : tab.url || tab.pendingUrl })),
+  tabs: win.tabs.map(tab => ({ id: tab.id, url: arriving.has(tab.id) ? arriving.get(tab.id).asked : firstSeen.get(tab.id) || tab.url || tab.pendingUrl })),
 });
 
 // Creates the window when there is none to reuse, then brings over or opens its
@@ -413,6 +428,13 @@ async function bringTab(id, windowId) {
   await chrome.tabs.move(id, { windowId, index: -1 });
 }
 
+// chrome.tabs.remove() answers when the tab is gone. A page with unsaved work asks the user
+// first, and may stay: never wait for that for ever. Returns whether it is gone.
+async function closeTab(id) {
+  await Promise.race([chrome.tabs.remove(id).catch(() => {}), pause(1500)]);
+  return !(await chrome.tabs.get(id).then(() => true, () => false));
+}
+
 // Returns how many tabs were left open because the user went on using them.
 async function takeBack({ before, opened }) {
   for (const id of opened.splits || []) await chrome.tabs.unsplit(id).catch(() => {});
@@ -427,7 +449,9 @@ async function takeBack({ before, opened }) {
     let windowId = win.id;
     if (!(await chrome.windows.get(windowId).then(() => true, () => false))) {
       const { left, top, width, height } = win;
-      windowId = (await chrome.windows.create({ tabId: tabs[0].id, left, top, width, height, focused: false })).id;
+      // Its screen may have gone since: then Chrome chooses the place.
+      windowId = (await chrome.windows.create({ tabId: tabs[0].id, left, top, width, height, focused: false })
+        .catch(() => chrome.windows.create({ tabId: tabs[0].id, focused: false }))).id;
       newIds.set(win.id, windowId);
     }
     const mine = new Set(opened.tabs.map(tab => tab.id));
@@ -448,7 +472,7 @@ async function takeBack({ before, opened }) {
     const tab = await chrome.tabs.get(id).catch(() => null);
     if (!tab) continue;
     const here = tab.pendingUrl || tab.url || url;
-    if (WLM_PAGES.isStill(url, here) || seen.includes(WLM_PAGES.hash(WLM.urlKey(here))) || arriving.has(id)) await chrome.tabs.remove(id).catch(() => {});
+    if (WLM_PAGES.isStill(url, here) || seen.includes(WLM_PAGES.hash(WLM.urlKey(here))) || arriving.has(id)) stay += await closeTab(id) ? 0 : 1;
     else stay++;
   }
 

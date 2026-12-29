@@ -16,7 +16,7 @@ main('Library', async () => {
     const { make, box, page } = d;
     const make2 = (url, [left, top, width, height]) => page.evaluate(o => chrome.windows.create(o).then(w => w.id), { url, left, top, width, height });
     const open = () => page.evaluate(() => chrome.windows.getAll({ populate: true, windowTypes: ['normal', 'popup'] }).then(ws => ws.filter(w => !w.tabs.some(t => (t.url || t.pendingUrl || '').startsWith('chrome'))).map(w => ({ id: w.id, type: w.type, box: [w.left, w.top, w.width, w.height], urls: w.tabs.map(t => t.url || t.pendingUrl) }))));
-    const at = async host => ((await open()).find(win => win.urls.some(url => url.includes(host))) || {}).box;
+    const at = async host => ((await open()).find(win => win.urls.some(url => (url || '').includes(host))) || {}).box;
     const panel = await d.openPage('sidepanel.html', 400, 900);
     await panel.click('#tab-library');
     await until(() => panel.locator('.library-card[data-id]').count(), n => n > 0);

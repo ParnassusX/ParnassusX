@@ -124,3 +124,17 @@ test('comparing hundreds of layouts and tabs stays quick', () => {
   const ms = Number(process.hrtime.bigint() - start) / 1e6;
   assert.ok(ms < 3000, `${ms.toFixed(0)} ms`);
 });
+
+test('mail and calendar of the same address are two pages', () => {
+  const [MAIL, CALENDAR] = ['https://outlook.office.com/mail/', 'https://outlook.office.com/calendar/view/week'];
+  assert.equal(close(MAIL, CALENDAR), SAME_SITE);
+  assert.equal(close(MAIL, 'https://outlook.office.com/mail/inbox/id/AAQ'), SAME, 'one message is the mail');
+  assert.equal(close('https://outlook.office.com/', MAIL), SAME, 'saved without saying which');
+});
+
+test('what comes after the # counts when it is the page, not when it is a place in it', () => {
+  assert.equal(close('https://kibana.test/app#/view/errors', 'https://kibana.test/app#/view/sales'), SAME_SITE);
+  assert.equal(close('https://kibana.test/app#/view/errors', 'https://kibana.test/app#/view/errors'), SAME);
+  assert.equal(close('https://kibana.test/app', 'https://kibana.test/app#/view/errors'), INSIDE);
+  assert.equal(close('https://docs.test/guide', 'https://docs.test/guide#install'), SAME);
+});

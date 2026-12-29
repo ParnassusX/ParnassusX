@@ -92,7 +92,15 @@ async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = process
     await wait(400);
     return page;
   }
-  const worker = () => ctx.serviceWorkers().at(-1);
+  const worker = () => ctx.serviceWorkers().filter(running => running.url().includes(id)).at(-1);
+  // An unpacked extension may start again, as after an update, only in developer mode,
+  // which is on for whoever loads one by hand. One from the store has no such rule.
+  async function developerMode() {
+    const settings = await ctx.newPage();
+    await settings.goto('chrome://extensions');
+    await settings.evaluate(() => new Promise(resolve => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }, resolve)));
+    await settings.close();
+  }
   // As after the installation, with the answer already given.
   const forgetAll = () => worker().evaluate(async () => {
     const { consent } = await chrome.storage.local.get('consent');
@@ -130,7 +138,7 @@ async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = process
     return until(workersRunning, n => n === 0, 5000);
   }
 
-  return { ctx, id, worker, openPage, send, forgetAll, monitors, putWorkerToSleep, errors, userData };
+  return { ctx, id, worker, developerMode, openPage, send, forgetAll, monitors, putWorkerToSleep, errors, userData };
 }
 
 // ---- A desk with a laptop and a monitor ---------------------------------
