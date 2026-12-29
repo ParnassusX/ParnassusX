@@ -75,7 +75,7 @@ main('Apply', async () => {
     await docB.goto(web.base + '/somewhere-else');
     await wait(500);
     const partial = await ask({ action: 'undoLastApply' });
-    check('undo keeps a page that was used since, and says so', !!(await holding('/somewhere-else')) && /Still open.*1 tab/.test(partial.message), partial.message);
+    check('undo keeps a page that was used since, and says so', !!(await holding('/somewhere-else')) && /Not closed.*1 tab/.test(partial.message), partial.message);
     await page.evaluate(id => chrome.tabs.remove(id), await tabId('/somewhere-else'));
 
     // ---- A double click ----

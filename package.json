@@ -8,6 +8,7 @@
     "test:e2e": "node tests/run-e2e.js",
     "package": "node tools/package.js",
     "kit": "node tools/store-kit.js",
+    "trial": "node tools/trial-build.js",
     "site": "node tools/build-site.js",
     "test:live": "node tools/live-check.js"
   },

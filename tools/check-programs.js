@@ -8,7 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { check, wait, until, desk, extensionCopy, temporaryFolder, main } = require('../tests/harness.js');
-const { build } = require('./build-programs.js');
+const { build, OUT } = require('./trial-build.js'); // what people will install to try it
 const TRIAL = require('./trial.js');
 
 const HOME = path.join(process.env.LOCALAPPDATA || '', 'Sash');
@@ -47,7 +47,8 @@ main('Sash Programs on Windows', async () => {
   const closeFolder = () => powershell(`$s = New-Object -ComObject Shell.Application; $s.Windows() | Where-Object { $_.LocationURL -like '*${path.basename(folder)}*' } | ForEach-Object { $_.Quit() }`);
   const close = name => spawnSync('taskkill', ['/f', '/im', name]);
 
-  const exe = build();
+  build();
+  const exe = path.join(OUT, 'SashPrograms.exe');
   check('it compiles with the compiler that comes with Windows', fs.existsSync(exe), exe);
   const installed = spawnSync(exe, ['/quiet']);
   const registered = powershell("(Get-ItemProperty 'HKCU:\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.sash.programs').'(default)'");
@@ -164,9 +165,9 @@ main('Sash Programs on Windows', async () => {
 
     // ---- In Chrome ----
     const extension = extensionCopy({
-      'lib/config.js': text => text.replace("programsUrl: ''", "programsUrl: 'https://example.com/SashPrograms.exe'"),
-      'manifest.json': (text) => { const { optional_permissions: extra, ...rest } = JSON.parse(text); return JSON.stringify({ ...rest, key: TRIAL.KEY, permissions: [...rest.permissions, 'nativeMessaging'] }); },
-    });
+      // Chrome's question cannot be answered here: tests/e2e-permission.js does that.
+      'manifest.json': (text) => { const { optional_permissions: extra, ...rest } = JSON.parse(text); return JSON.stringify({ ...rest, permissions: [...rest.permissions, ...extra] }); },
+    }, path.join(OUT, 'estensione'));
     const d = await desk({ extension, headed: true });
     try {
       await d.make('/mail', [0, 0, 700, 600]);

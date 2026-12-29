@@ -350,6 +350,8 @@ const arriving = new Map();
 // can still close such a tab, and the next time the layout is applied that address
 // counts as the one it asks for. Only in the window in front, once its page is
 // complete, somebody may have clicked: another page then counts as theirs.
+// While some pages are loading the computer is busy and the others are late as well,
+// so the time to settle starts when the last one is there.
 // A tab out of sight is unloaded once it has its page and title. Unloaded before,
 // it would stay blank for ever: Chrome only keeps the address of a page that has
 // arrived. One that does not arrive in time is left alone.
@@ -359,16 +361,22 @@ async function followTabs(tabs, outOfSight) {
   const end = Date.now() + FOLLOW_MS;
   let left = mine;
   while (left.length && Date.now() < end) {
-    await pause(300);
+    const busy = left.some(tab => !tab.complete);
+    if (busy) for (const tab of left) tab.since = Date.now();
+    await pause(busy ? 300 : 600);
     const windows = await movableWindows();
     const front = new Set(windows.filter(win => win.focused).map(win => win.id));
     const now = new Map(windows.flatMap(win => win.tabs).map(tab => [tab.id, tab]));
-    const done = left.filter(tab => !stillArriving(tab, now.get(tab.id), front));
-    left = left.filter(tab => !done.includes(tab));
-    if (done.length) await inApplyQueue(() => noteArrivals(done)).catch(() => {});
+    const done = new Set(left.filter(tab => !stillArriving(tab, now.get(tab.id), front)));
+    // Where the others have got to is noted too: Chrome may be closed before they have settled.
+    const news = left.filter(tab => done.has(tab) || (tab.complete && tab.noted !== tab.at));
+    if (news.length) await inApplyQueue(() => noteArrivals(news)).catch(() => {});
+    for (const tab of done) arriving.delete(tab.id);
+    left = left.filter(tab => !done.has(tab));
   }
   for (const tab of left) tab.unload = false;
   if (left.length) await inApplyQueue(() => noteArrivals(left)).catch(() => {});
+  for (const tab of left) arriving.delete(tab.id);
 }
 
 // Notes what a tab shows now. False when there is nothing more to wait for.
@@ -378,15 +386,18 @@ function stillArriving(tab, now, front) {
   if (!now || now.active || now.splitViewId > -1) tab.unload = false; // closed, or in view
   if (!now) return false;
   if (!WLM.sanitizeUrl(now.url)) return true; // no page yet
+  const inUse = now.active && front.has(now.windowId);
+  const settled = () => Date.now() - tab.since >= SETTLED_MS;
   if (tab.at !== now.url) {
     tab.went.add(now.url);
-    if (tab.complete && now.active && front.has(now.windowId) && !WLM_PAGES.isInside(tab.asked, now.url) && !WLM_PAGES.isSignIn(now.url)) return false;
+    // Settled and only now in front: it is there that somebody has just clicked.
+    if (tab.complete && inUse && (settled() || !(WLM_PAGES.isInside(tab.asked, now.url) || WLM_PAGES.isSignIn(now.url)))) return false;
     Object.assign(tab, { at: now.url, since: Date.now() });
     tab.seen.add(now.url);
   }
   tab.complete = tab.complete || now.status === 'complete';
   if (tab.unload) return !tab.complete && (!now.title || now.url.includes(now.title));
-  return !tab.complete || Date.now() - tab.since < SETTLED_MS;
+  return !tab.complete || !inUse || !settled();
 }
 
 async function noteArrivals(tabs) {
@@ -396,12 +407,12 @@ async function noteArrivals(tabs) {
     const entry = lastSession && lastSession.opened && lastSession.opened.tabs.find(({ id, url }) => id === tab.id && url === tab.asked);
     if (entry) entry.seen = [...tab.seen].map(url => WLM_PAGES.hash(WLM.urlKey(url)));
     if (tab.at) leads = WLM_PAGES.learn(leads, tab.asked, tab.at, [...tab.went]);
+    tab.noted = tab.at;
     if (!tab.unload) continue;
     const unloaded = await chrome.tabs.discard(tab.id).catch(() => null);
     if (unloaded && entry) entry.id = unloaded.id; // Chrome may give an unloaded tab a new id
   }
   await chrome.storage.local.set({ leads: leads || [], ...(lastSession ? { lastSession } : {}) });
-  for (const tab of tabs) arriving.delete(tab.id);
 }
 
 // ---- Undoing it ---------------------------------------------------------
@@ -445,7 +456,7 @@ function undoLastApply() {
     await chrome.storage.local.remove('lastSession');
     return {
       success: true,
-      message: t('Previous layout restored.') + (stay ? ' ' + t('Still open because you used them: {tabs}.', { tabs: I18N.count(stay, 'tab') }) : '')
+      message: t('Previous layout restored.') + (stay ? ' ' + t('Not closed, in case you are using them: {tabs}.', { tabs: I18N.count(stay, 'tab') }) : '')
         + (valid && lastSession.programs && lastSession.programs.started.length ? ' ' + t('Still open: {programs}.', { programs: lastSession.programs.started.join(', ') }) : ''),
     };
   });
@@ -466,7 +477,7 @@ async function closeTab(id) {
   return !(await chrome.tabs.get(id).then(() => true, () => false));
 }
 
-// Returns how many tabs were left open because the user went on using them.
+// Returns how many tabs were left open because the user may be using them.
 async function takeBack({ before, opened }) {
   for (const id of opened.splits || []) await chrome.tabs.unsplit(id).catch(() => {});
 
@@ -497,13 +508,14 @@ async function takeBack({ before, opened }) {
     }
   }
 
-  // Close what the layout opened, except tabs the user has gone elsewhere with.
+  // Close what the layout opened, except tabs the user has gone elsewhere with. To a login
+  // page it is the site that goes.
   let stay = 0;
   for (const { id, url, seen = [] } of opened.tabs) {
     const tab = await chrome.tabs.get(id).catch(() => null);
     if (!tab) continue;
     const here = tab.pendingUrl || tab.url || url;
-    if (WLM_PAGES.isStill(url, here) || seen.includes(WLM_PAGES.hash(WLM.urlKey(here))) || arriving.has(id)) stay += await closeTab(id) ? 0 : 1;
+    if (WLM_PAGES.isStill(url, here) || WLM_PAGES.isSignIn(here) || seen.includes(WLM_PAGES.hash(WLM.urlKey(here))) || arriving.has(id)) stay += await closeTab(id) ? 0 : 1;
     else stay++;
   }
 

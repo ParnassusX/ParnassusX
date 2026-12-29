@@ -1,16 +1,18 @@
 // On Windows: the command that Sash shows for a shortcut or a scheduled task, run for real,
 // also from a .bat file. "chrome" is found by Windows in its App Paths, where Chrome signs
-// itself up when it is installed; here the browser of the tests is put there for a moment.
+// itself up when it is installed: here the browser of the tests takes that place, for the
+// whole computer, so this runs only on GitHub's machines, which are thrown away.
 //   EXTENSION_DIR=dist/extension node tools/check-command.js
 const { execFileSync, execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { check, wait, until, start, pages, temporaryFolder, main } = require('../tests/harness.js');
 
-const KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\chrome.exe';
+// Programs with administrator's rights, as here, do not read the user's own list in HKCU.
+const KEY = 'HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\chrome.exe';
 
 main('The command for Windows', async () => {
-  if (process.platform !== 'win32') throw new Error('only on Windows');
+  if (process.platform !== 'win32' || !process.env.GITHUB_ACTIONS) throw new Error('only on a Windows machine of GitHub');
   const executable = process.env.CHROME_BIN || require('playwright').chromium.executablePath();
   // Without --user-data-dir a second start goes to the one that is running only if that uses
   // the folder Chrome takes by itself.
@@ -31,7 +33,7 @@ main('The command for Windows', async () => {
 
     execSync(command('Inizio giornata & più'));
     await until(open, now => now.includes('/one'), 20000);
-    const running = () => execSync('powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"Name=\'chrome.exe\'\\" | Where-Object { $_.CommandLine -notmatch \'--type=\' } | ForEach-Object { $_.CommandLine.Substring(0, [Math]::Min(260, $_.CommandLine.Length)) }"').toString().trim();
+    const running = () => execSync('powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"Name=\'chrome.exe\'\\" | Where-Object { $_.CommandLine -notmatch \'--type=\' } | ForEach-Object { $_.CommandLine }"').toString().trim();
     check('the command opens the layout in the Chrome that is running', (await open()).includes('/one'), { open: await open(), command: command('Inizio giornata & più'), running: running() });
 
     const bat = path.join(temporaryFolder('wlm-bat-'), 'sera.bat');
@@ -43,6 +45,5 @@ main('The command for Windows', async () => {
   } finally {
     await b.ctx.close();
     web.close();
-    execFileSync('reg', ['delete', KEY, '/f'], { stdio: 'ignore' });
   }
 });

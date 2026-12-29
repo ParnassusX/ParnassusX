@@ -15,7 +15,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'u
 // manifest, the pages and the scripts mention is in here.
 const SHIPPED = [
   'manifest.json', 'background.js', 'background', 'lib', 'locales', '_locales', 'library', 'style.css', 'LICENSE',
-  'popup.html', 'popup.js', 'sidepanel.html', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-programs.js', 'sidepanel-library.js', 'welcome.html', 'welcome.js', 'open.html', 'open.js',
+  'popup.html', 'popup.js', 'sidepanel.html', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-library.js', 'welcome.html', 'welcome.js', 'open.html', 'open.js',
   'icons/icon16.png', 'icons/icon48.png', 'icons/icon128.png', 'icons/demo.svg',
 ];
 
@@ -24,13 +24,18 @@ function filesOf(entry) {
   if (!fs.statSync(full).isDirectory()) return [entry];
   return fs.readdirSync(full).sort().flatMap(name => filesOf(`${entry}/${name}`));
 }
-const shippedFiles = () => SHIPPED.flatMap(filesOf);
+// The dialog that explains how to install Sash Programs ships when there is something to
+// download, or in the trial (tools/trial-build.js).
+const PROGRAMS = 'sidepanel-programs.js';
+const shippedFiles = (config = CONFIG) => [...SHIPPED, ...(config.programsUrl ? [PROGRAMS] : [])].flatMap(filesOf);
 
 // On Windows, Git writes text files with other line endings. The package has to be
 // the same wherever it is built: what is uploaded is what was tested.
-function contents(name) {
+function contents(name, config = CONFIG) {
   const data = fs.readFileSync(path.join(root, name));
-  return name.endsWith('.png') ? data : Buffer.from(data.toString('utf8').replace(/\r\n/g, '\n'));
+  if (name.endsWith('.png')) return data;
+  const text = data.toString('utf8').replace(/\r\n/g, '\n');
+  return Buffer.from(name === 'sidepanel.html' && !config.programsUrl ? text.replace(/^.*sidepanel-programs\.js.*\n/m, '') : text);
 }
 
 // Problems that would embarrass the seller after the upload.
@@ -137,4 +142,4 @@ function build() {
 }
 
 if (require.main === module) build();
-module.exports = { shippedFiles, shippedManifest, problems, zip, build };
+module.exports = { shippedFiles, shippedManifest, contents, problems, zip, build };

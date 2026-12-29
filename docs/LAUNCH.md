@@ -10,7 +10,7 @@ Pubblicala **gratis** (passi 2 e 5, il resto è fatto): costa $5 e dice se inter
 
 Il 23 dicembre, sul tuo PC con il monitor esterno: 11 finestre su 11 al loro posto ([la misura](READINESS.md)). Resta da vedere, quando ti capita:
 
-1. Usala qualche giorno: `npm run package`, poi in `chrome://extensions` attiva "Modalità sviluppatore" e carica `dist/extension`. Se in seguito la ricostruisci, premi la freccia circolare sulla sua scheda: riavviare Chrome non basta, continuerebbe a usare il codice vecchio. Con gli aggiornamenti dello store questo non succede (provato con un pacchetto firmato).
+1. Usala qualche giorno: `npm run trial`, poi segui `dist/prova/LEGGIMI.txt`. È la versione con tutto, anche i programmi del PC. Se in seguito la ricostruisci, premi la freccia circolare sulla sua scheda: riavviare Chrome non basta, continuerebbe a usare il codice vecchio. Con gli aggiornamenti dello store questo non succede (provato con un pacchetto firmato).
 2. Nelle impostazioni di Chrome, alla voce "All'avvio", scegli **"Continua dal punto in cui avevi interrotto"**: le finestre le riapre Chrome, Sash le mette a posto.
 3. Il caso che conta: chiudi Chrome senza monitor (dal menu ⋮ con Esci, non con la X), riaprilo con il monitor collegato.
 4. Se conosci qualcuno con un Mac, fagliela provare: lì non sappiamo ancora niente.

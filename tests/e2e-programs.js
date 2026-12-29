@@ -2,7 +2,7 @@
 // stands in for the program for Windows, so the monitors can be simulated; the real
 // one is tried by tools/check-programs.js.
 //   node tests/e2e-programs.js    (headless: needs no display; not on Windows)
-const { check, wait, until, desk, extensionCopy, temporaryFolder, main } = require('./harness.js');
+const { check, wait, until, desk, REPO, extensionCopy, temporaryFolder, main } = require('./harness.js');
 const { standIn, OFFERED, WHATSAPP, SLACK, NOTES } = require('./fake/programs.js');
 
 main('Other programs', async () => {
@@ -10,7 +10,7 @@ main('Other programs', async () => {
   const extension = extensionCopy({
     ...OFFERED,
     'manifest.json': (text) => { const { optional_permissions: asked, ...rest } = JSON.parse(text); return JSON.stringify({ ...rest, permissions: [...rest.permissions, 'nativeMessaging'] }); },
-  });
+  }, REPO);
   const profile = temporaryFolder('wlm-programs-');
   const helper = standIn(profile);
 

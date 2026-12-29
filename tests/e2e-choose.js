@@ -122,9 +122,12 @@ main('Choosing windows', async () => {
     const wide = {};
     for (const tab of ['presets', 'library', 'screens', 'settings']) {
       await panel.click(`#tab-${tab}`); await wait(350);
-      wide[tab] = await panel.evaluate(() => document.documentElement.scrollWidth);
+      const out = await panel.evaluate(() => (document.documentElement.scrollWidth <= 200 ? [] : [...document.querySelectorAll('body *')]
+        .map(e => ({ e, right: e.getBoundingClientRect().right })).filter(({ right }) => right > 200)
+        .map(({ e, right }) => `${e.tagName}.${e.className} ${right.toFixed(1)} ${e.textContent.trim().slice(0, 30)}`)));
+      if (out.length) wide[tab] = out;
     }
-    check('in a panel 200 pixels wide nothing is cut off', Object.values(wide).every(width => width <= 200), wide);
+    check('in a panel 200 pixels wide nothing is cut off', Object.keys(wide).length === 0, wide);
     check('no error in any page', d.errors.length === 0, d.errors);
   } finally {
     await d.close();

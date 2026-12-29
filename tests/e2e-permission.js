@@ -3,13 +3,13 @@
 // window manager and xdotool, so it is not among the tests that run everywhere:
 //   xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & node tests/e2e-permission.js"
 const { spawnSync } = require('child_process');
-const { check, wait, until, start, extensionCopy, temporaryFolder, main } = require('./harness.js');
+const { check, wait, until, start, REPO, extensionCopy, temporaryFolder, main } = require('./harness.js');
 const { standIn, OFFERED } = require('./fake/programs.js');
 
 main("Chrome's permission", async () => {
   const profile = temporaryFolder('wlm-permission-');
   const helper = standIn(profile);
-  const b = await start({ extension: extensionCopy(OFFERED), profile, headed: true, args: ['--window-size=700,700', '--window-position=0,0'] });
+  const b = await start({ extension: extensionCopy(OFFERED, REPO), profile, headed: true, args: ['--window-size=700,700', '--window-position=0,0'] });
   try {
     helper.install(b.id);
     await b.developerMode();

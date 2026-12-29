@@ -3,7 +3,7 @@
 // in the order in which the forms ask for them.    npm run kit
 // The texts come from docs/STORE-LISTING.md, the names from _locales/ and the
 // addresses from lib/config.js. The names of the fields are those of Google's
-// documentation (developer.chrome.com/docs/webstore), read on 28 December 2026.
+// documentation (developer.chrome.com/docs/webstore), read on 29 December 2026.
 const fs = require('fs');
 const path = require('path');
 const { build, shippedFiles, shippedManifest, zip } = require('./package.js');
@@ -127,9 +127,9 @@ ${step('Provala un giorno con i tuoi siti', `
 ${paste('Apri questa pagina in Chrome', 'chrome://extensions')}
 <ol>
 <li>In alto a destra accendi <strong>Modalità sviluppatore</strong>, premi <strong>Carica estensione non pacchettizzata</strong> e scegli la cartella <code>${TRIAL}</code>.</li>
-<li>Premi <strong>Accetto, inizia</strong>, poi <strong>Apri l'impostazione</strong>: deve essere scelto «Continua dal punto in cui avevi interrotto». <strong>Senza, chiudendo Chrome perdi i tab aperti.</strong></li>
-<li>Clicca l'icona di ${esc(CONFIG.brand)}, poi <strong>Gestisci</strong>. Dalla <strong>Libreria</strong> aggiungi «Inizio giornata» e applicalo. Nel suo menu scegli <strong>Aprilo da solo su questi schermi</strong>.</li>
-<li>Chiudi Chrome e riaprilo. Ogni sito deve esserci <strong>una volta sola</strong>, al suo posto.</li>
+<li>Premi <strong>Accetto, inizia</strong>, poi <strong>Apri l'impostazione</strong>: deve essere scelto «Continua dal punto in cui avevi interrotto». <strong>Senza, chiudendo Chrome perdi le schede aperte.</strong></li>
+<li>Clicca l'icona di ${esc(CONFIG.brand)}, poi <strong>Gestisci</strong>. Dalla <strong>Libreria</strong> aggiungi «Inizio giornata» e applicalo. Nel suo menu, i tre puntini, scegli <strong>Apri automaticamente su questi schermi</strong>.</li>
+<li>Chiudi Chrome dal suo menu ⋮ con <strong>Esci</strong> e riaprilo. Non con la X: di più finestre chiuse una alla volta, Chrome riapre solo l'ultima. Ogni sito deve esserci <strong>una volta sola</strong>, al suo posto.</li>
 </ol>
 <p>Se qualcosa non torna, mandami una foto. Quando installerai quella dello store, togli questa: due copie insieme si danno fastidio.</p>`)}
 
@@ -154,6 +154,8 @@ ${step('Compila la pagina Account', `
 ${paste('Publisher display name', CONFIG.brand)}
 <h3>${field('Contact email address')}</h3>
 <p class="warn"><strong>Questo indirizzo è pubblico.</strong> Usa quello nuovo, non il tuo personale. Google ti manda un'email con un link: cliccalo per confermarlo.</p>
+<h3>${field('Item support')}</h3>
+<p>Accendi ${field('Visibility')}: nella pagina di ${esc(CONFIG.brand)} compare uno spazio dove chi ha un problema ti scrive, e tu rispondi da questo pannello senza dare un altro indirizzo.</p>
 <h3>${field('Trader declaration')}</h3>
 <p>È una dichiarazione tua: Google scrive che non può dirti quale scegliere, e nemmeno io.</p>
 <ul>
@@ -172,7 +174,7 @@ ${step('Carica il pacchetto', `
 <p>Il nome lo legge da solo: «${esc(names.en)}» in inglese, «${esc(names.it)}» in italiano. Si può cambiare più avanti con un aggiornamento.</p>
 <p class="soft">«${esc(CONFIG.brand)}» è libero negli store di Chrome, Edge e Firefox, ma nessuno ha controllato i marchi registrati. La ricerca gratuita è su <a href="https://www.tmdn.org/tmview/" target="_blank" rel="noreferrer">TMview</a>.</p>`)}
 
-${step('Scheda Store listing', `
+${step('Pagina Store listing', `
 <p>In alto scegli la lingua: comincia da <strong>English</strong>.</p>
 ${paste('Description, in inglese', texts.english)}
 <ul>
@@ -193,7 +195,7 @@ ${paste('Description, in italiano', texts.italian)}
 ${strip('immagini-italiano')}
 <p>Premi ${field('Save draft')}.</p>`)}
 
-${step('Scheda Privacy', `
+${step('Pagina Privacy', `
 <p>È quella che chi revisiona legge con più attenzione. Le risposte corrispondono a quello che l'estensione fa davvero.</p>
 ${paste('Single purpose', texts.purpose)}
 <h3>${field('Permission justification')}</h3>
@@ -207,14 +209,14 @@ ${texts.permissions.map(({ name, why }) => paste(esc(name), why)).join('\n')}
 </ul>
 ${paste('Privacy policy URL', texts.privacy)}`)}
 
-${step('Scheda Distribution', `
+${step('Pagina Distribution', `
 <ul>
 <li>${field('Payments')}, se compare: <strong lang="en">${PRO.forSale(CONFIG) ? 'Contains in-app purchases' : 'Free'}</strong>.</li>
 <li>${field('Visibility')}: <strong lang="en">Public</strong>. Con <span lang="en">Unlisted</span> la vede solo chi ha il link: la revisione è la stessa.</li>
 <li>Paesi: tutti (${field('All regions')}).</li>
 </ul>`)}
 
-${step('Scheda Test instructions', `
+${step('Pagina Test instructions', `
 <p>Lascia vuoti ${field('Username')} e ${field('Password')}. Spiega a chi revisiona come provarla senza un secondo monitor.</p>
 ${paste('Additional instructions', texts.test)}`)}
 

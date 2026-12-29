@@ -45,6 +45,7 @@ npm run test:live        # Windows only: measures it on this computer's real scr
                          # "-- reopen" and "-- eight" touch no screen, and run on macOS and Linux too
 npm run package          # dist/sash-<version>.zip for the store, dist/extension to load unpacked
 npm run kit              # the same, and dist/negozio: pictures and an Italian guide with every text to paste
+npm run trial            # dist/prova: everything, other programs included, to try on this computer
 npm run site             # rebuild site/ from lib/config.js
 LANG_CODE=en node tools/store-assets.js    # store images from the real interface (en or it)
 ```

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { shippedFiles, shippedManifest, problems, zip } = require('../tools/package.js');
+const { shippedFiles, shippedManifest, contents, problems, zip } = require('../tools/package.js');
 const CONFIG = require('../lib/config.js');
 
 const root = path.join(__dirname, '..');
@@ -20,13 +20,20 @@ test('every file the extension mentions is in the package', () => {
   for (const match of read('background.js').match(/importScripts\(([\s\S]*?)\);/)[1].matchAll(/'([^']+)'/g)) needed.add(match[1]);
   for (const page of ['popup.html', 'sidepanel.html', 'welcome.html', 'open.html']) {
     needed.add(page);
-    for (const match of read(page).matchAll(/\b(?:src|href)="([^"#:]+)"/g)) needed.add(match[1]);
+    for (const match of contents(page).toString().matchAll(/\b(?:src|href)="([^"#:]+)"/g)) needed.add(match[1]);
   }
   for (const script of ['sidepanel.js', 'sidepanel-library.js', 'background.js', 'welcome.js']) {
     for (const match of read(script).matchAll(/(?:fetch|getURL)\(['`]([^'`#]+)/g)) needed.add(match[1]);
   }
   assert.deepEqual([...needed].filter(file => !shipped.has(file)), []);
   assert.ok(needed.size > 25, 'the search itself still works');
+});
+
+test('the way to install Sash Programs ships only when there is something to download', () => {
+  assert.ok(!shipped.has('sidepanel-programs.js') && !contents('sidepanel.html').includes('sidepanel-programs'));
+  const offered = { ...CONFIG, programsUrl: 'https://x.test/SashPrograms.exe' };
+  assert.ok(shippedFiles(offered).includes('sidepanel-programs.js') && contents('sidepanel.html', offered).includes('sidepanel-programs.js'));
+  assert.deepEqual(shippedManifest(offered).optional_permissions, ['nativeMessaging']);
 });
 
 test('nothing that is not needed is in the package', () => {

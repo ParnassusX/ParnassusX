@@ -79,6 +79,11 @@ test('where an address has led is remembered as hashes, replaced, and never grow
   assert.equal(close('https://todo.test/app', 'https://app.todo.test/app/today', leads), SAME);
   assert.equal(close('https://todo.test/app', 'https://app.todo.test/app/inbox', leads), SAME_SITE);
   assert.equal(close('https://todo.test/app', 'https://app.other.test/', leads), OTHER);
+  // A login page loads itself again with another address. It counts only for what has led there.
+  const [mail, login] = ['https://mail.test/inbox', 'https://login.idp.test/oauth2/authorize?nonce='];
+  const signedOut = PAGES.leadsFrom(PAGES.learn([], mail, `${login}1`));
+  assert.deepEqual([`${login}1`, `${login}2`].map(url => close(mail, url, signedOut)), [SAME, INSIDE]);
+  assert.equal(close('https://todo.test/app', `${login}2`, signedOut), OTHER);
   stored = PAGES.learn(stored, 'https://todo.test/app', 'https://todo.test/app');
   assert.deepEqual(stored, [], 'it leads nowhere else any more');
   for (let i = 0; i < 400; i++) stored = PAGES.learn(stored, `https://a.test/${i}`, `https://b.test/${i}`);

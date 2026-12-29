@@ -22,6 +22,12 @@ async function sites() {
     if (site === 'slow') return setTimeout(page, 1500);
     // As Teams does: it looks ready, and seconds later sends to its login page, never twice the same.
     if (site === 'late') return page(`setTimeout(() => { location = '${at('login', '/authorize?state=')}' + Math.random(); }, 6000)`);
+    // As Outlook does: straight to the login page, which loads itself again when it seemed to be done.
+    if (site === 'office') return send(at('login', '/oauth2/authorize?nonce=' + Math.random()));
+    if (site === 'login' && req.url.startsWith('/oauth2/') && !req.url.includes('reload')) return page("setTimeout(() => { location = '/oauth2/authorize?reload=true&nonce=' + Math.random(); }, 12500)");
+    // On a computer that is busy with the other pages, one that is complete moves on much later.
+    if (site === 'busy') return setTimeout(page, 9000);
+    if (site === 'terms') return page("setTimeout(() => history.replaceState({}, '', '/home'), 12500)");
     if (site === 'never') return undefined;
     return page();
   });
@@ -69,6 +75,17 @@ main('Real sites', async () => {
     await d.ask({ action: 'undoLastApply' });
     await wait(500);
     check('and Undo closes it', (await open()).length === 0, show(await open()));
+
+    await d.ask({ action: 'savePreset', presetName: 'Later', layoutData: { displays: [], windows: [win(at('office'), 0, 0), win(at('terms'), 1, 0), win(at('busy'), 0, 1)] } });
+    await d.ask({ action: 'applyPreset', presetName: 'Later' });
+    await until(async () => show(await open()), urls => urls.includes('terms/home') && urls.some(url => url.includes('reload=')), 20000);
+    await wait(1000);
+    const later = await d.ask({ action: 'applyPreset', presetName: 'Later' });
+    await wait(600);
+    check('a login page that loads itself again is still the page asked for', (await open()).length === 3, { message: later.message, open: show(await open()) });
+    const goneBack = await d.ask({ action: 'undoLastApply' });
+    await wait(500);
+    check('and one that moves on much later, on a busy computer, is not the user', (await open()).length === 0, { message: goneBack.message, open: show(await open()) });
 
     // ---- It opens by itself on these screens. The user works, then docks again ----
     const deskKey = (await d.settled(MONITORS ? 2 : 1)).current;

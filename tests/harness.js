@@ -42,12 +42,15 @@ function temporaryFolder(prefix) {
 }
 
 // A copy of the extension with a few files changed, for tests that need another
-// configuration. edits: { 'lib/config.js': text => newText }
-function extensionCopy(edits) {
+// configuration. edits: { 'lib/config.js': text => newText }. from: REPO has what does
+// not ship yet too.
+const REPO = path.join(__dirname, '..');
+function extensionCopy(edits, from = EXT_DIR) {
   const dir = temporaryFolder('wlm-ext-');
   for (const entry of ['manifest.json', 'background.js', 'background', 'lib', 'locales', '_locales', 'icons', 'library', 'style.css',
-    'popup.html', 'popup.js', 'sidepanel.html', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-programs.js', 'sidepanel-library.js', 'welcome.html', 'welcome.js', 'open.html', 'open.js']) {
-    fs.cpSync(path.join(EXT_DIR, entry), path.join(dir, entry), { recursive: true });
+    'popup.html', 'popup.js', 'sidepanel.html', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-library.js', 'sidepanel-programs.js', 'welcome.html', 'welcome.js', 'open.html', 'open.js']) {
+    if (entry === 'sidepanel-programs.js' && !fs.existsSync(path.join(from, entry))) continue;
+    fs.cpSync(path.join(from, entry), path.join(dir, entry), { recursive: true });
   }
   for (const [file, edit] of Object.entries(edits)) {
     const full = path.join(dir, file);
@@ -200,4 +203,4 @@ function main(name, test) {
   });
 }
 
-module.exports = { temporaryFolder, EXT_DIR, SHOTS: process.env.SCREENSHOT_DIR, LAPTOP, DESK, wait, until, check, same, start, desk, pages, extensionCopy, main };
+module.exports = { temporaryFolder, EXT_DIR, REPO, SHOTS: process.env.SCREENSHOT_DIR, LAPTOP, DESK, wait, until, check, same, start, desk, pages, extensionCopy, main };

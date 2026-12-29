@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- Presets ------------------------------------------------------------
   async function loadPresets() {
     const [presetResponse, displayResponse, slotResponse, screensResponse, offered, keys] = await Promise.all([
-      send({ action: 'getPresets' }), send({ action: 'getDisplays' }), send({ action: 'getShortcutSlots' }), send({ action: 'getScreens' }), ProgramsBox.isOffered(), UI.shortcutKeys(),
+      send({ action: 'getPresets' }), send({ action: 'getDisplays' }), send({ action: 'getShortcutSlots' }), send({ action: 'getScreens' }), typeof ProgramsBox !== 'undefined' && ProgramsBox.isOffered(), UI.shortcutKeys(),
     ]);
     shortcutKeys = keys;
     programsOffered = offered;

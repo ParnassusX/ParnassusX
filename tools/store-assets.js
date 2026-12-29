@@ -17,25 +17,27 @@ const OUT = path.join(root, 'store', LANG);
 
 const COPY = {
   en: {
-    tagline: 'Open your laptop at the desk.<br>Your windows are in place.',
-    names: { desk: 'Desk', laptop: 'Laptop only', room: 'Meeting room' },
+    tagline: 'Turn the computer on.<br>Your windows go back in place.',
+    names: { desk: 'Desk', laptop: 'Laptop only', room: 'Living room' },
+    sentence: 'mail large on the left, calendar and WhatsApp on the right',
     shots: [
-      ['Open your laptop at the desk. Your windows are in place.', 'Each one returns to where it was on those screens, even after Chrome was closed. Changed your mind? Undo.'],
+      ['Turn the computer on. Your windows go back in place.', 'Each one returns to where it was on those screens, even after Chrome was closed. Changed your mind? Undo.'],
       ['Every desk has its own arrangement', 'Home, office, laptop only. Each set of screens is remembered separately, and can open a layout of its own.'],
-      ['Save a layout, reopen it in one click', 'Windows, tabs, positions, even Split View. From the toolbar or with a shortcut.'],
-      ['Nothing reloaded, nothing lost', 'What is open moves to its place, what is missing opens. No duplicates, and Undo takes it all back.'],
-      ['It stays on your computer', 'No account, no tracking. For your screens it keeps positions, never addresses.'],
+      ['Split screen with one click', 'Halves, thirds, quarters, for the windows you have open. Or start from 45 ready-made layouts.'],
+      ['Save a layout, open it again in one click', 'What is open moves to its place and is not reloaded. What is missing opens. You choose which windows.'],
+      ['Or just say it', 'Write where things go and see the drawing before anything moves. It works offline: nothing is sent.'],
     ],
   },
   it: {
-    tagline: 'Apri il portatile alla scrivania.<br>Le finestre sono a posto.',
-    names: { desk: 'Scrivania', laptop: 'Solo portatile', room: 'Sala riunioni' },
+    tagline: 'Accendi il computer.<br>Le finestre tornano a posto.',
+    names: { desk: 'Scrivania', laptop: 'Solo portatile', room: 'Salotto' },
+    sentence: 'posta grande a sinistra, calendario e WhatsApp a destra',
     shots: [
-      ['Apri il portatile alla scrivania. Le finestre sono a posto.', "Ognuna torna dov'era su quegli schermi, anche dopo aver chiuso Chrome. Hai cambiato idea? Annulla."],
-      ['Ogni scrivania ha la sua disposizione', 'Casa, ufficio, solo portatile. Ogni insieme di schermi è ricordato a parte e può aprire un suo layout.'],
-      ['Salva un layout, riaprilo con un clic', 'Finestre, tab, posizioni, anche le schermate divise. Dalla barra o con una scorciatoia.'],
-      ['Niente ricaricato, niente perso', 'Ciò che è aperto va al suo posto, ciò che manca si apre. Nessun doppione, e Annulla riporta tutto indietro.'],
-      ['Resta sul tuo computer', 'Nessun account, nessun tracciamento. Degli schermi conserva le posizioni, mai gli indirizzi.'],
+      ['Accendi il computer. Le finestre tornano a posto.', "Ognuna torna dov'era su quegli schermi, anche dopo aver chiuso Chrome. Hai cambiato idea? Annulla."],
+      ['Ogni postazione ha la sua disposizione', 'Casa, ufficio, solo portatile. Ogni postazione è ricordata a parte e può aprire un suo layout.'],
+      ['Dividi lo schermo con un clic', 'Metà, terzi, quarti, con le finestre che hai aperte. Oppure parti da 45 layout pronti.'],
+      ['Salva un layout, riaprilo con un clic', 'Ciò che è aperto va al suo posto e non viene ricaricato. Ciò che manca si apre. Scegli tu quali finestre.'],
+      ['Oppure dillo a parole', 'Scrivi cosa va dove e vedi il disegno prima che si muova qualcosa. Funziona senza internet: non invia niente.'],
     ],
   },
 }[LANG];
@@ -98,10 +100,10 @@ function memory(now, currentKey, displays) {
     const { templates } = require('../library/templates.json');
     const byId = id => templates.find(template => template.id === id);
     const nameOf = id => byId(id)[LANG].name;
-    for (const id of ['code-review', 'start-of-the-day', 'markets-eight-windows', 'daily-planning', 'meeting-focus']) {
+    const FIRST = 'code-on-the-monitor';
+    for (const id of [FIRST, 'start-of-the-day', 'markets-eight-windows', 'daily-planning', 'meeting-focus']) {
       await send(panel, { action: 'installPreset', presetName: nameOf(id), layoutData: SHAPES.asDrawn(byId(id)) });
     }
-    for (const [i, id] of ['code-review', 'daily-planning', 'meeting-focus'].entries()) await send(panel, { action: 'setShortcutSlot', index: i + 1, presetName: nameOf(id) });
     await until(() => send(panel, { action: 'getScreens' }), s => s.current);
     const { current } = await send(panel, { action: 'getScreens' });
     await send(panel, { action: 'setScreenMode', mode: 'auto' });
@@ -128,20 +130,20 @@ function memory(now, currentKey, displays) {
     await state({ ids: {}, held: {}, changed: false, offer: null, done: null });
     await popup.reload(); await panel.reload(); await wait(1500);
     const popupShot = await shot(popup, 'popup.png');
-    const layoutsShot = await shot(panel, 'layouts.png');
 
     await panel.click('#tab-screens'); await wait(1200);
     const screensShot = await shot(panel, 'screens.png');
-    await panel.evaluate(() => document.querySelector('#setup-others').scrollIntoView({ block: 'end' })); await wait(400);
-    await panel.emulateMedia({ colorScheme: 'dark' }); await panel.evaluate(() => window.scrollTo(0, 0)); await wait(500);
-    const darkShot = await shot(panel, 'dark.png');
-    await panel.emulateMedia({ colorScheme: 'light' });
+    await panel.click('#tab-library'); await wait(1200);
+    const libraryShot = await shot(panel, 'library.png');
+    await panel.fill('#sentence', COPY.sentence); await panel.press('#sentence', 'Enter'); await wait(900);
+    await panel.evaluate(() => { document.activeElement.blur(); document.getElementById('sentence').scrollLeft = 0; }); await wait(200);
+    const saidShot = await shot(panel, 'said.png');
 
     // A layout just applied, with its message and Undo.
     await panel.click('#tab-presets'); await wait(300);
-    await store({ lastSession: { name: nameOf('code-review'), savedAt: now.getTime(), session: await run(() => browserSession()), layout: { windows: [], displays: [] }, before: [], opened: { tabs: [], splits: [] } } });
+    await store({ lastSession: { name: nameOf(FIRST), savedAt: now.getTime(), session: await run(() => browserSession()), layout: { windows: [], displays: [] }, before: [], opened: { tabs: [], splits: [] } } });
     await wait(500);
-    await panel.evaluate(([name]) => UI.toast(`${t('Applied "{name}".', { name })} ${t('{n} windows moved', { n: 3 })}, ${t('{n} tabs opened', { n: 2 })}.`, 'success'), [nameOf('code-review')]);
+    await panel.evaluate(([name]) => UI.toast(`${t('Applied "{name}".', { name })} ${t('{n} windows moved', { n: 3 })}, ${t('{n} tabs opened', { n: 2 })}.`, 'success'), [nameOf(FIRST)]);
     await wait(400);
     const appliedShot = await shot(panel, 'applied.png');
 
@@ -169,11 +171,11 @@ function memory(now, currentKey, displays) {
     await render('screenshot-1.jpg', 1280, 800, brand(64, 56) + words(c1, 64, 160, 660, 48)
       + `<img class="demo" src="${demo}" style="left:64px;top:480px;width:640px" alt="">` + cut(backShot, 772, 300, 440, 400));
     await render('screenshot-2.jpg', 1280, 800, brand(64, 56) + words(c2, 64, 250, 500) + cut(screensShot, 684, 60, 520, 800));
-    const [hp, hl] = [560, 580];
-    const x0 = 1280 - 40 - widthAt(layoutsShot, hl) - widthAt(popupShot, hp) + 40;
-    await render('screenshot-3.jpg', 1280, 800, brand(64, 56) + words(c3, 64, 250, x0 - 64 - 40) + frame(popupShot, x0, 80, hp) + frame(layoutsShot, x0 + widthAt(popupShot, hp) - 40, 190, hl));
+    const [hp, hl] = [560, 620];
+    const x0 = 1280 - 40 - widthAt(libraryShot, hl) - widthAt(popupShot, hp) + 40;
+    await render('screenshot-3.jpg', 1280, 800, brand(64, 56) + words(c3, 64, 250, x0 - 64 - 40) + frame(popupShot, x0, 60, hp) + frame(libraryShot, x0 + widthAt(popupShot, hp) - 40, 150, hl));
     await render('screenshot-4.jpg', 1280, 800, brand(64, 56) + words(c4, 64, 250, 500) + cut(appliedShot, 684, 60, 520, 800));
-    await render('screenshot-5.jpg', 1280, 800, brand(64, 56) + words(c5, 64, 250, 500) + cut(darkShot, 684, 60, 520, 800));
+    await render('screenshot-5.jpg', 1280, 800, brand(64, 56) + words(c5, 64, 250, 500) + cut(saidShot, 684, 60, 520, 800));
     await render('share.jpg', 1400, 560, `<div style="position:absolute;left:72px;top:150px;width:620px"><div class="brand" style="position:static;margin-bottom:22px"><img src="${icon}" alt=""><span>${CONFIG.brand}</span></div><h2 style="font-size:42px;white-space:nowrap">${COPY.tagline}</h2></div><img class="demo" src="${demo}" style="left:690px;top:150px;width:650px" alt="">`);
     if (LANG === 'en') {
       const name = size => `<div class="brand" style="position:static;font-size:${size}px;gap:${size * 0.4}px;font-weight:750;letter-spacing:-.03em"><img src="${icon}" alt="" style="width:${size * 1.25}px;height:${size * 1.25}px;border-radius:${size * 0.29}px"><span>${CONFIG.brand}</span></div>`;
