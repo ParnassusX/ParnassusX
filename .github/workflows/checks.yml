@@ -80,6 +80,39 @@ jobs:
           EXTENSION_DIR: dist/extension
           CHROME_BIN: ''
         run: node tools/live-check.js reopen; node tools/live-check.js eight
+      - name: The command for a shortcut or a scheduled task
+        if: always()
+        env:
+          EXTENSION_DIR: dist/extension
+          CHROME_BIN: ''
+        run: node tools/check-command.js
+
+  # What needs a display and real keys: the address bar, Chrome's own question about a
+  # permission, the command line, Ctrl+Shift+T.
+  display:
+    if: "!contains(github.event.head_commit.message, '[only ')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Get the code
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: A display, a window manager, a keyboard and a browser
+        run: |
+          npm run package
+          sudo apt-get update -q && sudo apt-get install -y -q xvfb openbox xdotool
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: With real keys
+        env:
+          CHROME_BIN: ''
+        run: |
+          xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; EXTENSION_DIR=dist/extension node tests/e2e-display.js; code=\$?; node tests/e2e-permission.js && exit \$code"
 
   # The program for Windows that opens other programs, with real ones.
   programs:
