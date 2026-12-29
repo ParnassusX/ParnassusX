@@ -19,10 +19,12 @@ const LibraryTab = (() => {
   const arrange = async (name, places) => moved(await send({ action: 'useShape', name, places, keepWindowId: await currentWindowId() }));
 
   // elsewhere: made for screens that are not here, so it is scaled wherever it is used.
-  async function add(name, layoutData, elsewhere = false) {
+  // screens: the key of the ones it should open on by itself.
+  async function add(name, layoutData, { elsewhere = false, screens = null } = {}) {
     const response = await send({ action: 'installPreset', presetName: name, layoutData, reference: elsewhere });
     if (!response.success) return toast(response.message, 'error');
-    after.added(response.name);
+    const automatic = screens && await send({ action: 'setSetupAction', key: screens, then: 'layout', layout: response.name });
+    after.added(response.name, automatic && automatic.message);
   }
 
   // ---- Written in words ---------------------------------------------------
@@ -34,14 +36,14 @@ const LibraryTab = (() => {
     const sentence = byId('sentence').value.trim();
     place.replaceChildren();
     if (!sentence) return byId('sentence').focus();
-    const { windows, unknown } = WLM_DESCRIBE.read(sentence);
+    const { windows, unknown, always } = WLM_DESCRIBE.read(sentence);
     if (!windows.length) {
       place.append(
         h('p', { class: 'field-error', text: t('I did not understand how to arrange them. Say what goes where, for example:') }),
         h('div', { class: 'row' }, ...EXAMPLES().map(text => h('button', { class: 'chip', type: 'button', text, onclick: () => { byId('sentence').value = text; draw(); } }))));
       return;
     }
-    const [{ displays }, tabs] = await Promise.all([send({ action: 'getDisplays' }), recentTabs()]);
+    const [{ displays }, tabs, screens] = await Promise.all([send({ action: 'getDisplays' }), recentTabs(), send({ action: 'getScreens' })]);
     const { empty, noScreen, ...layout } = WLM_DESCRIBE.toLayout(windows, displays, tabs);
     const pages = { ...layout, windows: layout.windows.filter(win => win.tabs.length) };
     const name = WLM.suggestName(pages);
@@ -56,7 +58,8 @@ const LibraryTab = (() => {
       h('div', { class: 'preset-actions' },
         pages.windows.length
           ? [
-            h('button', { class: 'btn btn-primary', type: 'button', id: 'open-drawing', onclick: async () => moved(await send({ action: 'openLayout', name, layoutData: pages, keepWindowId: await currentWindowId() })) }, icon('apply'), t('Open it')),
+            always && screens.current ? h('button', { class: 'btn btn-primary', type: 'button', id: 'automatic-drawing', onclick: () => add(name, pages, { screens: screens.current }) }, icon('screens'), t('Save it and open it automatically')) : null,
+            h('button', { class: always && screens.current ? 'btn' : 'btn btn-primary', type: 'button', id: 'open-drawing', onclick: async () => moved(await send({ action: 'openLayout', name, layoutData: pages, keepWindowId: await currentWindowId() })) }, icon('apply'), t('Open it')),
             h('button', { class: 'btn', type: 'button', id: 'add-drawing', onclick: () => add(name, pages) }, icon('plus'), t('Add to my layouts')),
           ]
           : h('button', { class: 'btn btn-primary', type: 'button', id: 'open-drawing', onclick: () => arrange(sentence, layout.windows) }, icon('library'), t('Arrange my windows')))));
@@ -138,7 +141,7 @@ const LibraryTab = (() => {
               onclick: () => arrange(name, layout.windows) }, icon('library'), t('Arrange my windows'))
           : null,
         h('button', { class: 'btn', type: 'button', title: t('With its example pages. Change them as you like.'), 'aria-label': t('Add {name} to my layouts', { name }),
-          onclick: () => add(name, layout, !fit) }, icon('plus'), t('Add'))));
+          onclick: () => add(name, layout, { elsewhere: !fit }) }, icon('plus'), t('Add'))));
   }
 
   function init(callbacks) {

@@ -43,7 +43,7 @@ test('counts are inflected per language', () => {
   I18N.select('it');
   assert.equal(I18N.count(1, 'window'), '1 finestra');
   assert.equal(I18N.count(3, 'window'), '3 finestre');
-  assert.equal(I18N.count(2, 'tab'), '2 tab');
+  assert.equal(I18N.count(2, 'tab'), '2 schede');
   I18N.select('en');
   assert.equal(I18N.count(1, 'window'), '1 window');
   assert.equal(I18N.count(3, 'window'), '3 windows');
@@ -55,7 +55,7 @@ test('messages produced by the layout logic follow the language', () => {
   const presets = {};
   assert.equal(WLM.addPreset(presets, 'Lavoro', layout, 1).message, 'Layout "Lavoro" salvato.');
   assert.match(WLM.addPreset(presets, 'Lavoro', layout, 2).message, /esiste già/);
-  assert.equal(WLM.compactSummary({ windows: [{ tabs: [{}, {}] }] }), '1 finestra · 2 tab');
+  assert.equal(WLM.compactSummary({ windows: [{ tabs: [{}, {}] }] }), '1 finestra · 2 schede');
   I18N.select('en');
   assert.equal(WLM.addPreset({}, 'Work', layout, 1).message, 'Layout "Work" saved.');
 });

@@ -16,6 +16,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const matchCard = document.getElementById('match-card');
   const matchText = document.getElementById('match-text');
   const matchUpdate = document.getElementById('match-update');
+  const matchAutomatic = document.getElementById('match-automatic');
+  const what = document.getElementById('what');
+  const choose = document.getElementById('choose');
+  const choices = document.getElementById('choices');
   const screensCard = document.getElementById('screens-card');
   const screensTitle = document.getElementById('screens-title');
   const screensText = document.getElementById('screens-text');
@@ -25,6 +29,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // How long the popup keeps offering to undo a put-back.
   const RECENT_MS = 30 * 60 * 1000;
   let matchedName = null;
+  let picked = null; // the windows to save, once the user has asked to choose them
 
   openManager.replaceChildren(icon('external'), t('Manage'));
   undoButton.replaceChildren(icon('undo'), t('Undo'));
@@ -43,12 +48,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- Screens ------------------------------------------------------------
   // On top of everything when windows are waiting to go back, or just did.
   async function renderScreens() {
-    const { status, mode, pro, current, setups, offer, done } = await send({ action: 'getScreens' });
+    const { status, mode, pro, current, setups, offer, done, missing, checked } = await send({ action: 'getScreens' });
     if (status !== 'success') return;
     const here = setups.find(setup => setup.key === current);
     const title = here ? here.title : '';
+    const isRecent = ({ at }) => Date.now() - at < RECENT_MS;
     const button = (label, action, primary) => h('button', { class: primary ? 'btn btn-primary' : 'btn', type: 'button', onclick: () => answer(action) }, label);
-    const show = (heading, text, buttons, note) => {
+    const show = (heading, text, buttons, note = '') => {
       screensCard.classList.remove('hidden');
       screensTitle.textContent = heading;
       screensText.textContent = text;
@@ -63,7 +69,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       show(t('Your screens changed'), text,
         [button(t('Put back'), 'putBack', true), button(t('Keep as is'), 'keepAsIs')],
         mode === 'auto' && pro.tier === 'free' ? t('Pro does this for you, every time: {price}, once.', { price: WLM_CONFIG.priceLabel }) : '');
-    } else if (done && Date.now() - done.at < RECENT_MS && (done.count || done.layout)) {
+      screensActions.firstChild.focus(); // more pressing than a name for a new layout
+    } else if (missing) {
+      show(t('Chrome did not reopen your windows'), t('There were {windows}. If Chrome offers to restore them, accept, or press {keys}: they go back in place. To have them at every start, choose “Continue where you left off”.', { windows: plural(missing.count, 'window'), keys: navigator.platform.startsWith('Mac') ? '⌘⇧T' : 'Ctrl+Shift+T' }),
+        [h('button', { class: 'btn btn-primary', type: 'button', onclick: UI.openStartupSetting }, t('Open the setting')), button(t('Leave it so'), 'startsEmpty')]);
+    } else if (done && done.kept && isRecent(done)) {
+      show(t('Kept as they are'), t('On {title}, at {time}.', { title, time: UI.formatTime(done.at) }), [button([icon('undo'), t('Undo')], 'undoPutBack')]);
+    } else if (done && isRecent(done) && (done.count || done.layout)) {
       const time = UI.formatTime(done.at);
       const text = done.count === 0
         ? t('"{layout}" opened at {time}.', { layout: done.layout, time })
@@ -77,13 +89,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     screensStatus.classList.toggle('off', mode === 'off');
     screensStatus.replaceChildren(icon('screens'), h('span', { text: mode === 'off'
       ? t('Window places are not being remembered.')
-      : title ? t('Remembering your windows on {title}.', { title }) : t('Remembering your windows.') }));
+      : checked && isRecent(checked) ? t('{windows} already in place when Chrome started, at {time}.', { windows: plural(checked.count, 'window'), time: UI.formatTime(checked.at) })
+        : title ? t('Remembering your windows: {title}.', { title }) : t('Remembering your windows.') }));
   }
 
   async function answer(action) {
     for (const button of screensActions.children) button.disabled = true;
     const response = await send({ action });
-    toast(response.message, response.success ? 'success' : 'error');
+    if (response.message) toast(response.message, response.success ? 'success' : 'error');
     renderScreens();
     renderUndo();
   }
@@ -133,10 +146,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   // What the current windows look like: the preset they are closest to, and a
   // name for a new one. Only addresses are compared, so nothing is stored.
   async function renderSmart() {
-    const [captured, saved] = await Promise.all([send({ action: 'captureLayout' }), send({ action: 'getPresets' })]);
+    const [captured, saved, screens] = await Promise.all([send({ action: 'captureLayout' }), send({ action: 'getPresets' }), send({ action: 'getScreens' })]);
     suggest.classList.add('hidden');
     matchCard.classList.add('hidden');
     if (captured.status !== 'success' || saved.status !== 'success') return;
+    renderWhat(captured.windows);
     const layout = WLM.sanitizeLayout(captured.layout);
     if (!layout) return;
 
@@ -151,9 +165,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     matchedName = null;
     if (!match || match.score < 0.5) return;
     matchCard.classList.remove('hidden');
+    matchAutomatic.classList.add('hidden');
     if (match.score === 1) {
-      matchText.textContent = t('Your windows match "{name}".', { name: match.name });
+      const here = screens.status === 'success' && screens.mode !== 'off' && screens.setups.find(setup => setup.key === screens.current);
+      const automatic = here && here.then === 'layout' && here.layout === match.name;
+      matchText.textContent = `${t('Your windows match "{name}".', { name: match.name })}${automatic ? ' ' + t('It opens automatically on these screens.') : ''}`;
       matchUpdate.classList.add('hidden');
+      matchAutomatic.classList.toggle('hidden', !here || automatic);
+      matchAutomatic.onclick = async () => {
+        const response = await send({ action: 'setSetupAction', key: here.key, then: 'layout', layout: match.name });
+        toast(response.message, response.success ? 'success' : 'error');
+        renderSmart();
+      };
       return;
     }
     matchedName = match.name;
@@ -163,9 +186,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     matchUpdate.classList.remove('hidden');
   }
 
+  // What Save takes, and the list to take less or more: all the windows in view, unless
+  // the user says otherwise.
+  function renderWhat(windows) {
+    const visible = windows.filter(win => !win.minimized);
+    document.getElementById('what-row').classList.toggle('hidden', windows.length === 0);
+    const minimized = windows.length - visible.length;
+    what.textContent = `${plural(visible.length, 'window')}, ${plural(visible.reduce((n, win) => n + win.tabs, 0), 'tab')}.${minimized ? ' ' + t('Left out: {what}.', { what: plural(minimized, 'minimized window') }) : ''}`;
+    choose.onclick = () => {
+      picked = picked ? null : UI.windowList(windows, win => !win.minimized);
+      choices.replaceChildren(...(picked ? [picked.node] : []));
+      choices.classList.toggle('hidden', !picked);
+      choose.setAttribute('aria-expanded', String(Boolean(picked)));
+      choose.textContent = picked ? t('Take all those in view') : t('Choose');
+    };
+  }
+
   matchUpdate.addEventListener('click', async () => {
     if (!matchedName) return;
-    const response = await send({ action: 'updateCurrentLayout', presetName: matchedName });
+    const response = await UI.updateLayout(matchedName);
+    if (!response) return;
     toast(response.message, response.success ? 'success' : 'error');
     renderQuick(); renderUndo(); renderSmart();
   });
@@ -190,10 +230,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       nameInput.focus();
       return;
     }
-    const response = await send({ action: 'saveCurrentLayout', presetName: name });
+    const windows = picked ? picked.chosen() : undefined;
+    if (windows && !windows.length) {
+      nameError.textContent = t('Choose at least one window.');
+      return;
+    }
+    const response = await send({ action: 'saveCurrentLayout', presetName: name, windows });
     if (response.success) {
       toast(response.message, 'success');
       nameInput.value = '';
+      if (picked) choose.click();
       renderQuick();
       renderUndo();
       renderSmart();
@@ -227,9 +273,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   openManager.addEventListener('click', () => openPanel('presets'));
   screensStatus.addEventListener('click', () => openPanel('screens'));
 
+  nameInput.focus();
   renderScreens();
   renderQuick();
   renderUndo();
   renderSmart();
-  nameInput.focus();
+  const { say } = await chrome.storage.session.get('say');
+  if (say) {
+    chrome.storage.session.remove('say');
+    if (Date.now() - say.at < 60000) toast(say.message, 'error');
+  }
 });

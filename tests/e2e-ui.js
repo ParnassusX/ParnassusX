@@ -108,8 +108,12 @@ main('Interface', async () => {
 
     // ---- Shortcut slot via menu ----
     await panel.locator('.preset[data-name="Charlie"] details.menu summary').click(); await wait(150);
-    await panel.locator('.preset[data-name="Charlie"] .menu-panel [role=menuitem]:has-text("Shortcut 2")').click();
+    await panel.locator('.preset[data-name="Charlie"] .menu-panel [role=menuitem]:has-text("Keyboard shortcut")').click();
+    check('the menu leads to where the shortcuts are given', await panel.locator('#panel-settings').isVisible() && await panel.locator('#slot-list select').first().evaluate(el => el === document.activeElement));
+    await panel.locator('#slot-list select').nth(1).selectOption('Charlie');
     await wait(700);
+    const pressed = await sw.evaluate(() => runShortcut(0));
+    check('a shortcut that was given no layout applies none', pressed.success === false && /No layout/.test(pressed.message), pressed);
     check('a shortcut without keys is not shown as one, and the keys can be chosen', await panel.locator('.preset[data-name="Charlie"] .badge').count() === 0 && (await panel.locator('#toast button').textContent()) === 'Choose its keys');
     // What the user does on chrome://extensions/shortcuts.
     const keysPage = await ctx.newPage();
@@ -205,7 +209,7 @@ main('Interface', async () => {
 
     // ---- The Screens tab ----
     await until(() => popup.locator('#screens-status').textContent(), text => /Remembering/.test(text));
-    check('the popup says the window places are being remembered', /Remembering your windows on 1 screen/.test(await popup.locator('#screens-status').textContent()), await popup.locator('#screens-status').textContent());
+    check('the popup says the window places are being remembered', /Remembering your windows: 1 screen/.test(await popup.locator('#screens-status').textContent()), await popup.locator('#screens-status').textContent());
     await panel.click('#tab-screens');
     await until(() => panel.locator('#setup-now').textContent(), text => /1 screen/.test(text));
     check('the Screens tab draws the screen with its windows', (await panel.locator('#setup-now .preview .screen').count()) === 1 && (await panel.locator('#setup-now .preview .win').count()) >= 2);

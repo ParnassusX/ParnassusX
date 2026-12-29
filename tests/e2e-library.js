@@ -104,6 +104,11 @@ main('Library', async () => {
     await panel.click('#add-drawing');
     await until(() => panel.locator('#toast').innerText(), text => /Added/.test(text));
     check('a drawing can be kept as a layout', Boolean((await d.ask({ action: 'getPresets' })).presets.Gmail), Object.keys((await d.ask({ action: 'getPresets' })).presets));
+    await write('ogni mattina la posta a sinistra e il calendario a destra');
+    await panel.click('#automatic-drawing');
+    const linkedTo = await until(async () => { const { setups, current } = await d.ask({ action: 'getScreens' }); return setups.find(setup => setup.key === current); }, setup => setup.then === 'layout');
+    check('"every morning" becomes a layout that opens automatically on these screens', linkedTo.then === 'layout' && Boolean((await d.ask({ action: 'getPresets' })).presets[linkedTo.layout]), linkedTo);
+    await d.ask({ action: 'setSetupAction', key: linkedTo.key, then: 'restore' });
     check('no errors on the pages', d.errors.length === 0, d.errors);
   } finally { await d.close(); }
 });

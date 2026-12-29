@@ -31,7 +31,7 @@ main('Sets of screens', async () => {
     await wait(1300);
     const accepted = await ask({ action: 'putBack' });
     check('one click puts them back, even after more moves', accepted.success && same(await box(docs), [2000, 100, 1200, 900]) && same(await box(chat), [3800, 900, 500, 450]), { accepted, docs: await box(docs) });
-    check('the icon is clean again', (await badge()) === '');
+    check('the icon says that it is done', (await badge()) === '✓');
 
     // ---- Ask first also holds for a window that was minimized at that moment ----
     await wait(1100);
@@ -55,6 +55,23 @@ main('Sets of screens', async () => {
     await ask({ action: 'keepAsIs' });
     check('"Keep as is" remembers the way the windows are now', Object.values((await memory()).setups[deskKey].places).some(p => p.left === 2500));
     check('and the offer is gone', (await screens()).offer === null && (await badge()) === '');
+
+    // The places from before are not lost: Undo is in the popup and in the Screens tab.
+    const panel = await d.openPage('sidepanel.html', 400, 800);
+    await panel.click('#tab-screens');
+    await until(() => panel.locator('#screen-offer button:has-text("Undo")').count(), n => n === 1);
+    await panel.locator('#screen-offer button:has-text("Undo")').click();
+    await until(screens, s => s.offer);
+    await wait(1500);
+    check('Undo in the Screens tab brings the offer back, with the places from before', (await screens()).offer.count === 2 && Object.values((await memory()).setups[deskKey].places).some(p => p.left === 2000), (await screens()).offer);
+    await panel.locator('#screen-offer button:has-text("Put back")').click();
+    await until(() => box(docs), at => same(at, [2000, 100, 1200, 900]));
+    check('Put back works from there too', same(await box(docs), [2000, 100, 1200, 900]), await box(docs));
+    await until(() => panel.locator('#screen-offer button:has-text("Undo")').count(), n => n === 1);
+    check('and can be undone from there', /Back in place: 2 windows/.test(await panel.locator('#screen-offer').innerText()), await panel.locator('#screen-offer').innerText());
+    await panel.close();
+    await move(docs, { left: 2500, top: 200, width: 900, height: 800 });
+    await wait(1500);
 
     // ---- Do nothing on these screens ----
     await ask({ action: 'setScreenMode', mode: 'auto' });
@@ -107,8 +124,12 @@ main('Sets of screens', async () => {
     const other = (await screens()).setups.find(s => s.key !== deskKey).key;
     await ask({ action: 'forgetSetup', key: other });
     check('a set of screens can be forgotten', !(await screens()).setups.some(s => s.key === other));
-    await ask({ action: 'undoForgetSetup' });
-    check('and forgetting can be undone', (await screens()).setups.some(s => s.key === other));
+    const list = await d.openPage('sidepanel.html', 400, 800);
+    await list.click('#tab-screens');
+    await until(() => list.locator('#screen-offer:has-text("Forgot") button').count(), n => n === 1);
+    await list.locator('#screen-offer button').click();
+    await until(screens, s => s.setups.some(x => x.key === other));
+    check('and forgetting can be undone, not only for a few seconds', (await screens()).setups.some(s => s.key === other));
     check('no page reported an error', d.errors.length === 0, d.errors);
   } finally { await d.close(); }
 });

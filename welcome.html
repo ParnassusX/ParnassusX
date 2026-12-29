@@ -10,15 +10,27 @@
   <main class="welcome-page">
     <header class="hero">
       <p class="hero-brand"><img src="icons/icon48.png" alt="" width="28" height="28"> <span data-brand>Sash</span></p>
-      <h1>Open your laptop at the desk. Your windows are already in place.</h1>
+      <h1>Turn the computer on. Your windows go back where they were.</h1>
       <img class="hero-demo" src="icons/demo.svg" alt="A monitor is unplugged and its windows pile up on the laptop. It is plugged in again and every window returns to its place." width="640" height="250">
     </header>
 
-    <h2 class="welcome-ready" tabindex="-1">It is working. Arrange your windows as you like.</h2>
+    <section id="missing" class="card card-accent welcome-card hidden">
+      <h2 class="card-title">Chrome did not reopen your windows</h2>
+      <p>If Chrome offers to restore them, accept: they go back in place. To have them at every start, choose “Continue where you left off”, here below.</p>
+    </section>
+
+    <h2 class="welcome-ready" tabindex="-1">It is on. It learns where you keep your windows while you work.</h2>
+
+    <section id="one-screen" class="card welcome-card hidden">
+      <div class="toggle">
+        <span><strong>One screen for now? Start from here</strong><br><small class="muted">Write “mail on the left, documents on the right” and your windows go side by side. When you connect a monitor, they will also go back by themselves.</small></span>
+        <button id="split" class="btn btn-primary" type="button">Divide this screen</button>
+      </div>
+    </section>
 
     <section class="card welcome-card">
       <label class="toggle">
-        <span><strong>Put windows back by themselves</strong><br><small class="muted">When it is off, the toolbar icon shows how many windows can go back, and one click moves them. Every move can be undone.</small></span>
+        <span><strong>Put windows back by themselves</strong><br><small class="muted">When it is off, the toolbar icon shows how many windows can go back: click it, then Put back. Undo is in the same place.</small></span>
         <input id="automatic" type="checkbox" checked>
       </label>
       <p id="cost-note" class="muted small"></p>
@@ -26,10 +38,12 @@
 
     <section class="card welcome-card">
       <div class="toggle">
-        <span><strong>One Chrome setting to check</strong><br><small class="muted">Chrome has to reopen your windows when it starts. In its settings, under On startup, choose “Continue where you left off”.</small><br><small class="muted">On Windows the same page can also start Chrome with the computer: then everything is in place when you sit down.</small></span>
+        <span><strong>One Chrome setting to check</strong><br><small class="muted">Chrome has to reopen your windows when it starts, or there is nothing to put back. In its settings, under On startup, choose “Continue where you left off”.</small><br><small class="muted">Close Chrome from its menu ⋮ with Exit, or shut the computer down. Of windows closed one by one with the X, it reopens only the last.</small><br><small class="muted">On Windows the same page can also start Chrome with the computer.</small></span>
         <button id="startup" class="btn" type="button">Open the setting</button>
       </div>
     </section>
+
+    <p id="linux-note" class="card welcome-card hidden">On Linux with Wayland, Chrome does not tell extensions where its windows are: {brand} can open your pages again, not put windows back in place. In an X11 session it can.</p>
 
     <section class="stack">
       <h2>And when one arrangement is not enough</h2>
@@ -37,6 +51,7 @@
         <li class="step"><span class="step-n" aria-hidden="true">1</span><div><strong>Arrange</strong><p>Open the windows and tabs the way you work.</p></div></li>
         <li class="step"><span class="step-n" aria-hidden="true">2</span><div><strong>Save</strong><p>Click the toolbar icon, name the layout, press Save.</p></div></li>
         <li class="step"><span class="step-n" aria-hidden="true">3</span><div><strong>Apply</strong><p>What is open moves to its place, what is missing opens. Nothing is closed.</p></div></li>
+        <li class="step"><span class="step-n" aria-hidden="true">4</span><div><strong>Automatic</strong><p>Press “Open automatically here”: the layout opens with Chrome, or when these screens connect. It opens web pages, not the programs of the computer.</p></div></li>
       </ol>
     </section>
 
@@ -50,7 +65,7 @@
       <button id="library" class="btn btn-large" type="button">See the ready-made layouts</button>
     </div>
 
-    <footer class="welcome-foot muted small">Everything stays on this computer. No account, no tracking.</footer>
+    <footer class="welcome-foot muted small">Windows, tabs and layouts stay on this computer. No account, no tracking.</footer>
   </main>
 
   <script src="lib/config.js"></script>

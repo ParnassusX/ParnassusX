@@ -96,6 +96,7 @@ Tutto quello che hai letto è gratis, con un clic per rimettere a posto le fines
 | `storage` | Keeps the places of the windows and the saved layouts on the user's computer, and the settings in Chrome's own synced storage. |
 | `system.display` | Tells which screens are connected, where they are and when that changes, so that each window can go back to its screen. This is the core of the extension. |
 | `sidePanel` | Shows the list of layouts and the settings next to the page, so the user can arrange windows while looking at them. |
+| `alarms` | Opens a layout at the time the user has set for it, for example at 9:00 from Monday to Friday. Without such a time no alarm is set. |
 | `https://api.gumroad.com/*` (optional) | **Only in the package built once Pro is for sale**; until then the package asks for no website at all. Requested when the user presses Activate, to check a license key they bought. Given back right after. |
 
 Moving windows needs no permission.

@@ -3,7 +3,7 @@
 importScripts(
   'lib/config.js', 'lib/i18n.js', 'locales/it.js',
   'lib/pages.js', 'lib/sites.js', 'lib/programs.js', 'lib/layout.js', 'lib/arrange.js', 'lib/shapes.js', 'lib/screens.js', 'lib/pro.js',
-  'background/windows.js', 'background/programs.js', 'background/license.js', 'background/screens.js', 'background/consent.js',
+  'background/windows.js', 'background/programs.js', 'background/license.js', 'background/screens.js', 'background/consent.js', 'background/elsewhere.js',
 );
 
 const UNDO_LIMIT = 10;
@@ -31,7 +31,8 @@ function updatePresetStore(mutate) {
 
     let log = Array.isArray(data.undoLog) ? data.undoLog : [];
     if (result.undoLabel) {
-      log = [{ label: result.undoLabel, at: Date.now(), presets: before, ...(result.renamed ? { renamed: result.renamed } : {}) }, ...log];
+      const { undoLabel: label, renamed, windowsOf: layout } = result;
+      log = [{ label, at: Date.now(), presets: before, ...(renamed ? { renamed } : {}), ...(layout ? { layout, owners: await ownersOf(layout) } : {}) }, ...log];
     }
     // The log is capped by size, not only by count. If the newest snapshot does
     // not fit, the log is emptied: keeping only older snapshots would let Undo
@@ -57,8 +58,9 @@ function updatePresetStore(mutate) {
   });
 }
 
-function undoable(label, result) {
-  return result.ok ? { ...result, undoLabel: label } : result;
+// windowsOf: the layout whose windows change, and with them which open window is which.
+function undoable(label, result, windowsOf) {
+  return result.ok ? { ...result, undoLabel: label, windowsOf } : result;
 }
 
 const renaming = (result, { presetName, newName }) => (result.ok ? { ...result, renamed: [presetName, newName.trim()] } : result);
@@ -150,13 +152,19 @@ async function openOnce(layoutData, name, keepWindowId) {
   return result.success ? { success: true, message: whatHappened(result) } : result;
 }
 
-// A layout saved from the windows that are open now: those are its windows.
-async function claimOpenWindows(presetName) {
+// Which open windows are the windows of a layout: [[index, window id]]. noted: go by what
+// was noted when they were opened, too, not only by the pages they show.
+async function windowsOf(presetName, noted = true) {
   const layout = WLM.sanitizeLayout((await getPresets())[presetName]);
-  if (!layout) return;
-  const { steps } = WLM_ARRANGE.plan(layout.windows, (await movableWindows()).filter(win => !win.incognito).map(comparable));
-  await claimWindows(presetName, steps.map((step, index) => [index, step.windowId]).filter(([, id]) => id !== null));
+  if (!layout) return [];
+  const [open, { memory, state }] = await Promise.all([movableWindows(), readScreens()]);
+  const own = noted ? WLM_SCREENS.ownWindows(memory, state.ids, presetName) : new Map();
+  const { steps } = WLM_ARRANGE.plan(layout.windows, open.filter(win => !win.incognito).map(comparable), { owns: (win, now) => own.get(now.id) === layout.windows.indexOf(win) });
+  return steps.map((step, index) => [index, step.windowId]).filter(([, id]) => id !== null);
 }
+
+// A layout saved from the windows that are open now: those are its windows.
+const claimOpenWindows = async (presetName, noted) => claimWindows(presetName, await windowsOf(presetName, noted));
 
 // layout: as captured, when it has just been. What is not in it is said: people save a
 // layout to find everything again.
@@ -164,17 +172,22 @@ function saved(presetName, response, { leftOut = {} } = {}) {
   if (!response.success) return response;
   claimOpenWindows(presetName).catch(error => console.warn('claimOpenWindows:', error.message));
   const missing = [leftOut.minimized && I18N.count(leftOut.minimized, 'minimized window'), leftOut.files && I18N.count(leftOut.files, 'local file')].filter(Boolean);
-  return missing.length ? { ...response, message: `${response.message} ${t('Left out: {what}.', { what: missing.join(', ') })}` } : response;
+  const notes = [
+    missing.length && t('Left out: {what}.', { what: missing.join(', ') }),
+    leftOut.groups && t('Tab groups are not kept, only their tabs.'),
+  ].filter(Boolean);
+  return { ...response, message: [response.message, ...notes].join(' ') };
 }
 
 // "2 windows moved, 1 tab opened." The user sees at a glance what changed.
-function whatHappened({ moved, opened, closed }) {
+function whatHappened({ moved, opened, closed, spared }) {
   const parts = [
     moved && (moved === 1 ? t('1 window moved') : t('{n} windows moved', { n: moved })),
     opened && (opened === 1 ? t('1 tab opened') : t('{n} tabs opened', { n: opened })),
     closed && (closed === 1 ? t('1 window closed') : t('{n} windows closed', { n: closed })),
   ].filter(Boolean);
-  return parts.length ? `${parts.join(', ')}.` : t('Everything was already in place.');
+  const done = parts.length ? `${parts.join(', ')}.` : t('Everything was already in place.');
+  return spared ? `${done} ${t('Not closed, because of files or Chrome pages that Undo could not open again: {windows}.', { windows: I18N.count(spared, 'window') })}` : done;
 }
 
 // ---- Change history (undo for preset edits) -----------------------------
@@ -186,17 +199,18 @@ async function getUndoInfo() {
 }
 
 async function undoPresetChange() {
-  let renamed = null;
+  let undone = {};
   const response = await serialized(async () => {
     const data = await chrome.storage.local.get('undoLog');
     const log = Array.isArray(data.undoLog) ? data.undoLog : [];
     if (log.length === 0) return { status: 'error', success: false, message: t('Nothing to undo.') };
     const [top, ...rest] = log;
     await chrome.storage.local.set({ presets: top.presets, undoLog: rest });
-    renamed = top.renamed || null;
+    undone = top;
     return { status: 'success', success: true, message: t('Undone: {label}.', { label: top.label }) };
   });
-  if (renamed) await followName(renamed[1], renamed[0]);
+  if (undone.renamed) await followName(undone.renamed[1], undone.renamed[0]);
+  if (undone.layout) await restoreOwners(undone.layout, undone.owners);
   return response;
 }
 
@@ -224,15 +238,18 @@ function setShortcutSlot(index, presetName) {
   });
 }
 
+// The window the user is working in.
+const windowInUse = () => chrome.windows.getLastFocused({ windowTypes: ['normal'] }).then(({ id }) => id, () => undefined);
+
 async function runShortcut(index) {
-  const presets = await getPresets();
-  const slots = await getShortcutSlots();
-  const target = WLM.shortcutTargets(presets, slots)[index];
+  const target = WLM.shortcutTargets(await getPresets(), await getShortcutSlots())[index];
   if (!target) return { success: false, message: t('No layout is assigned to this shortcut.') };
-  return applyPreset(target);
+  return applyPreset(target, { keepWindowId: await windowInUse() });
 }
 
 // ---- Message routing ----------------------------------------------------
+
+const chosenWindows = ({ windows }) => (Array.isArray(windows) ? windows.filter(Number.isInteger).slice(0, 200) : null);
 
 // Before the user has agreed to what is remembered, everything else is refused.
 async function answer(request) {
@@ -245,12 +262,14 @@ async function answer(request) {
 function dispatch(request) {
   switch (request.action) {
     case 'captureLayout':
-      return captureCurrentWindowLayout().then(layout => {
+      return captureCurrentWindowLayout().then(async (layout) => {
         if (layout && layout.error) return { status: 'error', message: layout.error };
-        return { status: 'success', layout };
+        // of: the layout about to be updated. Its own windows are told from the others.
+        const mine = request.of ? new Set((await windowsOf(request.of)).map(([, id]) => id)) : new Set();
+        return { status: 'success', layout, windows: layout.choices.map(choice => ({ ...choice, mine: mine.has(choice.id) })) };
       });
     case 'saveCurrentLayout':
-      return captureCurrentWindowLayout().then(layout => {
+      return captureCurrentWindowLayout(chosenWindows(request)).then(layout => {
         if (layout.error) return { status: 'error', success: false, message: layout.error };
         return updatePresetStore((p, now) => {
           const name = WLM.validatePresetName(request.presetName);
@@ -258,18 +277,18 @@ function dispatch(request) {
         }).then(asResponse).then(response => saved(WLM.validatePresetName(request.presetName), response, layout));
       });
     case 'updateCurrentLayout':
-      return captureCurrentWindowLayout().then(async (layout) => {
+      return captureCurrentWindowLayout(chosenWindows(request)).then(async (layout) => {
         if (layout.error) return { status: 'error', success: false, message: layout.error };
         layout.programs = await programsWhereTheyAre(((await getPresets())[request.presetName] || {}).programs);
         return updatePresetStore((p, now) =>
-          undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, layout, now))).then(asResponse).then(response => saved(request.presetName, response, layout));
+          undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, layout, now), request.presetName)).then(asResponse).then(response => saved(request.presetName, response, layout));
       });
     case 'savePreset':
       return updatePresetStore((p, now) =>
         undoable(t('Saved "{name}"', { name: request.presetName }), WLM.addPreset(p, request.presetName, request.layoutData, now))).then(asResponse).then(response => saved(WLM.validatePresetName(request.presetName), response));
     case 'updatePreset':
       return updatePresetStore((p, now) =>
-        undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, request.layoutData, now))).then(asResponse).then(response => saved(request.presetName, response));
+        undoable(t('Updated "{name}"', { name: request.presetName }), WLM.updatePreset(p, request.presetName, request.layoutData, now), request.presetName)).then(asResponse).then(response => saved(request.presetName, response));
     case 'renamePreset':
       return updatePresetStore((p, now) =>
         undoable(t('Renamed "{name}"', { name: request.presetName }), renaming(WLM.renamePreset(p, request.presetName, request.newName, now), request)))
@@ -283,11 +302,21 @@ function dispatch(request) {
       return updatePresetStore((p, now) => undoable(t('Duplicated "{name}"', { name: request.presetName }), WLM.duplicatePreset(p, request.presetName, now))).then(asResponse);
     case 'revertPreset':
       return updatePresetStore((p, now) =>
-        undoable(t('Restored an earlier version of "{name}"', { name: request.presetName }), WLM.revertPreset(p, request.presetName, now))).then(asResponse);
+        undoable(t('Restored an earlier version of "{name}"', { name: request.presetName }), WLM.revertPreset(p, request.presetName, now), request.presetName))
+        .then(async (result) => {
+          if (result.ok) await claimOpenWindows(request.presetName, false); // its windows may be others, in another order
+          return asResponse(result);
+        });
     case 'removeTab':
       return updatePresetStore((p, now) =>
-        undoable(t('Removed a tab from "{name}"', { name: request.presetName }), WLM.removeTab(p, request.presetName, request.windowIndex, request.tabIndex, now))).then(async (result) => {
+        undoable(t('Removed a tab from "{name}"', { name: request.presetName }), WLM.removeTab(p, request.presetName, request.windowIndex, request.tabIndex, now), request.presetName)).then(async (result) => {
         if (result.ok && result.windowGone) await forgetWindowOf(request.presetName, request.windowIndex);
+        return asResponse(result);
+      });
+    case 'removeWindow':
+      return updatePresetStore((p, now) =>
+        undoable(t('Removed a window from "{name}"', { name: request.presetName }), WLM.removeWindow(p, request.presetName, request.windowIndex, now), request.presetName)).then(async (result) => {
+        if (result.ok) await forgetWindowOf(request.presetName, request.windowIndex);
         return asResponse(result);
       });
     case 'setCompact':
@@ -323,6 +352,10 @@ function dispatch(request) {
       });
     case 'applyPreset':
       return applyPreset(request.presetName, { keepWindowId: request.keepWindowId, behavior: request.behavior });
+    case 'openByLink':
+      return openByLink(String(request.name || ''));
+    case 'setWhen':
+      return updatePresetStore(p => undoable(t('Changed the time of "{name}"', { name: request.presetName }), WLM.setWhen(p, request.presetName, request.when))).then(asResponse);
     case 'openLayout':
       return openOnce(request.layoutData, String(request.name || '').slice(0, 100), request.keepWindowId);
     case 'useShape':
@@ -359,6 +392,8 @@ function dispatch(request) {
       return acceptOffer();
     case 'keepAsIs':
       return dismissOffer();
+    case 'startsEmpty':
+      return startsEmpty();
     case 'undoPutBack':
       return undoPutBack();
     case 'renameSetup':
@@ -409,7 +444,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   return true;
 });
 
-// Keyboard shortcuts: the slot's preset, or alphabetical order when unassigned.
+// For what has no page of its own to speak from, such as a shortcut. Older versions of
+// Chrome do not let the extension open its popup: it says it when the user does.
+async function sayInPopup(message) {
+  await chrome.storage.session.set({ say: { message, at: Date.now() } });
+  if (chrome.action.openPopup) await chrome.action.openPopup().catch(() => {});
+}
+
+// Keyboard shortcuts: the layout the user has given to each.
 const SHORTCUT_INDEX = { 'apply-preset-1': 0, 'apply-preset-2': 1, 'apply-preset-3': 2 };
 
 chrome.commands.onCommand.addListener((command) => {
@@ -418,6 +460,6 @@ chrome.commands.onCommand.addListener((command) => {
   hasConsent().then(async (yes) => {
     if (!yes) return askForConsent();
     const result = await runShortcut(index);
-    if (!result.success) console.error(`Shortcut failed: ${result.message}`);
+    if (!result.success) await sayInPopup(result.message);
   }).catch(error => console.error(`Error handling command "${command}":`, error.message));
 });

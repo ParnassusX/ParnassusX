@@ -295,3 +295,49 @@ test('when a window leaves a layout, those after it move up by one', () => {
   S.removeWindowOf(memory, 'Day', 1);
   assert.deepEqual(memory.windows, { a: { of: { Day: 0 } }, b: { of: { Night: 1 } }, c: { of: { Day: 1 } } });
 });
+
+test('two places with the same screen are told apart by its name, when there is one', () => {
+  const memory = S.emptyMemory();
+  const laptop = { id: '1', isPrimary: true, isInternal: true, name: '', bounds: { left: 0, top: 0, width: 1920, height: 1080 } };
+  const second = name => [laptop, { id: '2', isPrimary: false, name, bounds: { left: 1920, top: 0, width: 1920, height: 1080 } }];
+  const desk = S.setupKey(memory, second('DELL U2419H'));
+  S.touchSetup(memory, desk, second('DELL U2419H'), 1);
+  assert.equal(S.setupKey(memory, second('DELL U2419H')), desk);
+  assert.equal(S.setupKey(memory, second('Generic PnP Monitor')), desk, 'a name that says nothing');
+  const room = S.setupKey(memory, second('EPSON PJ'));
+  assert.notEqual(room, desk);
+  S.touchSetup(memory, room, second('EPSON PJ'), 2);
+  assert.equal(S.setupKey(memory, second('EPSON PJ')), room);
+  assert.equal(S.setupKey(memory, second('DELL U2419H')), desk);
+
+  const older = S.emptyMemory(); // remembered when the system gave no name
+  const key = S.setupKey(older, second(''));
+  S.touchSetup(older, key, second(''), 1);
+  assert.equal(S.setupKey(older, second('DELL U2419H')), key);
+  S.touchSetup(older, key, second('DELL U2419H'), 2);
+  assert.notEqual(S.setupKey(older, second('EPSON PJ')), key, 'from then on it has that name');
+});
+
+test('after a start it is known which windows did not come back', () => {
+  const memory = S.emptyMemory();
+  let n = 0;
+  const page = (id, url, more = {}) => S.sketch({ id, left: 0, top: 0, width: 800, height: 600, state: 'normal', type: 'normal', tabs: [{ url }], ...more });
+  const ids = S.bind(memory, {}, [page(1, 'https://a.test/'), page(2, 'https://b.test/', { state: 'minimized' }), page(3, 'https://chat.test/', { type: 'app' }), page(4, 'chrome://newtab/')], () => `t${n++}`, 100);
+  const last = S.lastBoxes(memory);
+  assert.equal(Object.keys(last).length, 4);
+  const nothing = S.cameBack(memory, last, {});
+  assert.deepEqual([nothing.here, nothing.gone.length], [0, 2], 'the minimized one counts, web apps and empty windows do not');
+  const one = S.cameBack(memory, last, { 9: ids[1] });
+  assert.deepEqual([one.here, one.gone], [1, [ids[2]]]);
+});
+
+test('which window is which in a layout can be noted and put back', () => {
+  const memory = S.emptyMemory();
+  memory.windows = { a: { of: { Day: 0 } }, b: { of: { Day: 1, Night: 0 } }, c: { of: { Day: 2 } } };
+  const owners = S.ownersOf(memory, 'Day');
+  S.removeWindowOf(memory, 'Day', 0);
+  assert.deepEqual(S.ownersOf(memory, 'Day'), { b: 0, c: 1 });
+  S.setOwners(memory, 'Day', owners);
+  assert.deepEqual(S.ownersOf(memory, 'Day'), { a: 0, b: 1, c: 2 });
+  assert.deepEqual(S.ownersOf(memory, 'Night'), { b: 0 }, 'other layouts are not touched');
+});

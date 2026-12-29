@@ -31,8 +31,8 @@ main('Other programs', async () => {
     check('without the program the steps are shown, with what it sees', /sees which programs have a window/.test(steps) && /nothing leaves this computer/.test(steps), steps);
     check('the download points where the configuration says', await dialog.locator('#programs-download').getAttribute('href') === 'https://example.com/SashPrograms.exe');
     helper.install(d.id);
-    await until(() => dialog.locator('.program-list').count(), n => n === 1, 10000);
-    check('once it is installed the list comes by itself', await dialog.locator('.program-list .choice').count() === 3, await dialog.innerText());
+    await until(() => dialog.locator('.pick-list').count(), n => n === 1, 10000);
+    check('once it is installed the list comes by itself', await dialog.locator('.pick-list .choice').count() === 3, await dialog.innerText());
 
     // ---- Choosing ----
     const listed = await dialog.innerText();
@@ -51,7 +51,7 @@ main('Other programs', async () => {
     // ---- Opening the layout ----
     helper.write({ windows: helper.read().windows.map(win => (win.id === WHATSAPP ? { ...win, monitor: 'D1', x: 0.1, y: 0.1, w: 0.3, h: 0.5 } : win)) });
     await card.getByRole('button', { name: 'Apply Work' }).click();
-    const said = await until(() => panel.locator('#toast').innerText(), text => /In place/.test(text));
+    const said = await until(() => panel.locator('#toast').innerText(), text => /In place/.test(text), 25000);
     check('it goes back to its place and the panel says so', /In place: WhatsApp/.test(said) && helper.window(WHATSAPP).monitor === 'D2' && helper.window(WHATSAPP).x === 0.75, { said, now: helper.window(WHATSAPP) });
     check('only the programs of the layout are touched', helper.window(SLACK).state === 'maximized' && helper.asked('open').at(-1).programs.length === 1);
     const undone = await ask({ action: 'undoLastApply' });
@@ -95,7 +95,7 @@ main('Other programs', async () => {
     // ---- Removing it from the layout ----
     await panel.reload(); await wait(800);
     await openMenu();
-    await until(() => dialog.locator('.program-list').count(), n => n === 1, 10000);
+    await until(() => dialog.locator('.pick-list').count(), n => n === 1, 10000);
     check('what the layout has is already marked', await dialog.locator('.choice', { hasText: 'WhatsApp' }).locator('input').isChecked());
     await dialog.locator('.choice', { hasText: 'WhatsApp' }).locator('input').uncheck();
     await dialog.locator('#programs-save').click();

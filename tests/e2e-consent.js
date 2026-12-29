@@ -65,6 +65,7 @@ main('First run', async () => {
     const memory = await until(d.memory, m => m && m.current && Object.values(m.setups[m.current].places).some(p => p.left === PLACE[0]));
     check('the windows open now are remembered at once', Boolean(memory && Object.values(memory.setups[memory.current].places).some(p => same([p.left, p.top, p.width, p.height], PLACE))), memory);
     check('the other pages go on by themselves', await until(() => again.locator('#automatic').isVisible(), Boolean) && await until(() => other.locator('#capture').isVisible(), Boolean) && await until(() => d.page.locator('#name').isVisible(), Boolean));
+    if (MONITORS) check('who has two screens is not told where to start with one', await again.locator('#one-screen').isHidden());
     check('no page asks any more', (await Promise.all([again, other, d.page].map(p => p.locator('.notice').count()))).every(n => n === 0));
     const after = await stored();
     check('the answer is kept with its date, and the user counts as an early one', after.consent.notice === 1 && Date.now() - after.consent.at < 60000 && after.early === true, after.consent);
@@ -82,7 +83,10 @@ main('First run', async () => {
     await d.ctx.close();
     d = await desk({ profile: userData, agreed: false });
     await wait(1000);
-    check('after a restart nobody is asked again', await d.page.locator('#name').isVisible() && await d.page.locator('.notice').count() === 0 && welcomePages().length === 0 && (await stored()).consent.at === after.consent.at);
+    check('after a restart nobody is asked again', await d.page.locator('#name').isVisible() && await d.page.locator('.notice').count() === 0 && (await stored()).consent.at === after.consent.at);
+    // This Chrome has not reopened its windows, and nobody has pinned the icon that says so.
+    const [says] = await until(welcomePages, list => list.length > 0);
+    check('the first time Chrome starts without its windows, a page says it', Boolean(says) && await until(() => says.locator('#missing').isVisible(), Boolean) && await says.locator('.notice').count() === 0, says && await says.locator('main').innerText());
     check('no page reported an error', d.errors.length === 0, d.errors);
   } finally { await d.close(); }
 });

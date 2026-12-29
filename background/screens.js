@@ -12,8 +12,13 @@
 //            not been dealt with yet
 //   closed:  no browser window was open at the last look, but Chrome was running
 //   offer:   { count, layout, at }          waiting for a click (Ask, or no Pro)
-//   done:    { count, layout, at, before }  the last put-back, for Undo
+//   done:    { count, layout, at, before }  the last put-back, for Undo. Or
+//            { kept: true, at, key, places, offer } "Keep as is", for Undo too
+//   missing: { count, tokens, at }          Chrome started without the windows of the last time
+//   checked: { count, at }                  it started with them, and they were in place
+//   left:    { key: at }                    when a set of screens went away
 // }
+// chrome.storage.local.startsEmpty  the user knows that Chrome does not reopen its windows
 
 const SETTLE_MS = 1500;            // monitors come up one at a time
 const STARTUP_SETTLE_MS = 3000;    // Chrome is still reopening its windows
@@ -31,6 +36,7 @@ let ignoreMovesUntil = 0;          // our own moves are not the user's
 const movedByHand = new Set();
 const dragged = new Set();         // the same, while in front: surely the user, not the system
 let lastUse = 0;                   // when the user last did something in the browser
+let screensMoving = false;         // from a change of screens until the windows are looked at on the new ones
 // What each tab showed when its window was opened. A moment later its site may have sent it
 // to a login page, and nobody would recognise it.
 const firstSeen = new Map(); // tab id -> address
@@ -53,14 +59,14 @@ async function readScreens() {
   const [local, session] = await Promise.all([chrome.storage.local.get('screenMemory'), chrome.storage.session.get('screenState')]);
   return {
     memory: WLM_SCREENS.readMemory(local.screenMemory),
-    state: { ids: {}, held: {}, changed: false, closed: false, offer: null, done: null, ...session.screenState },
+    state: { ids: {}, held: {}, changed: false, closed: false, offer: null, done: null, missing: null, checked: null, ...session.screenState },
     newSession: !session.screenState,
   };
 }
 
 async function writeScreens({ memory, state }) {
   WLM_SCREENS.prune(memory, Date.now());
-  memory.ids = state.ids;
+  if (Object.keys(state.ids).length) memory.ids = state.ids; // Chrome has just started: those of the last time are still needed
   await Promise.all([chrome.storage.local.set({ screenMemory: memory }), chrome.storage.session.set({ screenState: state })]);
 }
 
@@ -75,13 +81,20 @@ async function noteFirst() {
 const noBrowser = windows => !windows.some(win => win.type === 'normal');
 
 async function setBadge(text) {
-  await chrome.action.setBadgeBackgroundColor({ color: '#b45309' });
+  await chrome.action.setBadgeBackgroundColor({ color: text === '✓' ? '#15803d' : '#b45309' });
   await chrome.action.setBadgeTextColor({ color: '#ffffff' });
   await chrome.action.setBadgeText({ text });
 }
 
-// The number on the icon says how many windows are waiting for a click.
-const showBadge = offer => setBadge(offer ? String(offer.count || '•') : '');
+// The number on the icon says how many windows are waiting for a click, "!" that Chrome did
+// not reopen them. "✓", for a minute, that it was Sash that has just moved some.
+const TICK_MS = 60000;
+async function showBadge({ offer, missing, done }) {
+  const justDone = done && !done.kept && Date.now() - done.at < TICK_MS;
+  await setBadge(offer ? String(offer.count || '•') : missing ? '!' : justDone ? '✓' : '');
+  if (justDone) await chrome.alarms.create('badge', { when: done.at + TICK_MS });
+}
+chrome.alarms.onAlarm.addListener(({ name }) => { if (name === 'badge') readScreens().then(({ state }) => showBadge(state)); });
 
 // ---- Remembering --------------------------------------------------------
 
@@ -91,7 +104,8 @@ function captureSoon() {
 }
 
 async function capture() {
-  if (settleTimer || await screenMode() === 'off') return;
+  if (settleTimer) return;
+  if (await screenMode() === 'off') { firstSeen.clear(); return; } // layouts look there too: never an old address
   await inScreenQueue(async () => {
     const screens = await readScreens();
     const { memory, state } = screens;
@@ -130,9 +144,13 @@ async function capture() {
       const { back } = WLM_SCREENS.planPutBack(memory, key, state.offer ? windows : late, state.ids, displays);
       if (back.length) {
         await bringBack(screens, back, windows, state.offer && state.offer.layout, [0, 300]);
-        await showBadge(state.offer);
+        await showBadge(state);
         windows = await sketchWindows();
       }
+    }
+    if (state.missing && state.missing.tokens.some(token => Object.values(state.ids).includes(token))) { // the user has brought them back
+      state.missing = null;
+      await showBadge(state);
     }
     for (const win of windows) {
       if (movedByHand.has(win.id) && state.held[state.ids[win.id]] === 'failed') delete state.held[state.ids[win.id]];
@@ -151,12 +169,13 @@ async function capture() {
         WLM_SCREENS.recordPlaces(memory, key, windows, state.ids, Date.now(), { ...state.held, ...offered });
         const { back } = WLM_SCREENS.planPutBack(memory, key, windows, state.ids, displays);
         state.offer = back.length || state.offer.layout ? { ...state.offer, count: back.length, byHand: [] } : null;
-        await showBadge(state.offer);
+        await showBadge(state);
       }
     }
     movedByHand.clear();
     dragged.clear();
     firstSeen.clear();
+    screensMoving = false;
     await writeScreens(screens);
   });
 }
@@ -179,6 +198,7 @@ async function screensChanged() {
     const screens = await readScreens();
     if (screens.memory.current !== null && WLM_SCREENS.setupKey(screens.memory, displays) !== screens.memory.current) {
       screens.state.changed = true;
+      screens.state.left = { ...screens.state.left, [screens.memory.current]: Date.now() }; // when these screens went away
       await writeScreens(screens);
     }
     return screens.state.changed;
@@ -194,7 +214,8 @@ async function settle() {
     const displays = await chrome.system.display.getInfo();
     const key = WLM_SCREENS.setupKey(memory, displays);
     const setup = WLM_SCREENS.touchSetup(memory, key, displays, Date.now());
-    const again = Object.keys(state.ids).length === 0 || state.closed; // Chrome has just opened its windows
+    const started = Object.keys(state.ids).length === 0 && !state.closed;
+    const again = started || state.closed; // Chrome has just opened its windows
     const windows = (await movableWindows()).map(again ? asOpened : win => win).map(WLM_SCREENS.sketch);
     // A linked layout opens when its screens connect, not whenever the user opens
     // the first window again on the same screens.
@@ -205,30 +226,51 @@ async function settle() {
     // windows themselves go back all the same.
     const { linked = {} } = state;
     const { lastUse: used = 0 } = await chrome.storage.session.get('lastUse');
-    const slept = linked[key] === setup.layout && used <= setup.at && Date.now() - setup.at < BRIEF_MS;
+    const left = (state.left || {})[key] || setup.at;
+    const slept = linked[key] === setup.layout && used <= left && Date.now() - left < BRIEF_MS;
     const layout = reopened || slept || (state.since && memory.current === key) ? null : await linkedLayout(setup);
     if (layout) state.linked = { ...linked, [key]: layout };
-    const last = again && memory.setups[memory.current];
-    const lastPlaces = last ? Object.fromEntries(Object.entries(last.places).filter(([, place]) => place.at === last.at)) : {};
+    const lastPlaces = again ? WLM_SCREENS.lastBoxes(memory) : {};
     memory.current = key;
     state.since = state.since || Date.now();
     state.ids = WLM_SCREENS.bind(memory, state.ids, windows, newToken, Date.now(), again, lastPlaces);
     WLM_SCREENS.noteHidden(memory, windows, state.ids);
-    Object.assign(state, { changed: false, closed: noBrowser(windows), offer: null, done: null, held: {} });
+    Object.assign(state, { changed: false, closed: noBrowser(windows), offer: null, done: null, checked: null, held: {} });
 
     const plan = WLM_SCREENS.planPutBack(memory, key, windows, state.ids, displays);
+    if (started) {
+      const { here, gone } = WLM_SCREENS.cameBack(memory, lastPlaces, state.ids);
+      if (here) await chrome.storage.local.remove('startsEmpty');
+      const { startsEmpty } = await chrome.storage.local.get('startsEmpty');
+      if (!here && gone.length && !startsEmpty && !layout) state.missing = { count: gone.length, tokens: gone, at: Date.now() };
+      if (state.missing) sayWithoutIcon().catch(() => {});
+      if (here && !plan.back.length && !layout) state.checked = { count: here, at: Date.now() };
+    }
     for (const token of plan.waiting) state.held[token] = 'waiting';
     await moveWindows(plan.rescue, [0]); // a window out of sight helps nobody
 
     if (setup.then !== 'nothing' && (plan.back.length || layout)) {
-      await bringBack(screens, plan.back, windows, layout, PUT_BACK_ROUNDS);
+      // Nobody has asked for it now: while a window is in full screen the layout waits for a click.
+      const presenting = layout && windows.some(win => win.state === 'fullscreen');
+      await bringBack(screens, plan.back, windows, presenting ? null : layout, PUT_BACK_ROUNDS);
+      if (presenting) state.offer = { count: state.offer ? state.offer.count : 0, layout, at: Date.now() };
     }
     firstSeen.clear();
     await writeScreens(screens);
-    await showBadge(state.offer);
+    await showBadge(state);
   });
   captureSoon();
 }
+
+// Chrome hides the icon of an extension until the user pins it, so nobody would see the
+// "!". The first time it is said on a page.
+async function sayWithoutIcon() {
+  const { toldMissing } = await chrome.storage.local.get('toldMissing');
+  if (toldMissing || await isPinned()) return;
+  await chrome.storage.local.set({ toldMissing: true });
+  await chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
+}
+const isPinned = () => chrome.action.getUserSettings().then(({ isOnToolbar }) => isOnToolbar === true, () => true);
 
 // The layout the user wants on this setup, if it still exists.
 async function linkedLayout(setup) {
@@ -295,23 +337,39 @@ async function acceptOffer() {
     const plan = WLM_SCREENS.planPutBack(memory, memory.current, windows, state.ids, displays);
     const { moved } = await putBack(screens, plan.back, windows, state.offer.layout, [0, 400]);
     await writeScreens(screens);
-    await showBadge(null);
+    await showBadge(state);
     return { success: true, message: t('Back in place: {windows}.', { windows: I18N.count(moved, 'window') }) };
   });
   captureSoon();
   return response;
 }
 
-// "Keep as is": the way the windows are now becomes what is remembered.
+// "Keep as is": the way the windows are now becomes what is remembered. The places they
+// had are kept aside for Undo.
 async function dismissOffer() {
   await inScreenQueue(async () => {
     const screens = await readScreens();
-    screens.state.offer = null;
+    const { memory, state } = screens;
+    const setup = memory.setups[memory.current];
+    if (state.offer && setup) state.done = { kept: true, at: Date.now(), key: memory.current, places: { ...setup.places }, offer: state.offer };
+    state.offer = null;
     await writeScreens(screens);
-    await showBadge(null);
+    await showBadge(state);
   });
   await capture();
   return { success: true, message: t('Kept. This is now how your windows are remembered here.') };
+}
+
+// The user knows that Chrome starts without the windows of the last time.
+async function startsEmpty() {
+  await chrome.storage.local.set({ startsEmpty: true });
+  await inScreenQueue(async () => {
+    const screens = await readScreens();
+    screens.state.missing = null;
+    await writeScreens(screens);
+    await showBadge(screens.state);
+  });
+  return { success: true, message: '' };
 }
 
 async function undoPutBack() {
@@ -319,6 +377,14 @@ async function undoPutBack() {
     const screens = await readScreens();
     const { done } = screens.state;
     if (!done) return { success: false, message: t('Nothing to undo.') };
+    if (done.kept) {
+      const setup = screens.memory.setups[done.key];
+      if (setup) setup.places = done.places;
+      Object.assign(screens.state, { done: null, offer: screens.memory.current === done.key ? { ...done.offer, at: Date.now() } : null });
+      await writeScreens(screens);
+      await showBadge(screens.state);
+      return { success: true, message: t('Their places from before are remembered again.') };
+    }
     // Only while it is the last one: another layout applied since has its own Undo.
     const { lastSession } = await chrome.storage.local.get('lastSession');
     if (done.layout && lastSession && lastSession.savedAt === done.applied) await undoLastApply();
@@ -336,7 +402,7 @@ async function undoPutBack() {
 async function getScreens() {
   // Asked in its first seconds, before it has looked at the windows: look now.
   if ((await readScreens()).memory.current === null) await capture();
-  const [{ memory, state }, mode, pro] = await Promise.all([readScreens(), screenMode(), proStatus()]);
+  const [{ memory, state }, mode, pro, { forgottenSetup }] = await Promise.all([readScreens(), screenMode(), proStatus(), chrome.storage.session.get('forgottenSetup')]);
   const setups = Object.entries(memory.setups)
     .map(([key, setup]) => ({
       key,
@@ -347,8 +413,12 @@ async function getScreens() {
       places: WLM_SCREENS.placesNow(setup),
     }))
     .sort((a, b) => (b.key === memory.current) - (a.key === memory.current) || b.lastSeen - a.lastSeen);
-  const done = state.done && { count: state.done.count, layout: state.done.layout, at: state.done.at };
-  return { mode, pro, current: memory.current, setups, offer: state.offer, done };
+  const done = state.done && { count: state.done.count, layout: state.done.layout, at: state.done.at, kept: state.done.kept === true };
+  return {
+    mode, pro, current: memory.current, setups, offer: state.offer, done, checked: state.checked, pinned: await isPinned(),
+    missing: state.missing && { count: state.missing.count },
+    forgotten: forgottenSetup ? WLM_SCREENS.setupTitle(forgottenSetup.setup) : null,
+  };
 }
 
 // Changes one setup. edit(setup) mutates it; it is not called for a missing one.
@@ -373,9 +443,11 @@ function renameSetup(key, rawName) {
 
 function setSetupAction(key, then, layout) {
   return editSetup(key, (setup) => {
+    const before = setup.layout;
     setup.then = WLM_SCREENS.ACTIONS.includes(then) ? then : 'restore';
     setup.layout = setup.then === 'layout' ? layout : null;
-    return setup.layout ? t('"{layout}" opens by itself when these screens connect or Chrome starts.', { layout: setup.layout }) : '';
+    if (!setup.layout) return '';
+    return t('"{layout}" opens automatically when these screens connect or Chrome starts.', { layout }) + (before && before !== layout ? ' ' + t('"{layout}" no longer does.', { layout: before }) : '');
   });
 }
 
@@ -412,6 +484,16 @@ function renameLinkedLayout(from, to) {
   });
 }
 
+// Which windows are the windows of a layout, to put it back as it was with Undo.
+const ownersOf = async layout => WLM_SCREENS.ownersOf((await readScreens()).memory, layout);
+function restoreOwners(layout, owners) {
+  return inScreenQueue(async () => {
+    const screens = await readScreens();
+    WLM_SCREENS.setOwners(screens.memory, layout, owners);
+    await writeScreens(screens);
+  });
+}
+
 function forgetWindowOf(layout, index) {
   return inScreenQueue(async () => {
     const screens = await readScreens();
@@ -437,7 +519,8 @@ async function claimWindows(layout, filled) {
       if (token) { state.ids[id] = token; taken.add(token); }
     }
     Object.assign(state.ids, WLM_SCREENS.bind(memory, state.ids, known, newToken, Date.now(), false));
-    for (const [, id] of filled) delete state.held[state.ids[id]]; // the layout has decided where they go
+    // The layout has decided where they go. One that is full screen or minimized has not been moved: it still waits.
+    for (const win of known) if (ids.has(win.id) && !WLM_SCREENS.isResting(win)) delete state.held[state.ids[win.id]];
     WLM_SCREENS.claimWindows(memory, state.ids, layout, filled);
     await writeScreens(screens);
   });
@@ -449,10 +532,10 @@ async function setScreenMode(mode) {
   if (mode === 'off') {
     await inScreenQueue(async () => {
       const screens = await readScreens();
-      Object.assign(screens.state, { offer: null, done: null, changed: false, held: {} });
+      Object.assign(screens.state, { offer: null, done: null, missing: null, checked: null, changed: false, held: {} });
       screens.memory.current = null;
       await writeScreens(screens);
-      await showBadge(null);
+      await showBadge(screens.state);
     });
   } else {
     captureSoon();
@@ -464,6 +547,7 @@ async function setScreenMode(mode) {
 
 chrome.system.display.onDisplayChanged.addListener(() => {
   clearTimeout(captureTimer); // whatever moved in the last second may be the system's doing
+  screensMoving = true;
   captureTimer = null;
   screensChanged().then(() => { if (!settleTimer) captureSoon(); });
 });
@@ -479,7 +563,7 @@ chrome.windows.onBoundsChanged.addListener((win) => {
 // Changes that only a person makes. While the screens are changing the system moves and
 // focuses windows too, so nothing counts then.
 function noteUse() {
-  if (settleTimer || Date.now() - lastUse < 5000) return;
+  if (screensMoving || settleTimer || Date.now() - lastUse < 5000) return;
   lastUse = Date.now();
   chrome.storage.session.set({ lastUse });
 }

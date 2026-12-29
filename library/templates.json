@@ -387,7 +387,7 @@
   {
    "id": "class-and-projector", "job": "teaching",
    "en": {"name":"What the class sees, what you see","what":"Only the slides reach the projector, with no tabs in sight. Plan, class list and timer stay with you."},
-   "it": {"name":"Cosa vede la classe, cosa vedi tu","what":"Al proiettore arrivano solo le slide, senza tab in vista. Scaletta, registro e timer restano a te."},
+   "it": {"name":"Cosa vede la classe, cosa vedi tu","what":"Al proiettore arrivano solo le slide, senza schede in vista. Scaletta, registro e timer restano a te."},
    "screens": [{"left":0,"top":0,"width":1536,"height":864,"primary":true}, {"left":1536,"top":0,"width":1920,"height":1080}],
    "windows": [
     {"screen":0,"x":0,"y":0,"w":0.6,"h":1,"en":"Lesson plan · in front","it":"Scaletta · davanti","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"}]},

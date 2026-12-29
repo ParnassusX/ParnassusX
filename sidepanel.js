@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let programsOffered = false; // other programs can be part of a layout: only on Windows
   let screensDismissed = false;
   let highlightName = null;
+  const expanded = new Set(); // layouts whose tabs are listed
   const PAGE_SIZE = 50;
   let visibleCount = PAGE_SIZE;
 
@@ -111,6 +112,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     screensNow = screensResponse.status === 'success' && screensResponse.mode !== 'off' ? screensResponse.setups.find(setup => setup.key === screensResponse.current) : null;
     shortcutNames = WLM.shortcutTargets(presets, slots);
     renderPresets();
+    if (!document.getElementById('panel-settings').hidden) renderSlots();
     refreshChangeBanner();
   }
 
@@ -126,6 +128,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         win.tabs.length === 1
           ? h('button', { class: 'chip', type: 'button', 'aria-pressed': String(win.compact === true), title: t('No tabs and no address bar: the page gets the whole window, however small.'),
               'aria-label': t('Window {n}: compact', { n: w + 1 }), onclick: () => setCompact(name, w, !win.compact) }, t('compact'))
+          : null,
+        entry.windows.length > 1
+          ? h('button', { class: 'btn btn-ghost btn-icon window-remove', type: 'button', title: t('Remove this window from the layout'), 'aria-label': t('Remove window {n} from {name}', { n: w + 1, name }),
+              onclick: () => report(send({ action: 'removeWindow', presetName: name, windowIndex: w })) }, icon('trash'))
           : null),
       ...win.tabs.map((tab, ti) => h('li', { class: 'tab-line' + (tab.pinned ? ' pinned' : ''), title: tab.url },
         h('span', { class: 'tab-text' }, tab.pinned ? h('span', { class: 'pin-mark', 'aria-label': t('pinned') }, '● ') : null, h('span', { text: tab.title || tab.url })),
@@ -138,7 +144,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       lines.push(h('li', { class: 'tab-window' }, h('span', { text: t('Other programs') })),
         ...entry.programs.map(program => h('li', { class: 'tab-line' }, h('span', { class: 'tab-text', text: program.name }))));
     }
-    return h('details', { class: 'tab-details' },
+    return h('details', { class: 'tab-details', open: expanded.has(name), ontoggle: event => (event.target.open ? expanded.add(name) : expanded.delete(name)) },
       h('summary', { text: t('Show {tabs}', { tabs: plural(entry.windows.reduce((n, w) => n + w.tabs.length, 0), 'tab') }) }),
       h('ul', { class: 'tab-tree' }, ...lines));
   }
@@ -148,15 +154,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const changed = !entry.reference && currentSignature && WLM.displaySignature(entry.displays) !== currentSignature;
     const slot = slotOf(name);
     const keys = slot && shortcutKeys[slot - 1];
-    const menuItem = (iconName, label, onclick, { disabled = false, danger = false, current = false } = {}) => h('button', {
-      type: 'button', role: 'menuitem', class: danger ? 'danger' : '', disabled,
-      'aria-current': current ? 'true' : null,
-      onclick,
-    }, icon(iconName), label, current ? h('span', { class: 'menu-note', text: t('current') }) : null);
-
-    const slotItems = [1, 2, 3].map(index => menuItem('keyboard', t('Shortcut {n}', { n: index }),
-      () => setSlot(index, name), { current: slot === index }));
-    if (slot) slotItems.push(menuItem('close', t('Remove shortcut'), () => setSlot(slot, null)));
+    const menuItem = (iconName, label, onclick, { disabled = false, danger = false } = {}) => h('button', { type: 'button', role: 'menuitem', class: danger ? 'danger' : '', disabled, onclick }, icon(iconName), label);
 
     const single = entry.windows.filter(win => win.tabs.length === 1);
     const allCompact = single.length > 0 && single.every(win => win.compact);
@@ -167,16 +165,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       h('div', { class: 'menu-panel', role: 'menu' },
         menuItem('apply', t('Apply and close the others'), () => applyPreset(name, 'close_all')),
         menuItem('external', t('Open a new copy'), () => applyPreset(name, 'merge')),
-        screensNow ? menuItem('screens', linked ? t('Stop opening it by itself here') : t('Open it by itself on these screens'), () => openByItself(name, !linked)) : null,
+        screensNow ? menuItem('screens', linked ? t('Stop opening automatically here') : t('Open automatically on these screens'), () => openByItself(name, !linked)) : null,
+        menuItem('history', entry.when ? t('Opens at {time}…', { time: WLM.timeOf(entry.when) }) : t('Open at a set time…'), () => chooseTime(name)),
+        menuItem('external', t('Open it from elsewhere…'), () => showLink(name)),
         single.length ? menuItem('compact', allCompact ? t('Windows with tabs and address bar') : t('Compact windows'), () => setCompact(name, null, !allCompact)) : null,
         h('div', { class: 'menu-sep', role: 'separator' }),
         programsOffered ? menuItem('layers', t('Other programs…'), () => choosePrograms(name)) : null,
         menuItem('rename', t('Rename'), () => renamePreset(name)),
         menuItem('copy', t('Duplicate'), () => duplicatePreset(name)),
         menuItem('history', t('Previous version'), () => revertPreset(name), { disabled: entry.history.length === 0 }),
-        h('div', { class: 'menu-sep', role: 'separator' }),
-        h('div', { class: 'menu-label', text: t('Keyboard shortcut') }),
-        ...slotItems,
+        menuItem('keyboard', t('Keyboard shortcut…'), () => { selectTab('settings'); document.getElementById('slot-list').scrollIntoView({ block: 'center' }); slotList.querySelector('select').focus(); }),
         h('div', { class: 'menu-sep', role: 'separator' }),
         menuItem('trash', t('Delete'), () => deletePreset(name), { danger: true }),
       ),
@@ -187,7 +185,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       h('div', { class: 'preset-body' },
         h('div', { class: 'preset-name-row' },
           h('span', { class: 'preset-name', title: name, text: name }),
-          linked ? h('span', { class: 'badge', title: t('It opens when these screens connect or Chrome starts.'), text: t('By itself') }) : null,
+          linked ? h('span', { class: 'badge', title: t('It opens when these screens connect or Chrome starts.'), text: t('Automatic') }) : null,
+          entry.when ? h('span', { class: 'badge', title: t('It opens at this time, if Chrome is running.'), text: WLM.timeOf(entry.when) }) : null,
           keys ? h('span', { class: 'badge', text: keys }) : null),
         h('div', { class: 'preset-meta', text: summaryLine(entry) }),
         h('div', { class: 'preset-meta', text: t('Saved {date}', { date: formatDate(entry.savedAt) }) + (entry.updatedAt !== entry.savedAt ? ' · ' + t('updated {date}', { date: formatDate(entry.updatedAt) }) : '') }),
@@ -204,7 +203,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     return card;
   }
 
-  function renderPresets() {
+  const renderPresets = () => UI.redraw(presetList, drawPresets);
+  function drawPresets() {
     renderScreensBanner();
     const names = WLM.searchPresets(presets, searchInput.value);
     presetList.replaceChildren();
@@ -212,7 +212,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       presetList.append(h('div', { class: 'empty' },
         UI.emptyArt(),
         h('h2', { text: t('Nothing saved yet') }),
-        h('p', { text: t('Arrange your windows the way you like them, then press Capture. Or start from the Library.') })));
+        h('p', { text: t('Arrange your windows the way you like them, then press Save. Or start from the Library.') })));
       return;
     }
     if (names.length === 0) {
@@ -233,7 +233,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // Name validation shared by Capture and Rename. Returns an error message or null.
+  // Name validation shared by Save and Rename. Returns an error message or null.
   function nameError(value, ignore = null) {
     if (!value) return t('Enter a name.');
     if (value !== ignore && Object.prototype.hasOwnProperty.call(presets, value)) return t('That name is already used. Pick another.');
@@ -249,13 +249,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function captureNew() {
+    const { status, message, windows = [] } = await send({ action: 'captureLayout' });
+    if (status !== 'success') return toast(message, 'error');
+    const list = UI.windowList(windows, win => !win.minimized);
     const name = await promptDialog({
-      title: t('Save current layout'), label: t('Name'), value: suggestName(), confirmLabel: t('Save'),
-      validate: value => nameError(value),
+      title: t('Save current layout'), label: t('Name'), value: suggestName(), confirmLabel: t('Save'), extra: windows.length > 1 ? list.node : null,
+      validate: value => nameError(value) || (windows.length && !list.chosen().length ? t('Choose at least one window.') : null),
     });
     if (!name) return;
-    const response = await send({ action: 'saveCurrentLayout', presetName: name });
-    toast(response.message, response.success ? 'success' : 'error');
+    const response = await send({ action: 'saveCurrentLayout', presetName: name, windows: list.chosen() });
+    const offer = response.success && screensNow && !(screensNow.then === 'layout' && screensNow.layout === name);
+    toast(response.message, response.success ? 'success' : 'error', offer ? { label: t('Open automatically here'), onClick: () => openByItself(name, true) } : null);
     if (response.success) loadPresets();
   }
 
@@ -292,8 +296,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     return response;
   }
 
-  function updatePreset(name) {
-    return report(send({ action: 'updateCurrentLayout', presetName: name }));
+  async function updatePreset(name) {
+    const response = await UI.updateLayout(name);
+    return response && report(response);
   }
 
   async function renamePreset(name) {
@@ -326,8 +331,56 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function openByItself(name, on) {
     const response = await send({ action: 'setSetupAction', key: screensNow.key, then: on ? 'layout' : 'restore', layout: on ? name : null });
-    toast(response.message || t('It no longer opens by itself.'), response.success ? 'success' : 'error');
+    toast(response.message || t('It no longer opens automatically.'), response.success ? 'success' : 'error');
     loadPresets();
+  }
+
+  // ---- At a time, and from elsewhere --------------------------------------
+
+  // Monday first. 4 January 2026 was a Sunday.
+  const DAYS = [1, 2, 3, 4, 5, 6, 0].map(day => ({ day, name: new Date(2026, 0, 4 + day).toLocaleDateString(I18N.language(), { weekday: 'short' }) }));
+
+  async function chooseTime(name) {
+    const now = presets[name].when;
+    const when = await UI.dialogBox(t('Open "{name}" at a set time', { name }), (box, close) => {
+      const time = h('input', { type: 'time', required: true, value: now ? WLM.timeOf(now) : '09:00', 'aria-label': t('Time') });
+      const days = DAYS.map(({ day, name: label }) => ({ day, box: h('input', { type: 'checkbox', checked: now ? now.days.includes(day) : day > 0 && day < 6 }), label }));
+      const error = h('p', { class: 'field-error', role: 'alert' });
+      const save = h('button', { class: 'btn btn-primary', type: 'button', text: t('Save'), onclick: () => {
+        const [hours, minutes] = time.value.split(':').map(Number);
+        const chosen = days.filter(({ box: ticked }) => ticked.checked).map(({ day }) => day);
+        if (!time.value || !chosen.length) error.textContent = t('Choose a time and at least one day.');
+        else close({ days: chosen, minutes: hours * 60 + minutes });
+      } });
+      box.append(...[
+        h('p', { text: t('It opens on these days, if Chrome is running. Nothing is closed, and a full-screen window stays in front.') }), time,
+        h('div', { class: 'days' }, ...days.map(({ box: ticked, label }) => h('label', { class: 'day' }, ticked, label))), error,
+        h('div', { class: 'dialog-actions' }, now ? h('button', { class: 'btn', type: 'button', text: t('Remove the time'), onclick: () => close(false) }) : null, UI.cancelButton(close), save)]);
+      time.focus();
+    });
+    if (when !== null) report(send({ action: 'setWhen', presetName: name, when: when || null }));
+  }
+
+  // The address of a layout: see open.js. The command is for Windows, where a shortcut or
+  // a scheduled task needs one.
+  function showLink(name) {
+    const url = chrome.runtime.getURL(`open.html#${encodeURIComponent(name)}`);
+    const browser = [['Microsoft Edge', 'msedge'], ['Brave', 'brave'], ['Google Chrome', 'chrome']].find(([brand]) => ((navigator.userAgentData || {}).brands || []).some(known => known.brand === brand));
+    const onWindows = navigator.userAgentData && navigator.userAgentData.platform === 'Windows';
+    return UI.dialogBox(t('Open "{name}" from elsewhere', { name }), (box, close) => {
+      const line = (label, text) => {
+        const field = h('input', { type: 'text', readonly: true, value: text, 'aria-label': label, onfocus: () => field.select() });
+        return h('label', { class: 'field' }, h('span', { text: label }), h('div', { class: 'row' }, field,
+          h('button', { class: 'btn', type: 'button', onclick: ({ currentTarget: button }) => navigator.clipboard.writeText(text).then(() => button.replaceChildren(icon('check'), t('Copied')), () => field.focus()) }, icon('copy'), t('Copy'))));
+      };
+      box.append(...[
+        h('p', { text: t('Its address opens it from a bookmark, a Stream Deck key, a script or an AI assistant that can run commands. Nothing is closed, and no website can use it.') }),
+        line(t('Address'), url),
+        onWindows ? line(t('Command, for a shortcut or a scheduled task'), `cmd /c start ${(browser || ['', 'chrome'])[1]} "${url}"`) : null,
+        h('p', { class: 'muted small', text: t('In the address bar: write sash, press Tab or Space, then the name.') }),
+        h('div', { class: 'dialog-actions' }, h('button', { class: 'btn btn-primary', type: 'button', text: t('Done'), onclick: () => close(null) }))].filter(Boolean));
+      box.querySelector('input').focus();
+    });
   }
 
   async function setSlot(index, name) {
@@ -339,7 +392,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   searchInput.addEventListener('input', () => { visibleCount = PAGE_SIZE; renderPresets(); });
   const captureButton = document.getElementById('capture');
-  captureButton.replaceChildren(icon('plus'), t('Capture'));
+  captureButton.replaceChildren(icon('plus'), t('Save'));
   captureButton.addEventListener('click', captureNew);
 
   // ---- Settings -----------------------------------------------------------
@@ -383,13 +436,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     ].filter(Boolean));
   }
 
+  // The keys are chosen in Chrome, what they apply here or in the menu of a layout.
   function renderSlots() {
-    slotList.replaceChildren();
-    [1, 2, 3].forEach((index, i) => {
-      slotList.append(h('li', {},
-        h('kbd', { text: shortcutKeys[i] || t('no keys') }),
-        h('span', { text: shortcutNames[i] ? ` → ${shortcutNames[i]}` : ' → ' + t('no layout yet') })));
-    });
+    slotList.replaceChildren(...[1, 2, 3].map((index, i) => h('li', {},
+      h('kbd', { text: shortcutKeys[i] || t('no keys') }),
+      h('select', { class: 'grow', 'aria-label': t('Shortcut {n}', { n: index }), onchange: event => setSlot(index, event.target.value || null) },
+        h('option', { value: '', text: t('no layout yet') }),
+        ...WLM.sortPresetNames(presets).map(name => h('option', { value: name, text: name, selected: shortcutNames[i] === name }))))));
   }
 
   // ---- Data ---------------------------------------------------------------
@@ -417,7 +470,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   importButton.addEventListener('click', () => {
     const input = document.getElementById('import-file');
     const file = input.files[0];
-    if (!file) return toast(t('Choose a JSON file first.'), 'error');
+    if (!file) return toast(t('Choose a backup file first.'), 'error');
     const reader = new FileReader();
     reader.onerror = () => toast(t('Could not read that file.'), 'error');
     reader.onload = async () => {
@@ -425,7 +478,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       try {
         data = JSON.parse(reader.result);
       } catch (error) {
-        return toast(t('That file is not valid JSON.'), 'error');
+        return toast(t('That file is not a backup of layouts.'), 'error');
       }
       input.value = '';
       await report(send({ action: 'importPresets', data }));
@@ -459,9 +512,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   LibraryTab.init({
     undo: undoLastApply,
     moved: refreshApplyBanner,
-    added: async (name) => {
+    added: async (name, more) => {
       await loadPresets();
-      toast(t('Added "{name}".', { name }), 'success', { label: t('View'), onClick: () => { highlightName = name; selectTab('presets'); } });
+      toast(more || t('Added "{name}".', { name }), 'success', { label: t('View'), onClick: () => { highlightName = name; selectTab('presets'); } });
     },
   });
   loadSettings();

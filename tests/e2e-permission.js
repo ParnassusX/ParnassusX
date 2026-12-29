@@ -28,7 +28,7 @@ main("Chrome's permission", async () => {
 
     const after = await until(() => b.ctx.pages().find(page => !pages.has(page) && /sidepanel\.html\?programs=Work/.test(page.url())), Boolean, 15000);
     check('after the yes the extension starts again and comes back to the same layout', Boolean(after), b.ctx.pages().map(page => page.url()));
-    await until(() => after.locator('.program-list .choice').count(), n => n > 0, 10000);
+    await until(() => after.locator('.pick-list .choice').count(), n => n > 0, 10000);
     const listed = await after.locator('dialog').innerText();
     check('and there are the programs', /Slack/.test(listed), listed);
     await after.locator('.choice', { hasText: 'Slack' }).locator('input').check();

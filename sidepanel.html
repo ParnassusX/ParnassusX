@@ -57,10 +57,11 @@
           <label class="choice"><input type="radio" name="screen-mode" value="auto">
             <span><strong>Put windows back by themselves</strong><small id="auto-hint">When a set of screens returns, so do its windows, even after Chrome was closed. You can undo it.</small></span></label>
           <label class="choice"><input type="radio" name="screen-mode" value="ask">
-            <span><strong>Ask me first</strong><small>The icon shows how many windows can go back. One click moves them.</small></span></label>
+            <span><strong>Ask me first</strong><small>The icon shows how many windows can go back. Click it, then Put back.</small></span></label>
           <label class="choice"><input type="radio" name="screen-mode" value="off">
             <span><strong>Off</strong><small>Window places are not remembered.</small></span></label>
         </div>
+        <p id="pin-note" class="small hidden">The icon is not in the toolbar yet: click the puzzle piece, then the pin next to {brand}.</p>
       </div>
 
       <div id="setup-others" class="stack"></div>
@@ -75,7 +76,7 @@
           <label class="choice"><input type="radio" name="behavior" value="arrange">
             <span><strong>Move what is open, open what is missing</strong><small>Nothing is closed and no page is reloaded.</small></span></label>
           <label class="choice"><input type="radio" name="behavior" value="close_all">
-            <span><strong>The same, and close the other windows</strong><small>The window you are using stays. Undo reopens the others.</small></span></label>
+            <span><strong>The same, and close the other windows</strong><small>The window you are using stays, and so do those with files or Chrome pages. Undo opens the pages of the others again, without what you had typed in them.</small></span></label>
           <label class="choice"><input type="radio" name="behavior" value="smart_close_pinned">
             <span><strong>The same, and close the others except pinned</strong><small>A window that has a pinned tab is never closed.</small></span></label>
           <label class="choice"><input type="radio" name="behavior" value="merge">
@@ -94,7 +95,7 @@
       <div class="card">
         <h2 class="card-title">Memory</h2>
         <label class="toggle">
-          <span><strong>Load only the front tab of big layouts</strong><br><small class="muted">When a layout has more than 10 tabs, only each window's front tab loads. The others keep their title and load when you open them.</small></span>
+          <span><strong>Put the hidden tabs of big layouts to sleep</strong><br><small class="muted">When a layout opens more than 10 tabs, the hidden ones load once, then free their memory. They load again when you open them.</small></span>
           <input id="lazy" type="checkbox">
         </label>
       </div>
@@ -113,17 +114,17 @@
 
       <div class="card">
         <h2 class="card-title">Keyboard shortcuts</h2>
-        <p class="muted">Three shortcuts can apply a layout. Choose the keys in Chrome, and the layout from its menu. There are none to begin with: they would take the same keys away from your sites.</p>
+        <p class="muted">Three shortcuts can apply a layout. Choose the layouts here and the keys in Chrome. There are no keys to begin with: they would take the same ones away from your sites.</p>
         <ul id="slot-list" class="slot-list"></ul>
         <button id="shortcuts" class="btn btn-block" type="button">Choose the keys in Chrome</button>
       </div>
 
       <div class="card stack">
         <h2 class="card-title">Backup</h2>
-        <p class="muted">Download all layouts as a JSON file. Keep it as a backup or share it.</p>
+        <p class="muted">Download all your layouts as a file, to keep or to share.</p>
         <button id="export" class="btn btn-block" type="button"></button>
         <p class="muted">Importing replaces layouts with the same name. You can undo it from the Layouts tab. Tabs that are not web pages are dropped.</p>
-        <label class="sr-only" for="import-file">Choose a JSON file</label>
+        <label class="sr-only" for="import-file">Choose a backup file</label>
         <input id="import-file" type="file" accept="application/json,.json">
         <button id="import" class="btn btn-block" type="button"></button>
       </div>

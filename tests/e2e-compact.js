@@ -43,9 +43,9 @@ main('Compact windows', async () => {
     // ---- By itself, when Chrome starts ----
     await panel.reload(); await wait(500);
     await panel.click('[data-name="Prices"] details.menu summary');
-    await panel.click('[data-name="Prices"] [role="menuitem"]:has-text("Open it by itself")');
+    await panel.click('[data-name="Prices"] [role="menuitem"]:has-text("Open automatically")');
     await until(d.screens, s => s.setups.find(x => x.key === s.current).layout === 'Prices');
-    check('one click lets a layout open by itself, and its card says so', await until(() => panel.locator('[data-name="Prices"] .badge:has-text("By itself")').count(), n => n === 1) === 1);
+    check('one click lets a layout open by itself, and its card says so', await until(() => panel.locator('[data-name="Prices"] .badge:has-text("Automatic")').count(), n => n === 1) === 1);
     const { userData } = d;
     const problems = d.errors;
     await d.ctx.close();

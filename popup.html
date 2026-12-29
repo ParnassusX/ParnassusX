@@ -29,7 +29,11 @@
         </div>
         <p id="name-error" class="field-error" role="alert"></p>
         <button id="suggest" class="chip-button hidden" type="button"></button>
-        <p class="muted small">Captures every window with web pages, on every screen.</p>
+        <div id="what-row" class="row hidden">
+          <p id="what" class="muted small grow"></p>
+          <button id="choose" class="btn btn-ghost btn-small" type="button" aria-expanded="false" aria-controls="choices">Choose</button>
+        </div>
+        <div id="choices" class="hidden"></div>
       </form>
     </section>
 
@@ -38,6 +42,7 @@
       <div class="row">
         <p id="match-text" class="muted grow"></p>
         <button id="match-update" class="btn hidden" type="button"></button>
+        <button id="match-automatic" class="btn hidden" type="button">Open automatically here</button>
       </div>
     </section>
 
@@ -50,7 +55,7 @@
     </section>
 
     <section id="undo-card" class="card hidden" aria-labelledby="undo-title">
-      <h2 id="undo-title" class="card-title">Last apply</h2>
+      <h2 id="undo-title" class="card-title">Last layout applied</h2>
       <div class="row">
         <p id="undo-text" class="muted grow"></p>
         <button id="undo" class="btn" type="button"></button>

@@ -18,12 +18,12 @@ test('every file the extension mentions is in the package', () => {
     return value;
   });
   for (const match of read('background.js').match(/importScripts\(([\s\S]*?)\);/)[1].matchAll(/'([^']+)'/g)) needed.add(match[1]);
-  for (const page of ['popup.html', 'sidepanel.html', 'welcome.html']) {
+  for (const page of ['popup.html', 'sidepanel.html', 'welcome.html', 'open.html']) {
     needed.add(page);
     for (const match of read(page).matchAll(/\b(?:src|href)="([^"#:]+)"/g)) needed.add(match[1]);
   }
-  for (const script of ['sidepanel.js', 'background.js', 'welcome.js']) {
-    for (const match of read(script).matchAll(/(?:fetch|getURL)\('([^']+)'\)/g)) needed.add(match[1]);
+  for (const script of ['sidepanel.js', 'sidepanel-library.js', 'background.js', 'welcome.js']) {
+    for (const match of read(script).matchAll(/(?:fetch|getURL)\(['`]([^'`#]+)/g)) needed.add(match[1]);
   }
   assert.deepEqual([...needed].filter(file => !shipped.has(file)), []);
   assert.ok(needed.size > 25, 'the search itself still works');
@@ -45,7 +45,7 @@ test('a half configured sale is refused', () => {
 test('the package asks for Gumroad only when there is something to buy', () => {
   const early = shippedManifest({ ...CONFIG, checkoutUrl: '', productId: '', siteUrl: '' });
   assert.doesNotMatch(JSON.stringify(early), /https?:/, 'no address of any kind');
-  assert.deepEqual(early.permissions, ['tabs', 'storage', 'system.display', 'sidePanel']);
+  assert.deepEqual(early.permissions, ['tabs', 'storage', 'system.display', 'sidePanel', 'alarms']);
   const sale = shippedManifest({ ...CONFIG, checkoutUrl: 'https://x.test', productId: 'p', siteUrl: 'https://site.test' });
   assert.deepEqual(sale.optional_host_permissions, [`${new URL(CONFIG.verifyUrl).origin}/*`]);
   assert.equal(sale.homepage_url, 'https://site.test');

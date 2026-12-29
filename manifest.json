@@ -23,7 +23,8 @@
     "tabs",
     "storage",
     "system.display",
-    "sidePanel"
+    "sidePanel",
+    "alarms"
   ],
   "optional_permissions": [
     "nativeMessaging"
@@ -47,6 +48,9 @@
     "apply-preset-3": {
       "description": "__MSG_cmd3__"
     }
+  },
+  "omnibox": {
+    "keyword": "sash"
   },
   "side_panel": {
     "default_path": "sidepanel.html"

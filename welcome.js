@@ -7,7 +7,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   await UI.ready();
   document.querySelector('.welcome-ready').focus(); // where the question was, for who cannot see it change
 
-  const { mode, pro } = await send({ action: 'getScreens' });
+  // Putting windows back has nothing to do yet for who has one screen.
+  const [{ mode, pro, missing }, { displays = [] }, { os }] = await Promise.all([send({ action: 'getScreens' }), send({ action: 'getDisplays' }), chrome.runtime.getPlatformInfo()]);
+  document.getElementById('missing').classList.toggle('hidden', !missing);
+  document.getElementById('linux-note').classList.toggle('hidden', os !== 'linux');
+  document.getElementById('one-screen').classList.toggle('hidden', displays.length !== 1);
   automatic.checked = mode === 'auto';
   // Said here, before the trial starts, not after it has ended.
   const cost = document.getElementById('cost-note');
@@ -18,14 +22,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   automatic.addEventListener('change', () => send({ action: 'setScreenMode', mode: automatic.checked ? 'auto' : 'ask' }));
 
-  document.getElementById('startup').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://settings/onStartup' }));
+  document.getElementById('startup').addEventListener('click', UI.openStartupSetting);
 
   document.getElementById('finish').addEventListener('click', () => window.close());
 
   // Opening the side panel needs a user gesture, which this click provides.
-  document.getElementById('library').addEventListener('click', async () => {
-    chrome.storage.session.set({ openTab: 'library' });
-    const win = await chrome.windows.getCurrent();
-    chrome.sidePanel.open({ windowId: win.id });
-  });
+  for (const id of ['library', 'split']) {
+    document.getElementById(id).addEventListener('click', async () => {
+      chrome.storage.session.set({ openTab: 'library' });
+      const win = await chrome.windows.getCurrent();
+      chrome.sidePanel.open({ windowId: win.id });
+    });
+  }
 });

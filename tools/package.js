@@ -15,7 +15,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'u
 // manifest, the pages and the scripts mention is in here.
 const SHIPPED = [
   'manifest.json', 'background.js', 'background', 'lib', 'locales', '_locales', 'library', 'style.css', 'LICENSE',
-  'popup.html', 'popup.js', 'sidepanel.html', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-programs.js', 'sidepanel-library.js', 'welcome.html', 'welcome.js',
+  'popup.html', 'popup.js', 'sidepanel.html', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-programs.js', 'sidepanel-library.js', 'welcome.html', 'welcome.js', 'open.html', 'open.js',
   'icons/icon16.png', 'icons/icon48.png', 'icons/icon128.png', 'icons/demo.svg',
 ];
 

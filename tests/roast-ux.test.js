@@ -30,22 +30,13 @@ test('sortPresetNames puts recently used first, then alphabetical', () => {
   assert.deepEqual(WLM.sortPresetNames(presets), ['Charlie', 'Alpha', 'Bravo']);
 });
 
-test('shortcutTargets uses assigned slots and fills the rest alphabetically', () => {
+test('a shortcut applies the layout it was given, and nothing else', () => {
   const presets = sample();
-  assert.deepEqual(WLM.shortcutTargets(presets, {}), ['Alpha', 'Bravo', 'Charlie']);
-  assert.deepEqual(WLM.shortcutTargets(presets, { 1: 'Charlie' }), ['Charlie', 'Alpha', 'Bravo']);
-  assert.deepEqual(WLM.shortcutTargets(presets, { 2: 'Charlie', 1: 'Bravo' }), ['Bravo', 'Charlie', 'Alpha']);
-});
-
-test('shortcutTargets ignores slots that name a missing preset', () => {
-  const presets = sample();
-  assert.deepEqual(WLM.shortcutTargets(presets, { 1: 'Gone' }), ['Alpha', 'Bravo', 'Charlie']);
-});
-
-test('shortcutTargets returns null when there are fewer presets than slots', () => {
-  const presets = {};
-  WLM.addPreset(presets, 'Only', layout(['https://o.test/']), 1);
-  assert.deepEqual(WLM.shortcutTargets(presets, {}), ['Only', null, null]);
+  assert.deepEqual(WLM.shortcutTargets(presets, {}), [null, null, null]);
+  assert.deepEqual(WLM.shortcutTargets(presets, { 2: 'Charlie', 1: 'Bravo' }), ['Bravo', 'Charlie', null]);
+  assert.deepEqual(WLM.shortcutTargets(presets, { 1: 'Gone', 3: 'Alpha' }), [null, null, 'Alpha'], 'a layout that no longer exists');
+  WLM.addPreset(presets, 'Aardvark', layout(['https://z.test/']), 2);
+  assert.deepEqual(WLM.shortcutTargets(presets, { 1: 'Bravo' }), ['Bravo', null, null], 'a new layout takes the place of none');
 });
 
 test('assignSlot moves a preset from one slot to another and clears a slot', () => {

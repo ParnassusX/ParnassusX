@@ -123,9 +123,23 @@ SENTENCES.push(
   ['slack on the monitor on the left, notion on the right screen', 'Slack 0,0 100x100 left | Notion 0,0 100x100 right'],
 );
 
+// For every morning, in the words people use.
+const MORNINGS = [
+  ['la mattina voglio WhatsApp, Slack e Claude', 'WhatsApp 0,0 33x100 | Slack 33,0 33x100 | Claude 67,0 33x100'],
+  ['quando accendo il computer apri gmail a sinistra e il calendario a destra', 'Gmail 0,0 50x100 | calendar 50,0 50x100'],
+  ['ogni mattina WhatsApp, Slack, Claude e un foglio di calcolo', 'WhatsApp 0,0 50x50 | Slack 50,0 50x50 | Claude 0,50 50x50 | sheets 50,50 50x50'],
+  ["all'avvio del computer quattro grafici in griglia", 'charts 0,0 50x50 | charts 50,0 50x50 | charts 0,50 50x50 | charts 50,50 50x50'],
+  ['quando collego il monitor slack a sinistra e notion a destra', 'Slack 0,0 50x100 | Notion 50,0 50x100'],
+  ['every morning open Gmail and my calendar', 'Gmail 0,0 50x100 | calendar 50,0 50x100'],
+  ['when I turn on the pc slack on the left, notion on the right', 'Slack 0,0 50x100 | Notion 50,0 50x100'],
+  ['ogni giorno gmail', 'Gmail 0,0 100x100'],
+];
+
 const NOT_LAYOUTS = ['netflix', 'netflix e chill', 'metti tutto a posto', 'posta', '', 'che tempo fa domani', 'make me rich', 'chiudi tutto', 'ordina le mie schede per argomento', 'book a flight to rome', 'ciao',
   'aggiungi un promemoria', 'what is this', 'rendi il browser più veloce', 'summarize this page', 'trova un volo per parigi', 'quanto fa due più due', 'chiudi le schede doppie', 'raggruppa le schede per progetto',
   'ricordami la riunione alle tre', 'write an email to my boss', 'which tab is playing music', 'close duplicate tabs', 'open the calendar', 'set the theme to dark', 'cerca ristoranti a sinistra del fiume', 'apri netflix',
+  'copia i contatti da Gmail a Slack', 'manda su WhatsApp il link di YouTube', 'perché Slack e Teams sono lenti', 'chiudi Gmail e Slack', 'togli le notifiche di WhatsApp e Slack', 'sync Gmail with Notion',
+  'close Slack and Gmail', 'why are Teams and Outlook so slow', 'export my Trello board to Notion', 'compare ChatGPT and Claude', 'traduci la mail e mandala su Slack', 'which one is better, Notion or Trello',
   'traduci questa pagina', 'turn left at the next street', 'remind me to call mum', 'why is chrome so slow'];
 
 const hundredths = n => Math.round(n * 100);
@@ -133,6 +147,22 @@ const say = ({ windows }) => windows.map(w => `${w.url || (w.site && w.site.name
 
 test('sentences in Italian and English become the layout they describe', () => {
   for (const [sentence, meaning] of SENTENCES) assert.equal(say(DESCRIBE.read(sentence)), meaning, sentence);
+});
+
+test('"every morning" is not part of the picture, it says when', () => {
+  for (const [sentence, meaning] of MORNINGS) {
+    assert.equal(say(DESCRIBE.read(sentence)), meaning, sentence);
+    assert.equal(DESCRIBE.read(sentence).always, true, sentence);
+  }
+  assert.equal(DESCRIBE.read('calendario sul portatile e posta sul monitor').always, false);
+  assert.equal(DESCRIBE.read('ogni mattina').windows.length, 0);
+});
+
+test('an unknown word does not throw away the ones that are known', () => {
+  const { windows, unknown } = DESCRIBE.read('voglio gmail, slack e il gestionale');
+  assert.equal(windows.length, 2);
+  assert.deepEqual(unknown, ['gestionale']);
+  assert.equal(DESCRIBE.read('when I start the computer open WhatsApp, Slack, Claude and my budget sheet').windows.length, 4);
 });
 
 test('what does not describe a layout is refused, not guessed', () => {

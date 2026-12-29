@@ -316,3 +316,61 @@ test('a window can be compact when it shows one page, and the choice survives sa
   WLM.revertPreset(presets, 'Desk', 6);
   assert.deepEqual(compact(), [true, true, false], 'the previous version comes back');
 });
+
+// ---- A layout at a set time ----------------------------------------------
+
+const at = (...date) => new Date(...date).getTime();
+const timed = when => { const presets = {}; WLM.addPreset(presets, 'Work', { windows: [{ tabs: [{ url: 'https://a.test/' }] }], displays: [] }, 1); return { presets, result: WLM.setWhen(presets, 'Work', when) }; };
+
+test('a layout opens at its time on its days, and not twice', () => {
+  const { presets, result } = timed({ days: [5, 1, 1, 3], minutes: 8 * 60 + 30 });
+  assert.ok(result.ok);
+  assert.match(result.message, /08:30/);
+  assert.deepEqual(presets.Work.when, { days: [1, 3, 5], minutes: 510 });
+  // 5 January 2026 was a Monday.
+  assert.equal(WLM.nextTime(presets, at(2026, 0, 5, 8, 0)).at, at(2026, 0, 5, 8, 30), 'later today');
+  assert.equal(WLM.nextTime(presets, at(2026, 0, 5, 8, 30)).at, at(2026, 0, 7, 8, 30), 'it has just opened: Wednesday');
+  assert.equal(WLM.nextTime(presets, at(2026, 0, 9, 12, 0)).at, at(2026, 0, 12, 8, 30), 'over the weekend');
+  assert.deepEqual(WLM.dueAt(presets, at(2026, 0, 5, 8, 30)), ['Work']);
+  assert.deepEqual(WLM.dueAt(presets, at(2026, 0, 6, 8, 30)), []);
+});
+
+test('the first of several comes first, and one alone comes back every week', () => {
+  const { presets } = timed({ days: [0], minutes: 0 });
+  WLM.addPreset(presets, 'Evening', { windows: [{ tabs: [{ url: 'https://b.test/' }] }], displays: [] }, 1);
+  WLM.setWhen(presets, 'Evening', { days: [0, 1, 2, 3, 4, 5, 6], minutes: 23 * 60 + 59 });
+  assert.equal(WLM.nextTime(presets, at(2026, 0, 3, 12, 0)).name, 'Evening');
+  assert.deepEqual(WLM.nextTime(presets, at(2026, 0, 3, 23, 59)), { name: 'Work', at: at(2026, 0, 4, 0, 0) });
+  WLM.setWhen(presets, 'Evening', null);
+  assert.equal(presets.Evening.when, undefined);
+  assert.equal(WLM.nextTime(presets, at(2026, 0, 4, 0, 0)).at, at(2026, 0, 11, 0, 0));
+  assert.equal(WLM.nextTime({}, 1), null);
+});
+
+test('a time that makes no sense is refused, also from storage', () => {
+  for (const when of [{ days: [], minutes: 5 }, { days: [7], minutes: 5 }, { days: [1], minutes: 1440 }, { days: [1], minutes: 1.5 }, { days: 'mon', minutes: 5 }, 'nine']) {
+    assert.equal(timed(when).result.ok, false, JSON.stringify(when));
+    const { presets } = timed(null);
+    assert.equal(WLM.normalizeStoredEntry({ ...presets.Work, when }).when, undefined);
+  }
+});
+
+test('the time of a layout survives an update and a new name, a copy has none', () => {
+  const { presets } = timed({ days: [1], minutes: 60 });
+  WLM.updatePreset(presets, 'Work', { windows: [{ tabs: [{ url: 'https://b.test/' }] }], displays: [] }, 2);
+  WLM.renamePreset(presets, 'Work', 'Job', 3);
+  assert.deepEqual(presets.Job.when, { days: [1], minutes: 60 });
+  WLM.duplicatePreset(presets, 'Job', 4);
+  assert.equal(presets['Job (copy)'].when, undefined);
+});
+
+test('a window can be taken out of a layout, but not the last one', () => {
+  const presets = {};
+  WLM.addPreset(presets, 'Work', { windows: ['https://a.test/', 'https://b.test/'].map(url => ({ tabs: [{ url }] })), displays: [] }, 1);
+  assert.equal(WLM.removeWindow(presets, 'Work', 5).ok, false);
+  assert.ok(WLM.removeWindow(presets, 'Work', 0, 2).ok);
+  assert.deepEqual(presets.Work.windows.map(win => win.tabs[0].url), ['https://b.test/']);
+  assert.equal(WLM.removeWindow(presets, 'Work', 0).ok, false);
+  assert.ok(WLM.revertPreset(presets, 'Work', 3).ok);
+  assert.equal(presets.Work.windows.length, 2);
+});

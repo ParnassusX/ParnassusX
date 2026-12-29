@@ -46,9 +46,9 @@ body {
   line-height: 1.45;
   color: var(--text);
   background: var(--bg);
-  min-width: 340px;
   -webkit-font-smoothing: antialiased;
 }
+.popup { min-width: 340px; }
 h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -0.01em; }
 p { margin: 0; }
 .muted { color: var(--text-muted); }
@@ -98,14 +98,14 @@ dialog::backdrop { animation: fade 180ms ease both; }
 .btn-large { min-height: 44px; padding: 10px 18px; font-size: 15px; border-radius: 12px; }
 
 /* ---- Inputs ---- */
-input[type="text"], input[type="search"], input[type="file"], select {
+input[type="text"], input[type="search"], input[type="time"], input[type="file"], select {
   font: inherit; color: var(--text);
   min-height: 32px; padding: 6px 10px;
   border: 1px solid var(--border-control); border-radius: 9px;
   background: var(--surface); width: 100%;
 }
 select { width: auto; padding: 4px 8px; }
-input[type="text"]:focus, input[type="search"]:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+input[type="text"]:focus, input[type="search"]:focus, input[type="time"]:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 
 /* ---- Layout pieces ---- */
 .app { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
@@ -273,6 +273,19 @@ dialog.dialog::backdrop { background: rgba(8, 10, 24, 0.5); }
 .tab:hover { color: var(--text); }
 .tab[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 .tab-panel[hidden] { display: none; }
+@media (forced-colors: active) { /* where the system chooses the colours, shadows and fills are gone */
+  .tab[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .choice:has(input:checked), .chip[aria-pressed="true"] { border-color: Highlight; }
+}
+
+@media (max-width: 300px) { /* the side panel at 200% */
+  .app { padding-inline: 8px; }
+  .tabs { flex-wrap: wrap; }
+  .tab { font-size: 13px; }
+  .preset, .quick-item { grid-template-columns: 1fr; }
+  .row, .toggle { flex-wrap: wrap; }
+  .btn { white-space: normal; }
+}
 
 /* ---- Screens ---- */
 #setup-now .preview { width: 100%; height: 130px; }
@@ -290,11 +303,15 @@ dialog.dialog::backdrop { background: rgba(8, 10, 24, 0.5); }
 .status-line .icon { color: var(--accent); }
 .status-line.off .icon { color: var(--text-muted); }
 
-/* ---- Other programs in a layout ---- */
-.program-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
-.program-list .choice span { min-width: 0; }
-.program-list .choice small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ---- Windows or programs to choose from ---- */
+.pick-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.pick-list .choice span { min-width: 0; }
+.pick-list .choice small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a.btn { text-decoration: none; }
+.days { display: flex; flex-wrap: wrap; gap: 6px; }
+.day { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid var(--border); border-radius: 9px; cursor: pointer; }
+.day:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.day input { margin: 0; accent-color: var(--accent); }
 
 /* ---- Settings ---- */
 .choice {
@@ -334,7 +351,7 @@ kbd {
 .badge-key .icon { width: 13px; height: 13px; }
 
 /* ---- Library: ready-made layouts, two or more in a row when there is room ---- */
-.library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 10px; }
 .library-card {
   display: flex; flex-direction: column; gap: 8px; min-width: 0;
   background: var(--surface); border: 1px solid var(--border);
@@ -362,7 +379,7 @@ kbd {
 .tab-line { display: flex; align-items: center; gap: 4px; margin-left: 10px; color: var(--text-muted); }
 .tab-line.pinned { color: var(--text); }
 .tab-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tab-remove { min-width: 24px; padding: 2px; margin: 0 0 0 auto; }
+.tab-remove, .window-remove { min-width: 24px; padding: 2px; margin: 0 0 0 auto; }
 .tab-remove .icon { width: 12px; height: 12px; }
 .pin-mark { color: var(--accent); font-size: 10px; }
 

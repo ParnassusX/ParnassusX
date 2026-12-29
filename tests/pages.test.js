@@ -23,6 +23,35 @@ test('the same page is the same whatever the fragment, and a page further inside
   assert.equal(close('https://a.test/', 'http://a.test/'), OTHER);
 });
 
+test('a document is the same one on any of its sheets, slides or boards', () => {
+  const sheet = 'https://docs.google.com/spreadsheets/d/1AbC-d_9/edit';
+  assert.equal(close(`${sheet}?gid=0#gid=0`, `${sheet}?gid=1743#gid=1743`), SAME);
+  assert.equal(close(sheet, 'https://docs.google.com/spreadsheets/u/1/d/1AbC-d_9/edit'), SAME);
+  assert.equal(close(sheet, 'https://docs.google.com/spreadsheets/d/another/edit'), SAME_SITE);
+  assert.equal(close('https://www.figma.com/design/Kx1/Home?node-id=0-1', 'https://www.figma.com/design/Kx1/Home?node-id=12-40&t=x'), SAME);
+  assert.equal(close('https://drive.google.com/file/d/F1/view', 'https://drive.google.com/file/d/F2/view'), SAME_SITE);
+});
+
+test('a page where the work begins stands for what it goes on to, not the other way round', () => {
+  assert.equal(close('https://claude.ai/new', 'https://claude.ai/chat/1a2b'), INSIDE);
+  assert.equal(close('https://claude.ai/chat/1a2b', 'https://claude.ai/new'), SAME_SITE);
+  assert.equal(close('https://docs.google.com/document/u/0/', 'https://docs.google.com/document/d/1AbC/edit'), INSIDE);
+  assert.equal(close('https://docs.google.com/document/u/0/', 'https://docs.google.com/spreadsheets/d/1AbC/edit'), SAME_SITE);
+  assert.equal(close('https://docs.google.com/document/u/0/', 'https://docs.google.com/document/u/1/d/1AbC/edit'), SAME_SITE, 'another account');
+  assert.equal(close('https://drive.google.com/drive/my-drive', 'https://drive.google.com/drive/folders/x'), INSIDE);
+  assert.equal(PAGES.isInside('https://claude.ai/new', 'https://claude.ai/chat/1a2b'), false, 'only a person goes on from there');
+  assert.equal(PAGES.isInside('https://claude.ai/code', 'https://claude.ai/code/session_1'), true);
+});
+
+test('after a morning of work nothing opens twice', () => {
+  const layout = [win(['https://claude.ai/new', 'https://docs.google.com/spreadsheets/d/S1/edit?gid=0#gid=0']), win('https://mail.google.com/')];
+  const open = [now(1, ['https://claude.ai/chat/77', 'https://docs.google.com/spreadsheets/d/S1/edit?gid=1743#gid=1743']), now(2, 'https://mail.google.com/mail/u/0/#inbox/42')];
+  const { steps, extras } = ARRANGE.plan(layout, open);
+  assert.deepEqual(steps.map(step => step.windowId), [1, 2]);
+  assert.ok(steps.every(step => step.tabs.every(tab => tab.tabId !== null)));
+  assert.deepEqual(extras, []);
+});
+
 test('mail, calendar and chat are one of each, but two accounts are two', () => {
   assert.equal(close('https://mail.google.com/', 'https://mail.google.com/mail/u/0/#inbox'), SAME);
   assert.equal(close('https://app.slack.com/client/T1/C1', 'https://app.slack.com/client/T1/C2'), SAME);

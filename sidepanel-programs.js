@@ -1,29 +1,14 @@
 // Other programs in a layout, on Windows: the dialog where the user chooses them, and
 // before that the steps to turn this on. See background/programs.js.
 const ProgramsBox = (() => {
-  const { send, h, icon, toast } = UI;
-
-  // The box around both. close(result) ends it.
-  function open(title, fill) {
-    return new Promise((resolve) => {
-      const body = h('div', { class: 'stack' });
-      const box = h('dialog', { class: 'dialog', 'aria-labelledby': 'programs-title' }, h('h2', { class: 'dialog-title', id: 'programs-title', text: title }), body);
-      const close = (result) => { box.remove(); resolve(result); };
-      box.addEventListener('cancel', (e) => { e.preventDefault(); close(false); });
-      document.body.append(box);
-      box.showModal();
-      fill(body, close, () => box.isConnected);
-    });
-  }
-
-  const cancel = close => h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => close(false), text: t('Cancel') });
+  const { send, h, icon, toast, dialogBox, cancelButton } = UI;
 
   // What it does and what it sees, said before anything is asked. Then two steps. After
   // the first the extension starts again and comes back here (background/programs.js);
   // the second ends by itself when the program answers.
   const PATIENCE_MS = 60000;
   function turnOn(name) {
-    return open(t('Other programs in a layout'), async (body, close, isOpen) => {
+    return dialogBox(t('Other programs in a layout'), async (body, close, isOpen) => {
       const allow = h('button', { class: 'btn btn-primary', type: 'button', id: 'programs-allow', text: t('Allow Chrome to talk to it') });
       const download = h('a', { class: 'btn', id: 'programs-download', href: WLM_CONFIG.programsUrl, target: '_blank', rel: 'noreferrer' }, icon('download'), t('Download Sash Programs'));
       const waiting = h('p', { class: 'muted small', role: 'status' });
@@ -33,7 +18,7 @@ const ProgramsBox = (() => {
         h('div', { class: 'row' }, allow), h('div', { class: 'row' }, download),
         h('p', { class: 'muted small', text: t('Then open the file. Windows may say that it does not know it: More info, then Run anyway.') }),
         waiting,
-        h('div', { class: 'dialog-actions' }, cancel(close)));
+        h('div', { class: 'dialog-actions' }, cancelButton(close)));
       const since = Date.now();
       const show = async () => {
         const { state } = await send({ action: 'getProgramsState' });
@@ -53,7 +38,7 @@ const ProgramsBox = (() => {
 
   // The programs with a window now, and those of the layout that have none.
   function list(name, entry) {
-    return open(t('Programs of "{name}"', { name }), async (body, close) => {
+    return dialogBox(t('Programs of "{name}"', { name }), async (body, close) => {
       body.append(h('p', { class: 'muted', role: 'status', text: t('Looking at the open programs…') }));
       const { status, message, windows = [] } = await send({ action: 'listPrograms' });
       const mine = (entry.programs || []).map(program => ({ ...program }));
@@ -77,8 +62,8 @@ const ProgramsBox = (() => {
       });
       body.replaceChildren(
         h('p', { text: status === 'error' ? message : rows.length ? t('They open where they are now. Arrange them first, then choose.') : t('No other program has a window open. Open them, arrange them, then come back.') }),
-        h('div', { class: 'program-list' }, ...boxes.map(({ row }) => row)),
-        h('div', { class: 'dialog-actions' }, cancel(close), rows.length ? save : null));
+        h('div', { class: 'pick-list' }, ...boxes.map(({ row }) => row)),
+        h('div', { class: 'dialog-actions' }, cancelButton(close), rows.length ? save : null));
       (boxes[0] ? boxes[0].box : body.querySelector('button')).focus();
     });
   }

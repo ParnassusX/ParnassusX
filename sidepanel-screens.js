@@ -1,7 +1,7 @@
 // The Screens tab of the side panel: what is remembered for each set of screens,
 // what happens when one is connected, and the Pro card.
 const ScreensTab = (() => {
-  const { send, h, icon, preview, toast, plural, promptDialog, formatDate } = UI;
+  const { send, h, icon, preview, toast, plural, promptDialog, formatDate, formatTime } = UI;
   const byId = id => document.getElementById(id);
   // Set by sidepanel.js: the names of the saved layouts, for the menus.
   let layoutNames = () => [];
@@ -44,12 +44,8 @@ const ScreensTab = (() => {
     if (name !== null) report({ action: 'renameSetup', key: setup.key, name });
   }
 
-  async function forget(setup) {
-    const response = await send({ action: 'forgetSetup', key: setup.key });
-    await render();
-    toast(response.message, response.success ? 'success' : 'error', response.success
-      ? { label: t('Undo'), onClick: () => report({ action: 'undoForgetSetup' }) } : null);
-  }
+  // It can be taken back until Chrome closes: see renderNews().
+  const forget = setup => report({ action: 'forgetSetup', key: setup.key });
 
   function renderCurrent(setup) {
     const card = byId('setup-now');
@@ -141,25 +137,41 @@ const ScreensTab = (() => {
       : t('When a set of screens returns, so do its windows, even after Chrome was closed. You can undo it.');
   }
 
+  // ---- What has just happened, and how to take it back --------------------
+
+  function renderNews({ offer, missing, done, forgotten }) {
+    const banner = byId('screen-offer');
+    const button = (label, action, ghost) => h('button', { class: ghost ? 'btn btn-ghost' : 'btn', type: 'button', onclick: () => report({ action }) }, label);
+    const undo = action => button(t('Undo'), action);
+    const news = offer ? [icon('screens'),
+      h('p', { text: offer.count ? t('{windows} can go back in place.', { windows: plural(offer.count, 'window') }) : t('"{layout}" can open on these screens.', { layout: offer.layout }) }),
+      button(t('Put back'), 'putBack'), button(t('Keep as is'), 'keepAsIs', true)]
+      : missing ? [icon('warning'),
+        h('p', { text: t('Chrome did not reopen your {windows}. It does if you choose “Continue where you left off”.', { windows: plural(missing.count, 'window') }) }),
+        h('button', { class: 'btn', type: 'button', onclick: UI.openStartupSetting }, t('Open the setting')), button(t('Leave it so'), 'startsEmpty', true)]
+        : forgotten ? [icon('trash'), h('p', { text: t('Forgot "{name}".', { name: forgotten }) }), undo('undoForgetSetup')]
+          : done ? [icon('undo'), h('p', { text: `${done.kept ? t('Kept as they are') : done.count ? t('Back in place: {windows}.', { windows: plural(done.count, 'window') }) : t('Applied "{name}".', { name: done.layout })} ${formatTime(done.at)}` }), undo('undoPutBack')]
+            : null;
+    banner.classList.toggle('hidden', !news);
+    banner.replaceChildren(...(news || []));
+  }
+
   // ---- Everything together ------------------------------------------------
 
   async function render() {
-    const { status, mode, pro, current, setups, offer } = await send({ action: 'getScreens' });
+    const { status, mode, pro, current, setups, offer, missing, done, forgotten, pinned } = await send({ action: 'getScreens' });
     if (status !== 'success') return;
-    const signature = JSON.stringify([mode, pro, current, offer, setups.map(setup => ({ ...setup, lastSeen: formatDate(setup.lastSeen) })), layoutNames()]);
+    byId('pin-note').classList.toggle('hidden', mode !== 'ask' || pinned);
+    const signature = JSON.stringify([mode, pro, current, offer, missing, done, forgotten, setups.map(setup => ({ ...setup, lastSeen: formatDate(setup.lastSeen) })), layoutNames()]);
     if (signature === shown) return;
     shown = signature;
+    UI.redraw(byId('panel-screens'), () => draw({ mode, pro, current, setups, offer, missing, done, forgotten }));
+  }
+
+  function draw({ mode, pro, current, setups, offer, missing, done, forgotten }) {
     const here = setups.find(setup => setup.key === current);
     renderCurrent(mode === 'off' ? null : here);
-
-    const banner = byId('screen-offer');
-    banner.classList.toggle('hidden', !offer);
-    if (offer) {
-      banner.replaceChildren(icon('screens'),
-        h('p', { text: offer.count ? t('{windows} can go back in place.', { windows: plural(offer.count, 'window') }) : t('"{layout}" can open on these screens.', { layout: offer.layout }) }),
-        h('button', { class: 'btn', type: 'button', onclick: () => report({ action: 'putBack' }) }, t('Put back')),
-        h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => report({ action: 'keepAsIs' }) }, t('Keep as is')));
-    }
+    renderNews({ offer, missing, done, forgotten });
 
     for (const radio of document.querySelectorAll('input[name="screen-mode"]')) radio.checked = radio.value === mode;
     const others = setups.filter(setup => setup !== here);

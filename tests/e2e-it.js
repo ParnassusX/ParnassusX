@@ -49,7 +49,7 @@ main('Italian', async () => {
 
     const popupText = await popup.evaluate(visibleStrings);
     check('popup: save button and card titles are Italian', popupText.includes('Salva') && popupText.includes('Salva questo layout') && popupText.includes('Layout'), popupText);
-    check('popup: counts are inflected', popupText.some(s => /1 finestra · 1 tab/.test(s)), popupText);
+    check('popup: counts are inflected', popupText.some(s => /1 finestra · 1 scheda/.test(s)), popupText);
 
     // Text that must not stay in English: any static string that has a different Italian translation.
     const leftovers = async (page) => page.evaluate((fn) => {
@@ -109,7 +109,8 @@ main('Italian', async () => {
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await welcome.screenshot({ path: path.join(SHOTS, 'it-question.png') }); }
     await welcome.click('#agree'); await until(() => welcome.locator('#automatic').isVisible(), Boolean);
     const welcomeText = await welcome.evaluate(visibleStrings);
-    check('welcome page headline is Italian', welcomeText.includes('Apri il portatile alla scrivania. Le finestre sono già a posto.'), welcomeText.slice(0, 5));
+    check('welcome page headline is Italian', welcomeText.includes("Accendi il computer. Le finestre tornano dov'erano."), welcomeText.slice(0, 5));
+    check('who has one screen is told where to start', await welcome.locator('#one-screen').isVisible() && /un solo schermo/.test(await welcome.locator('#one-screen').innerText()));
     const leftWelcome = await leftovers(welcome);
     check('welcome page: no translatable English text is left', leftWelcome.length === 0, leftWelcome);
     check('the document language is set', (await welcome.evaluate(() => document.documentElement.lang)) === 'it');

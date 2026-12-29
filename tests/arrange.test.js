@@ -82,3 +82,12 @@ test('a compact window is matched with a compact one, takes its page from an ord
   assert.deepEqual(WLM_ARRANGE.plan([saved(chat, true)], [open(1, chat, false)]).steps[0], { windowId: null, tabs: [{ tabId: 10, move: true }] }, 'the page leaves its window and is not reloaded');
   assert.deepEqual(WLM_ARRANGE.plan([saved(chat, false)], [open(2, chat, true)]).steps[0], { windowId: null, tabs: [{ tabId: null, move: false }] }, 'Chrome does not let a tab out of a compact window');
 });
+
+test('a window with everything in it does not become the window of a layout, unless it is its own', () => {
+  const day = { left: 0, top: 0, width: 800, height: 600, tabs: ['https://mail.test/', 'https://cal.test/', 'https://todo.test/'].map(url => ({ url })) };
+  const everything = { id: 1, left: 0, top: 0, width: 1900, height: 1000, tabs: [...day.tabs, ...Array.from({ length: 37 }, (_, i) => ({ url: `https://site${i}.test/` }))].map((tab, i) => ({ ...tab, id: 100 + i })) };
+  const taken = WLM_ARRANGE.plan([day], [everything]);
+  assert.equal(taken.steps[0].windowId, null, 'a new window');
+  assert.deepEqual(taken.steps[0].tabs.map(({ tabId, move }) => [tabId, move]), [[100, true], [101, true], [102, true]], 'with its pages, not reloaded');
+  assert.equal(WLM_ARRANGE.plan([day], [everything], { owns: () => true }).steps[0].windowId, 1);
+});

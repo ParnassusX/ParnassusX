@@ -56,15 +56,30 @@ function describeWindows(windows, displays) {
 }
 
 // Private windows are never captured: their addresses must not reach the disk.
+// only: ids of the windows the user has chosen. Without it, all those in view; a minimized
+// one that was chosen is saved as it is when it is open.
 // leftOut: what the user may miss later, to be said when a layout is saved.
-async function captureCurrentWindowLayout() {
+// choices: every window that could be part of the layout, for the list to choose from.
+async function captureCurrentWindowLayout(only = null) {
   try {
     const [windows, displays] = await Promise.all([movableWindows(), chrome.system.display.getInfo()]);
     if (!displays || displays.length === 0) return { error: t('No display information available.') };
     const mine = windows.filter(win => !win.incognito);
-    const visible = mine.filter(win => win.state !== 'minimized');
-    const files = visible.flatMap(win => win.tabs).filter(tab => (tab.url || '').startsWith('file:'));
-    return { ...describeWindows(visible, displays), leftOut: { minimized: mine.length - visible.length, files: files.length } };
+    const isWeb = tab => WLM.sanitizeUrl(tab.url || tab.pendingUrl) !== null;
+    const taken = mine.filter(win => (only ? only.includes(win.id) : win.state !== 'minimized'));
+    const tabs = taken.flatMap(win => win.tabs);
+    return {
+      ...describeWindows(taken.map(win => (win.state === 'minimized' ? { ...win, state: 'normal' } : win)), displays),
+      leftOut: {
+        minimized: only ? 0 : mine.length - taken.length,
+        files: tabs.filter(tab => (tab.url || '').startsWith('file:')).length,
+        groups: new Set(tabs.map(tab => tab.groupId).filter(id => id > -1)).size,
+      },
+      choices: mine.filter(win => win.tabs.some(isWeb)).map(win => ({
+        id: win.id, minimized: win.state === 'minimized', tabs: win.tabs.filter(isWeb).length,
+        title: (win.tabs.find(tab => tab.active && isWeb(tab)) || win.tabs.find(isWeb)).title || '',
+      })),
+    };
   } catch (error) {
     console.error('captureCurrentWindowLayout:', error.message);
     return { error: t('Failed to capture layout: {error}', { error: error.message }) };
@@ -119,8 +134,9 @@ async function moveWindows(moves, rounds = [0, 400], stillWanted = () => true) {
 //   close_all           the same, then close the windows the layout does not use
 //   smart_close_pinned  the same, but windows with a pinned tab stay
 //   merge               always open a new copy, touch nothing else
-// keepWindowId is the window the request came from. It is never closed, so the
-// side panel that asked does not disappear.
+// keepWindowId is the window in use, where the request came from. It is never closed.
+// Nor is one with something that Undo could not open again: a file of this computer, a
+// page of Chrome.
 // own: the open windows that are this layout's, Map(window id -> index).
 // gentle: the layout opens by itself, nobody has asked for it now.
 
@@ -151,10 +167,13 @@ async function applyLayoutNow(layout, { name = '', behavior, fit = true, lazyTab
   const { steps, extras } = WLM_ARRANGE.plan(layout.windows, behavior === 'merge' ? [] : open.map(comparable), {
     leads: WLM_PAGES.leadsFrom(leads), owns: (win, now) => own.get(now.id) === layout.windows.indexOf(win), gentle,
   });
-  const closing = behavior === 'close_all' || behavior === 'smart_close_pinned'
+  const unused = behavior === 'close_all' || behavior === 'smart_close_pinned'
     ? open.filter(win => extras.includes(win.id) && win.type === 'normal' && win.id !== keepWindowId
       && !(behavior === 'smart_close_pinned' && win.tabs.some(tab => tab.pinned)))
     : [];
+  const canReopen = ({ url, pendingUrl }) => WLM_PAGES.isBlank(url || pendingUrl) || WLM.sanitizeUrl(url || pendingUrl) !== null;
+  const closing = unused.filter(win => win.tabs.every(canReopen));
+  const spared = unused.length - closing.length;
 
   // Written before anything moves and again when it is known what was opened, so
   // Undo is there even if something goes wrong half way.
@@ -195,13 +214,6 @@ async function applyLayoutNow(layout, { name = '', behavior, fit = true, lazyTab
   // Nobody has asked for it now: a presentation goes on, what the user minimized stays so.
   await moveWindows(gentle ? moves.filter(({ id }) => !open.some(win => win.id === id && WLM_SCREENS.isResting(win))) : moves);
   for (const win of closing) await chrome.windows.remove(win.id).catch(() => {});
-  // A page with unsaved work can refuse. Then its window has not been closed.
-  if (closing.length) {
-    await pause(500);
-    const left = new Set((await movableWindows()).map(win => win.id));
-    closing.splice(0, closing.length, ...closing.filter(win => !left.has(win.id)));
-    await remember();
-  }
 
   // A second click on Apply finds nothing to do. It must not take away the
   // chance to undo the first one.
@@ -214,7 +226,7 @@ async function applyLayoutNow(layout, { name = '', behavior, fit = true, lazyTab
       await chrome.windows.update(move.id, { focused: true }).catch(() => {});
     }
   }
-  return { success: true, moved, opened: opened.tabs.length, closed: closing.length, filled, changed: !nothingDone };
+  return { success: true, moved, opened: opened.tabs.length, closed: closing.length, spared, filled, changed: !nothingDone };
 }
 
 // An open window as lib/arrange.js wants it. A tab that a layout has just opened
@@ -383,12 +395,14 @@ async function noteArrivals(tabs) {
 // Kept in storage.local: windows that were closed can be reopened even after a
 // restart. Everything else is only undone while the ids are still valid.
 async function rememberForUndo({ name, open, closing, opened, displays }) {
+  const closed = closing.filter(win => win.tabs.some(tab => WLM.sanitizeUrl(tab.url)));
   await chrome.storage.local.set({
     lastSession: {
       name,
       savedAt: Date.now(),
       session: await browserSession(),
-      layout: describeWindows(closing.filter(win => win.tabs.some(tab => WLM.sanitizeUrl(tab.url))), displays),
+      layout: describeWindows(closed, displays),
+      closed: closed.map(win => win.id),
       before: open.map(win => ({
         id: win.id, left: win.left, top: win.top, width: win.width, height: win.height, state: win.state, focused: win.focused,
         tabs: win.tabs.map(tab => ({ id: tab.id, pinned: tab.pinned, groupId: tab.groupId })),
@@ -406,7 +420,10 @@ function undoLastApply() {
     const valid = lastSession.before && lastSession.session === await browserSession();
     if (valid) await putProgramsBack(lastSession);
     const stay = valid ? await takeBack(lastSession) : 0;
-    const closed = WLM.sanitizeLayout(lastSession.layout);
+    // A page with unsaved work asks first: it can refuse to close, or close much later. So it is
+    // now that one has to see which windows are gone.
+    const open = valid ? new Set((await movableWindows()).map(win => win.id)) : new Set();
+    const closed = WLM.sanitizeLayout({ ...lastSession.layout, windows: lastSession.layout.windows.filter((_, i) => !open.has((lastSession.closed || [])[i])) });
     if (closed) {
       const result = await applyLayoutNow(closed, { behavior: 'merge' });
       if (!result.success) return result;
