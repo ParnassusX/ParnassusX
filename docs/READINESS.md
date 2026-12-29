@@ -1,10 +1,10 @@
-# È pronta? Verdetto del 28 dicembre 2026
+# È pronta? Verdetto del 29 dicembre 2026
 
-**In una riga.** Funziona su un PC Windows 11 vero, e il motivo per usarla è più stretto di quello che credevo: **finché Chrome resta aperto, Windows 11 fa già da solo la parte principale.** Sash serve quando Chrome viene chiuso.
+**In una riga.** Funziona su un PC Windows 11 vero, e serve soprattutto in un caso: **Chrome chiuso su una postazione e riaperto su un'altra.** Finché Chrome resta aperto, Windows 11 fa già da solo la parte principale.
 
 ## La misura
 
-Portatile con Windows 11 (schermo al 125%) e un monitor esterno sopra (100%), Chrome 159. Il monitor è stato spento e riacceso via software, otto volte in due giri. Tre finestre stavano sul monitor: una lasciata stare, una spostata sul portatile nel frattempo, una massimizzata. "A posto" vuol dire stessa posizione, dimensione e stato.
+Portatile con Windows 11 (schermo al 125%) e un monitor esterno sopra (100%), Chrome 159, 23 dicembre. Il monitor è stato spento e riacceso via software, otto volte in due giri. "A posto" vuol dire stessa posizione, dimensione e stato.
 
 | | Windows da solo | Con Sash |
 |---|---|---|
@@ -13,77 +13,74 @@ Portatile con Windows 11 (schermo al 125%) e un monitor esterno sopra (100%), Ch
 | Chrome riavviato nel frattempo, poi il monitor torna | **0 su 3** | **3 su 3** |
 | Chrome chiuso sul portatile, riaperto alla scrivania | **0 su 3** | **3 su 3** |
 
-Al primo giro Sash ne sistemava solo 1 su 3 nel caso che conta: Windows 11 riduce a icona le finestre del monitor che sparisce, e l'estensione le lasciava lì credendo che lo avesse voluto l'utente. Corretto, e coperto da test. Per rifare la misura: `node tools/live-check.js unplug`.
+Chi spegne e riaccende **alla stessa scrivania** non vede differenze: Chrome riapre ogni finestra dove l'aveva lasciata. E chi chiude le finestre una a una con la X ritrova solo l'ultima: Chrome non salva le altre. Ora Sash lo dice nella pagina di benvenuto.
 
-## Altri due buchi, trovati e chiusi il 24 dicembre
+La misura è della versione 0.9; la 0.10 è stata provata sulle macchine di GitHub, non ancora su questo PC. Per rifarla: `node tools/live-check.js unplug`.
 
-Trovati dopo la misura sul PC. Tutti e due stavano proprio nel caso che conta, "ho chiuso Chrome". Il primo è stato riprovato anche sul PC Windows 11, il secondo solo su Linux.
+## Cosa ha trovato la squadra del 29 dicembre
 
-1. **Chiudere le finestre non sempre chiude Chrome.** Su un Mac continua a girare; su Windows anche, se resta aperta un'app web. Quando lo riapri le finestre tornano, ma per Sash non era un avvio: le lasciava alla posizione del portatile e, peggio, **sovrascriveva il posto buono** alla scrivania. Ora vale come un avvio. Per riprovarlo senza toccare gli schermi: `node tools/live-check.js reopen`.
-2. **Le app web installate** (posta, calendario, chat). Chrome non le riapre all'avvio: le apre l'utente, quando le altre finestre sono già a posto. Restavano dov'erano sul portatile. Ora vanno al loro posto quando si aprono, e due app sullo stesso sito non si confondono.
+Quindici agenti: nove a cercare, sei a smentire i primi. Due hanno letto il codice per romperlo, uno facendo il cliente. **Ventisei casi ripetuti in Chrome vero prima di correggerli**, tutti in `tests/e2e-baddays.js`. I più seri:
 
-Nello stesso giro: con "Chiedimelo prima" e con "Non fare niente" una finestra ridotta a icona si spostava comunque quando la riaprivi. Ora rispetta la scelta.
+| Cosa succedeva | Ora |
+|---|---|
+| Una scorciatoia con "chiudi le altre" chiudeva anche la finestra in cui stavi scrivendo | Resta. E non chiude nemmeno quelle con file o pagine che Annulla non potrebbe riaprire |
+| Se Chrome non era impostato per riaprire le finestre, Sash taceva | Lo dice sull'icona, nel popup e, la prima volta, in una pagina |
+| Con un layout automatico il proiettore toglieva la presentazione dallo schermo intero | Il layout aspetta un clic |
+| La posta e il calendario di Outlook contavano come una pagina sola e si scambiavano di posto | Sono due |
+| Se nella notte scadeva l'accesso, il sito mandava alla pagina di login e la finestra non veniva riconosciuta | La riconosce dal posto in cui era |
+| Dopo un arresto anomalo, "Ripristina" rimetteva le finestre ma Sash le ignorava | Le rimette a posto |
+| Un modello della Libreria si prendeva la finestra con 40 schede e la schiacciava | Quella resta, le pagine del layout vanno in una finestra loro |
+| Salvando, le finestre ridotte a icona restavano fuori in silenzio | Si vede cosa viene salvato e si sceglie |
+| "Ogni mattina WhatsApp, Slack e Claude" non veniva capito | Capito, e propone di aprirlo automaticamente |
 
-## Tre modi di lavorare, provati il 28 dicembre
+**La lezione, di nuovo:** dodici di questi casi erano nelle mie correzioni del giorno prima o le correzioni non li coprivano. Li ha trovati chi aveva il compito di non credermi.
+
+## Cosa è stato provato, e dove
+
+| Prova | Dove | Esito |
+|---|---|---|
+| Logica | ovunque, a ogni modifica | 200 su 200 |
+| Tutti i percorsi in Chrome vero, con monitor simulati | GitHub, Linux | vedi l'ultima esecuzione in Actions |
+| Consenso, siti lenti, layout, interfaccia, Chrome chiuso e riaperto, otto finestre all'avvio in 5,5 secondi | GitHub, Windows vero | tutte riuscite |
+| Tasti veri: barra degli indirizzi, riga di comando, Ctrl+Maiusc+T, permesso di Chrome | GitHub, Linux con uno schermo | 13 su 13 |
+| Altri programmi: Blocco note con il suo file, una cartella, Edge, un'app del Microsoft Store | GitHub, Windows vero | 29 su 29 |
+| Indirizzi dei layout pronti | GitHub | 109 su 110 rispondono; l'ultimo esiste solo per chi ha fatto l'accesso |
+| Rimettere a posto le finestre con un monitor vero | PC Windows 11 | 11 su 11, versione 0.9 |
+
+Prima ancora: pacchetto identico due volte, centomila backup ostili respinti, consenso e aggiornamenti con pacchetti firmati, Chrome 123, 153 e 159, zero problemi di accessibilità sul sito, nessun segreto nella storia del repository.
+
+## Tre modi di lavorare
 
 | Chi | Cosa succede | Esito |
 |---|---|---|
-| Chi segue i mercati con 8 finestrelle | Le salva una volta. La mattina dopo parte Chrome e si aprono tutte al loro posto, senza un clic | Sì, anche sul PC Windows 11: tutte e otto a posto 6,6 secondi dopo l'avvio. Sono finestre compatte: quelle normali lì non scendono sotto i 516 pixel, ne servivano 384 |
-| Chi tiene aperti posta, WhatsApp, Slack e Claude Code | Lo stesso, come pagine web. "Inizio giornata" è già pronto nella Libreria | Sì |
-| Chi usa due profili di Chrome | Va installata in tutti e due: ognuna rimette a posto solo le finestre del suo | Sì, provato con due profili aperti insieme |
-| Chi vuole aprire anche i programmi del PC | Un'estensione non può farlo | **No**, e non potrà mai: serve un'app per il computer |
-
-Accendere tutto insieme al PC: in Chrome per Windows c'è un interruttore, nella pagina "All'avvio" delle impostazioni.
-
-## I siti veri, provati la sera del 28 dicembre
-
-Fino ad allora i test usavano pagine che rispondono subito e non cambiano mai indirizzo. Una prova su Windows, più lento, ha fatto sospettare il resto. Con siti che si comportano come quelli veri sono usciti tre difetti seri, tutti e tre corretti:
-
-| Cosa succedeva | Quando | Ora |
-|---|---|---|
-| Lo stesso sito si riapriva a ogni aggancio e a ogni avvio: dopo un'ora di prove c'erano 7 copie | Un layout collegato agli schermi, con Gmail, Slack, Todoist e simili, che cambiano indirizzo da soli | Ne resta una. Vale l'indirizzo a cui il sito porta, la pagina più interna, la finestra che il layout aveva già aperto |
-| "Annulla" lasciava aperte quelle pagine e diceva che le avevi usate | Gli stessi siti | Le chiude |
-| I tab nascosti restavano bianchi, senza indirizzo | Un layout con più di 10 pagine e siti che impiegano un attimo a rispondere, cioè quasi tutti | Ogni tab si mette a riposo solo quando ha la sua pagina e il suo titolo |
-
-Il test che li tiene chiusi è `tests/e2e-sites.js`: siti lenti, che rimandano altrove o che non rispondono mai.
-
-Poi i siti veri, dalle macchine di GitHub: gli otto layout pronti, 33 indirizzi tra cui Gmail, Calendar, WhatsApp, Slack, Claude e TradingView. Aperti, applicati una seconda volta, ricollegato il monitor, annullato: **24 controlli su 24** (`tools/check-real-sites.js`). Senza un account, quindi molti si fermano alla pagina di accesso.
-
-**La lezione:** il mio "funziona" di prima valeva per pagine semplici. Con il tuo account la prova la puoi fare solo tu: usala un giorno prima di inviarla.
-
-## I controlli prima di pubblicare
-
-- **Regole dello store**, lette alla fonte il 28 dicembre. Hanno cambiato tre cose. Sash registrava appena installata: ora mostra cosa ricorda e aspetta un sì, e prima di quello non conserva e non sposta niente. Un permesso non serviva: tolto. Icona e copertine rifatte come le vuole Google.
-- **Il consenso con pacchetti firmati**, installati e aggiornati da Chrome come fa lo store: chi non risponde non viene disturbato a ogni avvio, un aggiornamento normale non chiede niente, uno che conserva dati nuovi chiede di nuovo e nel frattempo si ferma.
-- **Sicurezza.** Il browser stesso le impedisce di contattare qualunque server (finché non c'è niente in vendita). Centomila backup malformati o ostili respinti; hanno trovato due modi di rompere l'importazione, corretti. Codice nei titoli delle pagine, indirizzi pericolosi, ordini da un sito: respinti.
-- **Segreti e dati personali**: nessuno, né nei file né nella storia del repository.
-- **Versioni di Chrome**: 159, 153 e 123, la più vecchia dichiarata (su questa senza la simulazione dei monitor, che non ha).
-- **Accessibilità**: zero problemi nelle pagine nuove dell'estensione (due lingue, chiaro e scuro), e si risponde anche con la sola tastiera.
-- **Sito**: zero problemi di accessibilità in 20 combinazioni, 100 su 100 per velocità e buone pratiche, nessuno script e nessun cookie.
-- **A ogni modifica**, su GitHub: test, pacchetto identico due volte, tutti i percorsi in un browser vero, e il sito online confrontato con quello approvato. Su un vero Windows: la pagina del consenso, i siti lenti e che cambiano indirizzo, i layout, l'interfaccia nelle due lingue, Chrome chiuso e riaperto, le otto finestre all'avvio. Lì c'è un solo schermo, quindi i monitor si provano su Linux, simulati, e sul PC.
+| Chi segue i mercati con 8 finestrelle | Le salva una volta. La mattina parte Chrome e si aprono tutte al loro posto, senza un clic | Sì, anche sul PC Windows 11 |
+| Chi tiene aperti posta, WhatsApp, Slack e Claude Code | Lo stesso, come pagine web, o scrivendolo a parole | Sì |
+| Chi usa due profili di Chrome | Va installata in tutti e due | Sì, provato con due profili insieme |
+| Chi vuole aprire anche i programmi del PC | Serve un piccolo programma per Windows, già scritto | **Funziona, non è pubblicato**: senza una firma Windows avvisa di non fidarsi |
 
 ## Il verdetto
 
 | Domanda | Risposta | Perché |
 |---|---|---|
-| Interessante? | **Per chi chiude il portatile la sera e lo riapre alla scrivania la mattina** | Lì Windows si arrende e Sash no. Per chi non chiude mai Chrome su Windows 11 aggiunge poco, oltre ai layout. |
-| Funziona? | **Sì** | 11 finestre su 11 sul PC vero; 280 controlli in Chrome su monitor simulati, 135 test sulla logica. |
-| Sicura per il lavoro? | **Sì** | Applicare un layout non chiude e non ricarica nulla. Tutto si annulla. |
-| Vendibile? | **Tecnicamente sì** | Prova, scadenza, acquisto e chiave provati contro una copia locale di Gumroad, mai contro quello vero. |
-| Regge un aggiornamento? | **Sì** | Pacchetto firmato, installato e aggiornato da Chrome, anche passando da gratis a in vendita: restano layout e posizioni, e chi l'aveva già tiene tutto gratis. |
-| Si venderà? | **Meno di quanto stimavo prima della misura** | Il caso più comune è già coperto gratis da Windows 11. |
+| Interessante? | **Per chi cambia postazione spegnendo il computer**, e per chi vuole dividere lo schermo con un clic | Per chi non chiude mai Chrome su Windows 11 aggiunge poco, oltre ai layout |
+| Funziona? | **Sì** | Le prove qui sopra |
+| Sicura per il lavoro? | **Sì, con due limiti detti chiaramente** | Applicare un layout non chiude e non ricarica niente. Se scegli di chiudere le altre, Annulla riapre le pagine ma non quello che ci avevi scritto |
+| Unica? | **Non del tutto** | Una concorrente di due settimane promette la stessa cosa, gratis ([confronto](MONETIZATION.md)) |
+| Si venderà? | **Per ora no** | [I conti](MONETIZATION.md) |
+| Pronta da pubblicare? | **Dopo un giorno d'uso con i tuoi siti** | Con il tuo account la prova la puoi fare solo tu |
 
 ## Cosa non sappiamo ancora
 
-1. **macOS e Windows 10.** Non provati: né cosa fanno da soli, né cosa fa Sash.
-2. **Il cavo staccato a mano.** Per Windows è la stessa cosa che spegnerlo via software, ma nessuno l'ha guardato.
-3. **App web installate su Windows**: provate con un'app installata davvero, ma su Linux.
-4. **Gumroad vero**: chiave reale, acquisto reale.
-5. **Altri browser** basati su Chrome.
+1. **La 0.10 sul tuo PC**, con il monitor vero e i tuoi account.
+2. **macOS e Windows 10.** Mai provati: né cosa fanno da soli, né cosa fa Sash.
+3. **I concorrenti fianco a fianco.** Li abbiamo letti, non usati.
+4. **Discord, WhatsApp e Teams** come programmi del PC: provati programmi dello stesso tipo, non loro.
+5. **Gumroad vero**: chiave reale, acquisto reale. Non serve finché è gratis.
 
 ## Limiti
 
-- Le finestre le riapre Chrome, non Sash: va scelto "Continua dal punto in cui avevi interrotto" nelle impostazioni di avvio. La pagina di benvenuto lo dice e porta lì.
-- Sposta solo le finestre del browser, non quelle degli altri programmi.
-- Due scrivanie con monitor identici nella stessa posizione sono, per Sash, la stessa scrivania.
-- Non salva i gruppi di tab dentro un layout.
+- Le finestre le riapre Chrome, non Sash: va scelto "Continua dal punto in cui avevi interrotto", e Chrome va chiuso dal menu o spegnendo il computer.
+- L'estensione da sola sposta solo le finestre del browser.
+- Due postazioni con schermi della stessa misura nello stesso punto si distinguono solo se il sistema dice il nome del monitor. Su Windows spesso non lo dice.
+- I gruppi di schede in un layout non si conservano, solo le loro schede.
+- Su Linux serve X11: con Wayland Chrome non dice dove sono le sue finestre.

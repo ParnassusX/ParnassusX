@@ -7,8 +7,10 @@
 // others are unloaded as soon as they have their page, and load again when the
 // user opens them.
 const LAZY_TAB_THRESHOLD = 10;
-const FOLLOW_MS = 30000;   // how long the tabs of a layout are followed at most
-const SETTLED_MS = 3000;   // a page that has not moved on for this long has arrived
+const FOLLOW_MS = 60000;   // how long the tabs of a layout are followed at most
+// A page that has not moved on for this long has arrived. Teams sends to its login page,
+// Maps adds where you are and Shorts picks a video some seconds after they look ready.
+const SETTLED_MS = 10000;
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Browser windows, pop-ups and installed web apps. In a layout the last two are
@@ -378,7 +380,7 @@ function stillArriving(tab, now, front) {
   if (!WLM.sanitizeUrl(now.url)) return true; // no page yet
   if (tab.at !== now.url) {
     tab.went.add(now.url);
-    if (tab.complete && now.active && front.has(now.windowId) && !WLM_PAGES.isInside(tab.asked, now.url)) return false;
+    if (tab.complete && now.active && front.has(now.windowId) && !WLM_PAGES.isInside(tab.asked, now.url) && !WLM_PAGES.isSignIn(now.url)) return false;
     Object.assign(tab, { at: now.url, since: Date.now() });
     tab.seen.add(now.url);
   }

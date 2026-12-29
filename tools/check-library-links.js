@@ -5,13 +5,15 @@
 const { templates } = require('../library/templates.json');
 
 const pages = [...new Set(templates.flatMap(({ windows }) => windows.flatMap(win => win.pages.map(({ url }) => url))))];
+// Pages that exist only for who is logged in: to a stranger the site says there is nothing.
+const FOR_USERS = ['https://github.com/issues'];
 const headers = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', accept: 'text/html' };
 
 async function look(url) {
   for (let attempt = 1; ; attempt++) {
     try {
       const answer = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
-      return { url, status: answer.status, gone: [404, 410].includes(answer.status), at: answer.url };
+      return { url, status: answer.status, gone: [404, 410].includes(answer.status) && !FOR_USERS.includes(url), at: answer.url };
     } catch (error) {
       const reason = (error.cause && error.cause.code) || error.name;
       if (attempt === 3) return { url, status: reason, gone: reason === 'ENOTFOUND', at: url };

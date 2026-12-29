@@ -60,9 +60,10 @@ main('Choosing windows', async () => {
     check('two halves: the window in use and the other one on that screen', same(await d.box(pages), [area.left, area.top, half, area.height]) && same(await d.box(docs), [area.left + half, area.top, area.width - half, area.height]), { pages: await d.box(pages), docs: await d.box(docs), area });
     check('windows on the other screen are not touched', same(await d.box(mail), [40, 40, 900, 700]), await d.box(mail));
     await divider.click('#divide [data-shape="quarters"]');
-    await wait(1200);
-    const quarters = await page.evaluate(left => chrome.windows.getAll({ windowTypes: ['normal'] }).then(ws => ws.filter(w => w.left >= left && w.width < 1400 && w.height < 800).length), area.left);
+    const inQuarters = () => page.evaluate(left => chrome.windows.getAll({ windowTypes: ['normal'] }).then(ws => ws.filter(w => w.left >= left && w.width < 1400 && w.height < 800).length), area.left);
+    const quarters = await until(inQuarters, n => n === 4);
     check('four quarters: tabs come out when there are not enough windows', quarters === 4, quarters);
+    await wait(500);
     await ask({ action: 'undoLastApply' }); await wait(800);
     check('and Undo gives them back', await page.evaluate(w => chrome.tabs.query({ windowId: w }).then(ts => ts.length), pages) === 3 && same(await d.box(pages), [area.left, area.top, half, area.height]));
     await divider.close();

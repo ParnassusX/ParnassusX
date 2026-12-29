@@ -80,8 +80,30 @@ jobs:
           EXTENSION_DIR: dist/extension
           CHROME_BIN: ''
         run: node tools/live-check.js reopen; node tools/live-check.js eight
-      - name: The command for a shortcut or a scheduled task
-        if: always()
+
+  # The command that Sash shows for a shortcut or a scheduled task, given to Windows.
+  command:
+    if: "!contains(github.event.head_commit.message, '[only ') || contains(github.event.head_commit.message, '[only command]')"
+    runs-on: windows-2025
+    timeout-minutes: 8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Get the code
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: A browser for the tests
+        run: |
+          npm run package
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
+          npx playwright install chromium
+      - name: The command, by itself and from a .bat file
         env:
           EXTENSION_DIR: dist/extension
           CHROME_BIN: ''

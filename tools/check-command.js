@@ -31,7 +31,8 @@ main('The command for Windows', async () => {
 
     execSync(command('Inizio giornata & più'));
     await until(open, now => now.includes('/one'), 20000);
-    check('the command opens the layout in the Chrome that is running', (await open()).includes('/one'), await open());
+    const running = () => execSync('powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"Name=\'chrome.exe\'\\" | Where-Object { $_.CommandLine -notmatch \'--type=\' } | ForEach-Object { $_.CommandLine.Substring(0, [Math]::Min(260, $_.CommandLine.Length)) }"').toString().trim();
+    check('the command opens the layout in the Chrome that is running', (await open()).includes('/one'), { open: await open(), command: command('Inizio giornata & più'), running: running() });
 
     const bat = path.join(temporaryFolder('wlm-bat-'), 'sera.bat');
     fs.writeFileSync(bat, `@echo off\r\n${command('Sera')}\r\n`);

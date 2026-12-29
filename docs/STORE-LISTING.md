@@ -6,31 +6,35 @@ Nothing has been submitted. `npm run kit` turns this file into the guide with ev
 
 ## Single purpose
 
-Put browser windows and tabs back into an arrangement the user had before: automatically when a set of screens is in use again, or on request from a saved layout.
+Arrange browser windows and tabs on the user's screens: put them back where they were on each set of screens, or open an arrangement that the user has saved or a ready-made one.
 
 ## Description, English
 
-Open your laptop at the desk and every browser window is already in its place, even if you had closed Chrome.
+Every browser window back in its place, on every set of screens, even after Chrome was closed.
 
-Browser windows on the wrong monitor after docking or a restart? You close the laptop in the evening and open it at your desk the next morning. Chrome opens everything on the small screen, half of it minimized, and you drag the windows to the monitor one by one. Again. Sash does that part. It remembers where each window was on each set of screens (desk, home, meeting room, laptop only) and puts them back when those screens return.
+You shut the laptop down at home. In the morning you turn it on at your desk, and Chrome opens everything on the small screen. You drag the windows to the monitor one by one. Again. Sash does that part. It learns where you keep your windows on each set of screens (desk, home, laptop only) and in a few seconds puts them back when those screens return.
 
-Does Windows 11 not do this? While Chrome stays open, yes, and then Sash stays out of the way. Once Chrome has been closed, Windows no longer knows which window is which. Sash does.
+Does Windows 11 not do this? While Chrome stays open, yes, and then Sash stays out of the way. Once Chrome has been closed, Windows no longer knows which window is which. Sash does. Measured on a Windows 11 laptop with one monitor; not tried on macOS yet.
 
 WHEN YOUR SCREENS CHANGE
 • Same screen, same position, same size, maximized windows included.
-• Works after Chrome was closed. Set Chrome to "Continue where you left off", so that it reopens your windows.
+• After a restart too. Two things to know: Chrome has to be set to "Continue where you left off", and close it with the menu ⋮ > Exit or by shutting the computer down. Of windows closed one by one with the X, Chrome reopens only the last.
 • Installed web apps (mail, calendar, chat) have their place too, and go there when you open them.
-• Full-screen windows are never touched, windows you minimized wait until you open them.
+• A full-screen window is left alone, and what you minimized waits until you open it.
 • Prefer to decide? Choose "Ask me first": the icon shows how many windows can go back.
-• One click undoes it.
+• Undo is in the popup.
 
-WHEN ONE ARRANGEMENT IS NOT ENOUGH
-• Save the open windows and tabs as a layout, reopen it with a click or a shortcut.
-• What is already open moves to its place and is not reloaded. Only what is missing opens. Nothing opens twice.
-• Pick a layout for a set of screens and it opens by itself, when you connect them and when Chrome starts.
+SPLIT SCREEN WITH ONE CLICK
+• Halves, thirds, quarters, one large and one narrow: for the windows you have open. If there is only one, its tabs come out.
+• Or write it: "mail large on the left, calendar and WhatsApp on the right". You see the drawing before anything moves.
+
+LAYOUTS
+• Save windows and tabs under a name and choose which ones. Open them again with a click, a shortcut, the address bar, a link, or at a set time.
+• What is already open moves to its place and is not reloaded. What is missing opens. Nothing is closed.
+• "Open automatically here": the layout opens when Chrome starts or when these screens connect.
 • Compact windows, without tabs and address bar, as small as you like: eight charts on one screen, a chat in a corner.
-• Split View pairs come back side by side, in the versions of Chrome that allow it.
-• Ready-made layouts, search, versions, backup to a file.
+• 45 ready-made layouts for laptops, monitors, ultrawide and upright screens, one, two or three at a time.
+• Split View pairs come back side by side, in the versions of Chrome that allow it. Tab groups are not kept in a layout, only their tabs.
 
 WHAT IT REMEMBERS
 • The position and size of your browser windows on each set of screens.
@@ -38,10 +42,13 @@ WHAT IT REMEMBERS
 • The addresses and titles of the tabs in the layouts you save, and in the windows you can still get back with Undo.
 It asks before it starts. All of it stays on your computer: no account, no analytics, no tracking. Private windows are never saved.
 
-FREE
-Everything is unlocked and nothing is for sale. The automatic part may get a price later, for new users. If you install Sash now, everything stays free for you.
+"READ YOUR BROWSING HISTORY"
+Chrome shows this sentence when you install. It means the addresses and titles of the tabs you have open: Sash needs them to open your layouts again, to recognise your windows and to show first the ready-made layouts that suit you. It does not read the history of the pages you visited, nor the content of the pages.
 
-Sash moves browser windows only. It cannot move the windows of other programs.
+FREE
+Everything is unlocked and nothing is for sale.
+
+Sash moves browser windows only. It cannot move the windows of other programs. On Linux it needs an X11 session: with Wayland, Chrome does not say where its windows are.
 
 *Once Pro is for sale, the part called FREE becomes:*
 
@@ -50,38 +57,45 @@ Everything above is free, with one click to put windows back. Pro makes it autom
 
 ## Description, Italian
 
-Apri il portatile alla scrivania e ogni finestra del browser è già al suo posto, anche se avevi chiuso Chrome.
+Ogni finestra del browser di nuovo al suo posto, su ogni postazione, anche dopo aver chiuso Chrome.
 
-Finestre del browser sul monitor sbagliato dopo un riavvio, o quando colleghi il dock? La sera chiudi il portatile e la mattina lo apri alla scrivania. Chrome riapre tutto sullo schermo piccolo, metà ridotto a icona, e tu trascini le finestre sul monitor una per una. Di nuovo. Quella parte la fa Sash. Ricorda dov'era ogni finestra su ogni insieme di schermi (scrivania, casa, sala riunioni, solo portatile) e la rimette a posto quando quegli schermi tornano.
+A casa spegni il portatile. La mattina lo accendi alla scrivania, e Chrome riapre tutto sullo schermo piccolo. Tu trascini le finestre sul monitor una per una. Di nuovo. Quella parte la fa Sash. Impara dove tieni le finestre su ogni postazione (scrivania, casa, solo portatile) e in pochi secondi le rimette a posto quando quegli schermi tornano.
 
-Windows 11 non lo fa già? Finché Chrome resta aperto sì, e allora Sash si fa da parte. Quando Chrome è stato chiuso, Windows non sa più quale finestra è quale. Sash sì.
+Windows 11 non lo fa già? Finché Chrome resta aperto sì, e allora Sash si fa da parte. Quando Chrome è stato chiuso, Windows non sa più quale finestra è quale. Sash sì. Misurato su un portatile Windows 11 con un monitor; su macOS non ancora provato.
 
 QUANDO CAMBIANO GLI SCHERMI
-• Stesso schermo, stessa posizione, stessa dimensione, finestre massimizzate comprese.
-• Funziona anche dopo aver chiuso Chrome. Impostalo su "Continua dal punto in cui avevi interrotto", così riapre le tue finestre.
+• Stesso schermo, stessa posizione, stesse dimensioni, finestre ingrandite comprese.
+• Anche dopo un riavvio. Due cose da sapere: Chrome va impostato su "Continua dal punto in cui avevi interrotto", e va chiuso dal menu ⋮ > Esci o spegnendo il computer. Delle finestre chiuse una a una con la X, Chrome riapre solo l'ultima.
 • Anche le app web installate (posta, calendario, chat) hanno il loro posto, e ci vanno quando le apri.
-• Le finestre a schermo intero non si toccano, quelle che hai ridotto a icona aspettano che le riapra tu.
+• Una finestra a schermo intero non si tocca, e quelle che hai ridotto a icona aspettano che le riapra tu.
 • Preferisci decidere? Scegli "Chiedimelo prima": l'icona mostra quante finestre possono tornare.
-• Un clic e si annulla.
+• Annulla è nel popup.
 
-QUANDO UNA DISPOSIZIONE SOLA NON BASTA
-• Salva finestre e tab aperti come layout, e riaprilo con un clic o una scorciatoia.
-• Ciò che è già aperto va al suo posto e non viene ricaricato. Si apre solo ciò che manca. Niente si apre due volte.
-• Scegli un layout per un insieme di schermi e si apre da solo, quando li colleghi e quando parte Chrome.
-• Finestre compatte, senza tab né barra degli indirizzi, piccole quanto vuoi: otto grafici su uno schermo, una chat in un angolo.
-• Le schermate divise tornano affiancate, nelle versioni di Chrome che lo permettono.
-• Layout già pronti, ricerca, versioni, backup su file.
+DIVIDI LO SCHERMO CON UN CLIC
+• Metà, terzi, quarti, una grande e una stretta: con le finestre che hai aperte. Se ce n'è una sola, si staccano le sue schede.
+• Oppure scrivilo: "posta grande a sinistra, calendario e WhatsApp a destra". Vedi il disegno prima che si muova qualcosa.
+
+LAYOUT
+• Salva finestre e schede con un nome, scegliendo quali. Li riapri con un clic, una scorciatoia, dalla barra degli indirizzi, con un link o a un orario fisso.
+• Ciò che è già aperto va al suo posto e non viene ricaricato. Ciò che manca si apre. Niente viene chiuso.
+• "Apri automaticamente qui": il layout si apre quando avvii Chrome o quando colleghi quegli schermi.
+• Finestre compatte, senza schede né barra degli indirizzi, piccole quanto vuoi: otto grafici su uno schermo, una chat in un angolo.
+• 45 layout già pronti per portatili, monitor, ultrawide e schermi in verticale, uno, due o tre insieme.
+• Le visualizzazioni divise tornano affiancate, nelle versioni di Chrome che lo permettono. I gruppi di schede in un layout non si conservano, solo le loro schede.
 
 COSA RICORDA
-• Posizione e dimensione delle finestre del browser, su ogni insieme di schermi.
+• Posizione e dimensioni delle finestre del browser, per ogni postazione.
 • Quali pagine mostrano, come brevi codici al posto degli indirizzi, solo per riconoscere una finestra quando torna.
-• Indirizzi e titoli dei tab nei layout che salvi, e nelle finestre che puoi ancora riavere con Annulla.
+• Indirizzi e titoli delle schede nei layout che salvi, e nelle finestre che puoi ancora riavere con Annulla.
 Lo chiede prima di cominciare. Resta tutto sul tuo computer: nessun account, nessuna statistica, nessun tracciamento. Le finestre in incognito non vengono mai salvate.
 
-GRATIS
-È tutto sbloccato e non c'è niente in vendita. Più avanti la parte automatica potrebbe avere un prezzo, per i nuovi utenti. Se installi Sash adesso, per te resta tutto gratis.
+"LEGGERE LA CRONOLOGIA DI NAVIGAZIONE"
+Chrome mostra questa frase quando la installi. Vuol dire gli indirizzi e i titoli delle schede che hai aperte: a Sash servono per riaprire i tuoi layout, per riconoscere le finestre e per mostrarti prima i layout pronti che fanno per te. Non legge la cronologia delle pagine visitate, né il contenuto delle pagine.
 
-Sash sposta solo le finestre del browser, non quelle degli altri programmi.
+GRATIS
+È tutto sbloccato e non c'è niente in vendita.
+
+Sash sposta solo le finestre del browser, non quelle degli altri programmi. Su Linux serve una sessione X11: con Wayland, Chrome non dice dove sono le sue finestre.
 
 *Quando Pro è in vendita, la parte GRATIS diventa:*
 
@@ -92,7 +106,7 @@ Tutto quello che hai letto è gratis, con un clic per rimettere a posto le fines
 
 | Permission | Why |
 |---|---|
-| `tabs` | Reads the address and title of the open tabs, to save them in a layout, to open them again, and to recognise a window after Chrome has restarted. The content of pages is never read. |
+| `tabs` | Reads the address and title of the open tabs, to save them in a layout, to open them again, to recognise a window after Chrome has restarted, and to tell which ready-made layouts suit the pages that are open. The content of pages is never read. |
 | `storage` | Keeps the places of the windows and the saved layouts on the user's computer, and the settings in Chrome's own synced storage. |
 | `system.display` | Tells which screens are connected, where they are and when that changes, so that each window can go back to its screen. This is the core of the extension. |
 | `sidePanel` | Shows the list of layouts and the settings next to the page, so the user can arrange windows while looking at them. |
@@ -111,7 +125,7 @@ Moving windows needs no permission.
 
 ## Test instructions
 
-Click "Agree and start" on the page that opens. No second monitor needed: another display resolution counts as another set of screens. 1) Chrome settings, On startup: "Continue where you left off". 2) Arrange 2-3 windows, wait 5 seconds. 3) Change the display resolution, move the windows, wait 5 seconds, close Chrome. 4) Set the first resolution again and start Chrome: in about 10 seconds the windows are back as in step 2, and the toolbar popup offers Undo.
+Click "Agree and start" on the page that opens. No second monitor needed: another display resolution counts as another set of screens. 1) Chrome settings, On startup: "Continue where you left off". 2) Arrange 2-3 windows, wait 5 seconds. 3) Change the resolution, move the windows, wait 5 seconds, close Chrome with menu > Exit (not with the X). 4) Set the first resolution again, start Chrome: in about 10 seconds the windows are back as in step 2. Undo is in the popup.
 
 ## Notes for the reviewer
 

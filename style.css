@@ -281,7 +281,7 @@ dialog.dialog::backdrop { background: rgba(8, 10, 24, 0.5); }
   .tab { font-size: 13px; }
   .preset, .quick-item { grid-template-columns: 1fr; }
   .row, .toggle, .preset-name-row { flex-wrap: wrap; }
-  .btn { white-space: normal; }
+  .btn, .badge { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 }
 
 /* ---- Screens ---- */

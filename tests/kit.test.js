@@ -30,7 +30,7 @@ test('the texts fit in their fields', () => {
 
 test('the listing says what is remembered and that it asks first, as the store wants', () => {
   assert.match(texts.english, /WHAT IT REMEMBERS[\s\S]*position and size[\s\S]*addresses and titles[\s\S]*asks before it starts/);
-  assert.match(texts.italian, /COSA RICORDA[\s\S]*Posizione e dimensione[\s\S]*Indirizzi e titoli[\s\S]*Lo chiede prima di cominciare/);
+  assert.match(texts.italian, /COSA RICORDA[\s\S]*Posizione e dimensioni[\s\S]*Indirizzi e titoli[\s\S]*Lo chiede prima di cominciare/);
 });
 
 test('the guide has every text and picture, and works without a network', () => {

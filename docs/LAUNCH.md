@@ -4,7 +4,7 @@ Tutto quello che si poteva fare senza di te è fatto. Restano i passi che richie
 
 ## Il mio consiglio sull'ordine
 
-Prima pubblicala **gratis** (passi 2 e 5, il resto è fatto): costa $5 e dice se interessa a qualcuno. Gumroad e commercialista (passi 3 e 6) solo dopo. Il perché è in [MONETIZATION.md](MONETIZATION.md).
+Pubblicala **gratis** (passi 2 e 5, il resto è fatto): costa $5 e dice se interessa a qualcuno. Gumroad e commercialista (passi 3 e 6) solo se un giorno i numeri lo giustificano: oggi non lo fanno. Il perché è in [MONETIZATION.md](MONETIZATION.md).
 
 ## 1. La prova dal vivo: fatta su Windows 11
 
@@ -12,7 +12,7 @@ Il 23 dicembre, sul tuo PC con il monitor esterno: 11 finestre su 11 al loro pos
 
 1. Usala qualche giorno: `npm run package`, poi in `chrome://extensions` attiva "Modalità sviluppatore" e carica `dist/extension`. Se in seguito la ricostruisci, premi la freccia circolare sulla sua scheda: riavviare Chrome non basta, continuerebbe a usare il codice vecchio. Con gli aggiornamenti dello store questo non succede (provato con un pacchetto firmato).
 2. Nelle impostazioni di Chrome, alla voce "All'avvio", scegli **"Continua dal punto in cui avevi interrotto"**: le finestre le riapre Chrome, Sash le mette a posto.
-3. Il caso che conta: chiudi Chrome senza monitor, riaprilo con il monitor collegato.
+3. Il caso che conta: chiudi Chrome senza monitor (dal menu ⋮ con Esci, non con la X), riaprilo con il monitor collegato.
 4. Se conosci qualcuno con un Mac, fagliela provare: lì non sappiamo ancora niente.
 
 Per rifare la misura automatica: `node tools/live-check.js unplug` (spegne il monitor esterno alcune volte per circa due minuti, poi rimette tutto com'era).
@@ -21,7 +21,7 @@ Per rifare la misura automatica: `node tools/live-check.js unplug` (spegne il mo
 
 "Sash" (in inglese, il telaio che tiene i vetri di una finestra) è una mia proposta. Il 24 dicembre l'ho cercato negli store di Chrome, Edge e Firefox: nessuna estensione si chiama così, e su Chrome cercando "sash" esce un solo risultato, che non c'entra. Sul web si confonde con "Stash", il nome di almeno cinque gestori di tab. **Non è una verifica dei marchi**: la ricerca gratuita è su [TMview](https://www.tmdn.org/tmview/), classi 9 e 42.
 
-Il sottotitolo era "Window Layout Manager", ma altre due estensioni usano le stesse parole. Ora è "Restore Window Positions on Multiple Monitors" ("finestre a posto su ogni monitor"): quello che la gente cerca. Per cambiarli: `brand` in `lib/config.js` e `appName` nei due file di `_locales`. Il pacchetto si rifiuta di costruirsi se non coincidono.
+Il sottotitolo è "Restore Window Positions on Multiple Monitors" ("finestre a posto su ogni monitor"). È preciso, ma chi è primo con quelle parole raccoglie circa 22 utenti al mese. Le parole più cercate sono "split screen": per ora stanno nella descrizione, si possono mettere nel nome. Per cambiarli: `brand` in `lib/config.js` e `appName` nei due file di `_locales`. Il pacchetto si rifiuta di costruirsi se non coincidono.
 
 ## 3. Gumroad (20 minuti)
 
@@ -58,4 +58,4 @@ Quando è approvata, metti l'indirizzo in `storeUrl` e ricostruisci il sito.
 
 ## 6. Prova l'acquisto prima degli altri
 
-Dal tuo account Gumroad apri la pagina del prodotto e fai un acquisto di prova. Copia la chiave, incollala in Sash (scheda Schermi, "Ho una chiave") e controlla che Pro si attivi. L'ho provato contro una copia locale di Gumroad, mai contro quello vero.
+Dal tuo account Gumroad apri la pagina del prodotto e fai un acquisto di prova. Copia la chiave, incollala in Sash (sezione Schermi, "Ho una chiave") e controlla che Pro si attivi. L'ho provato contro una copia locale di Gumroad, mai contro quello vero.

@@ -20,6 +20,8 @@ async function sites() {
     if (site === 'todo') return send(at('app.todo', '/app/today')); // another site altogether
     if (site === 'chat' && req.url === '/client') return page("setTimeout(() => history.replaceState({}, '', '/client/T1/general'), 400)"); // as Slack does
     if (site === 'slow') return setTimeout(page, 1500);
+    // As Teams does: it looks ready, and seconds later sends to its login page, never twice the same.
+    if (site === 'late') return page(`setTimeout(() => { location = '${at('login', '/authorize?state=')}' + Math.random(); }, 6000)`);
     if (site === 'never') return undefined;
     return page();
   });
@@ -56,6 +58,18 @@ main('Real sites', async () => {
     await wait(500);
     check('Undo closes all of it, wherever the sites went', (await open()).length === 0, { message: undone.message, open: show(await open()) });
 
+    // ---- A site that moves on when it seemed to have settled ----
+    await d.ask({ action: 'savePreset', presetName: 'Late', layoutData: { displays: [], windows: [win(at('late'), 0, 0), win(at('docs'), 1, 0)] } });
+    await d.ask({ action: 'applyPreset', presetName: 'Late' });
+    await until(open, urls => urls.some(url => url.includes('/authorize')), 15000);
+    await wait(500);
+    const late = await d.ask({ action: 'applyPreset', presetName: 'Late' });
+    await wait(600);
+    check('one that moves on late is not opened twice either', (await open()).length === 2, { message: late.message, open: show(await open()) });
+    await d.ask({ action: 'undoLastApply' });
+    await wait(500);
+    check('and Undo closes it', (await open()).length === 0, show(await open()));
+
     // ---- It opens by itself on these screens. The user works, then docks again ----
     const deskKey = (await d.settled(MONITORS ? 2 : 1)).current;
     await d.ask({ action: 'setSetupAction', key: deskKey, then: 'layout', layout: 'Day' });
@@ -63,7 +77,7 @@ main('Real sites', async () => {
     await settled(LANDED);
     // In the window in front, as people do. Straight away: it must not look like the
     // site's doing. On a real screen other browsers may be taking the front: later there.
-    if (!MONITORS) await wait(3500);
+    if (!MONITORS) await wait(11000);
     const go = async (from, to) => { const { tab, window } = await windowOf(from); await d.page.evaluate(([id, win, url]) => chrome.windows.update(win, { focused: true }).then(() => chrome.tabs.update(id, { url })), [tab, window, to]); await until(async () => (await open()).includes(to), Boolean); await wait(500); };
     await go(at('chat', '/client'), at('chat', '/client/T1/lunch'));
     await go(at('docs', '/document/d/A/edit'), at('docs', '/document/d/C/edit'));

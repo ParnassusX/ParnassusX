@@ -1,20 +1,28 @@
 # Sash
 
-**Open your laptop at the desk and every browser window is already in its place, even if Chrome was closed.** A Chrome extension (Manifest V3) that remembers the arrangement of your windows on each set of screens, and saves window and tab layouts you can reopen with one click. English and Italian.
+**Every browser window back in its place, on every set of screens, even after Chrome was closed.** A Chrome extension (Manifest V3) that remembers the arrangement of your windows on each set of screens, divides the screen with one click, and saves window and tab layouts. English and Italian.
 
-Version 0.9.1. Measured on a Windows 11 laptop with an external monitor: while Chrome stays open Windows does this by itself; after Chrome was closed Windows puts back 0 windows of 3 and Sash 3 of 3. Not yet tried on macOS ([the measurement](docs/READINESS.md)).
+Version 0.10.0, not in the store yet. Measured on a Windows 11 laptop with an external monitor: while Chrome stays open Windows does this by itself; when Chrome was closed on the laptop and opened at the desk, Windows puts back 0 windows of 3 and Sash 3 of 3. Not tried on macOS; on Linux it needs X11 ([the measurement](docs/READINESS.md)).
 
 ## What it does
 
-**When your screens change.** Each set of screens (desk, home, laptop only) has its own arrangement, recorded as you work. When a set returns, windows go back to the same screen, position, size and state. It also works after Chrome was closed, when windows are recognised by the pages they show; Chrome has to be set to continue where you left off. Full-screen windows are never touched. Windows you minimized go to their place when you open them; those that Windows 11 minimized because their screen went away come back with it. A window left out of sight is brought back. Installed web apps, which Chrome does not reopen, go to their place when they are opened. Closing every window while Chrome keeps running, as on a Mac, counts as closing Chrome. Every move can be undone. It can also ask first, or be switched off.
+**When your screens change.** Each set of screens (desk, home, laptop only) has its own arrangement, recorded as you work. When a set returns, windows go back to the same screen, position, size and state. It also works after Chrome was closed, when windows are recognised by the pages they show; Chrome has to be set to continue where you left off. Full-screen windows are left alone. Windows you minimized go to their place when you open them; those that Windows 11 minimized because their screen went away come back with it. A window left out of sight is brought back. Installed web apps, which Chrome does not reopen, go to their place when they are opened. Closing every window while Chrome keeps running, as on a Mac, counts as closing Chrome. When Chrome starts without the windows of the last time, it says so. A move can be undone from the popup and from the Screens tab. It can also ask first, or be switched off.
 
-**Layouts.** Save the open windows and tabs under a name, then apply it from the popup, the side panel or Ctrl+Shift+1, 2, 3 (Command on Mac). What is open moves to its place without reloading, what is missing opens, nothing opens twice and nothing is closed. A page also counts as open when its site has sent it on to another address, as Gmail and Slack do (`lib/pages.js`). Two other behaviours are available: also close the rest, or always open a new copy. Undo takes back everything an apply did.
+**One click.** The popup divides the screen of the window in use: halves, thirds, quarters, one large and one narrow. If there are not enough windows, tabs come out of it. Undo gives them back.
 
-**A layout for a set of screens.** From the menu of a layout, "Open it by itself on these screens": it opens when those screens connect and when Chrome starts on them.
+**Layouts.** Save the open windows and tabs under a name, choosing which ones, then apply it from the popup, the side panel or a shortcut whose keys you choose in Chrome. What is open moves to its place without reloading, what is missing opens and nothing is closed. A page also counts as open when its site has sent it on to another address, as Gmail and Slack do (`lib/pages.js`). Two other behaviours are available: also close the rest, except the window in use and those that Undo could not open again, or always open a new copy.
+
+**Automatic, or from elsewhere.** "Open automatically on these screens": a layout opens when those screens connect and when Chrome starts on them; while something is in full screen it waits for a click. It can also open at a set time, from its address (`open.html#code`, for bookmarks, scripts, scheduled tasks and AI assistants that run commands), or by writing `sash` and its name in the address bar.
+
+**In words.** "WhatsApp small on the right, Gmail large on the left" becomes a drawing, and moves only after a click. Rules, not AI: it works offline and at once, in English and Italian (`lib/describe.js`).
 
 **Compact windows.** A window of a layout that shows one page can do without tabs and address bar. An ordinary Chrome window cannot be narrower than about 500 pixels; a compact one can, so eight fit on a Full HD screen, four across. Pop-ups and installed web apps are saved this way. Switching does not reload the page.
 
-**Also.** Split View pairs (where Chrome offers them to extensions), scaling to screens of another size, eight ready-made layouts, search, earlier versions, undo for the last ten edits, backup to a file, light and dark themes.
+**Ready-made.** 45 layouts for 22 kinds of work, drawn on the screens of whoever is looking: laptops, monitors, ultrawide, upright, 49 inch, one to three at a time. The open windows can take their shape, each where its kind of page belongs (`lib/shapes.js`, `lib/sites.js`).
+
+**Also.** Split View pairs (where Chrome offers them to extensions), scaling to screens of another size, search, earlier versions, undo for the last ten edits, backup to a file, light and dark themes.
+
+**Other programs, on Windows.** A small helper (`helper/windows`) lets a layout open and place WhatsApp, a folder, another browser. It works and is checked on Windows at every push, but it is not part of the package: it is not signed, so Windows warns about it.
 
 ## Free and Pro
 
@@ -26,13 +34,13 @@ No account, no analytics, no server. For the screens it stores positions and 32-
 
 After the installation it shows what it keeps and waits: until the user agrees nothing is stored and nothing moves (`background/consent.js`).
 
-Permissions: `tabs`, `storage`, `system.display`, `sidePanel`; `api.gumroad.com` is optional, asked for at activation, and only in the package once Pro is for sale. Reasons in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
+Permissions: `tabs`, `storage`, `system.display`, `sidePanel`, `alarms`; `api.gumroad.com` is optional, asked for at activation, and only in the package once Pro is for sale. Reasons in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
 
 ## Commands
 
 ```
 npm test                 # unit tests, nothing to install
-npm run test:e2e         # every flow in real Chrome, about a minute (needs Playwright; CHROME_BIN picks the browser)
+npm run test:e2e         # every flow in real Chrome, a few minutes (needs Playwright; CHROME_BIN picks the browser)
 npm run test:live        # Windows only: measures it on this computer's real screens (add "-- unplug")
                          # "-- reopen" and "-- eight" touch no screen, and run on macOS and Linux too
 npm run package          # dist/sash-<version>.zip for the store, dist/extension to load unpacked

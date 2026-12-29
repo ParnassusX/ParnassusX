@@ -43,6 +43,11 @@ test('a page where the work begins stands for what it goes on to, not the other 
   assert.equal(PAGES.isInside('https://claude.ai/code', 'https://claude.ai/code/session_1'), true);
 });
 
+test('a page to log in is told from the others', () => {
+  for (const url of ['https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=1', 'https://accounts.google.com/v3/signin/identifier?x=1', 'https://github.com/login?return_to=x', 'https://create.kahoot.it/auth/login', 'https://sso.acme.it/']) assert.ok(PAGES.isSignIn(url), url);
+  for (const url of ['https://docs.test/d/A', 'https://news.test/authors', 'https://a.test/blog/login-tips', 'https://mail.google.com/mail/u/0/']) assert.ok(!PAGES.isSignIn(url), url);
+});
+
 test('after a morning of work nothing opens twice', () => {
   const layout = [win(['https://claude.ai/new', 'https://docs.google.com/spreadsheets/d/S1/edit?gid=0#gid=0']), win('https://mail.google.com/')];
   const open = [now(1, ['https://claude.ai/chat/77', 'https://docs.google.com/spreadsheets/d/S1/edit?gid=1743#gid=1743']), now(2, 'https://mail.google.com/mail/u/0/#inbox/42')];
