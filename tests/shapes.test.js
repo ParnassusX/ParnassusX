@@ -32,7 +32,8 @@ test('a template suits the kind of screen it was drawn for best', () => {
     assert.ok(found && found.same, `${own.id} is recognised`);
     for (const other of [LAPTOP, FULL_HD, LARGE, WIDE, VERY_WIDE, TALL].filter(d => d !== own)) {
       const elsewhere = SHAPES.fit(halves(own), [other]);
-      assert.ok(!elsewhere || (elsewhere.score < found.score && !elsewhere.same), `${own.id} is not better on ${other.id}`);
+      const monitors = [FULL_HD, LARGE].includes(own) && [FULL_HD, LARGE].includes(other); // one size more or less
+      assert.ok(!elsewhere || (elsewhere.score < found.score && elsewhere.same === monitors), `${own.id} is not better on ${other.id}`);
     }
   }
 });

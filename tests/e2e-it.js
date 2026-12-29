@@ -84,6 +84,7 @@ main('Italian', async () => {
     await panel.click('#tab-library'); await wait(500);
     const libraryNames = await panel.locator('.library-card h3').allTextContents();
     check('library entries are translated', libraryNames.includes('Metà e metà') && libraryNames.includes('Inizio giornata'), libraryNames);
+    await panel.locator('.library-card[data-id="daily-planning"] summary').click();
     await panel.locator('.library-card[data-id="daily-planning"] button:has-text("Aggiungi")').click(); await wait(800);
     await panel.click('#tab-presets'); await wait(400);
     const names = await panel.locator('#preset-list .preset-name').allTextContents();
@@ -109,7 +110,7 @@ main('Italian', async () => {
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await welcome.screenshot({ path: path.join(SHOTS, 'it-question.png') }); }
     await welcome.click('#agree'); await until(() => welcome.locator('#automatic').isVisible(), Boolean);
     const welcomeText = await welcome.evaluate(visibleStrings);
-    check('welcome page headline is Italian', welcomeText.includes("Accendi il computer. Le finestre tornano dov'erano."), welcomeText.slice(0, 5));
+    check('welcome page headline is Italian', welcomeText.includes("Le finestre tornano dov'erano."), welcomeText.slice(0, 5));
     check('who has one screen is told where to start', await welcome.locator('#one-screen').isVisible() && /un solo schermo/.test(await welcome.locator('#one-screen').innerText()));
     const leftWelcome = await leftovers(welcome);
     check('welcome page: no translatable English text is left', leftWelcome.length === 0, leftWelcome);

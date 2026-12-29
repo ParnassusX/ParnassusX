@@ -47,6 +47,28 @@ main('Choosing windows', async () => {
     check('and the popup says so', /opens automatically/.test(await until(() => popup.locator('#match-text').textContent(), text => /automatically/.test(text))));
     await popup.close();
 
+    // ---- One click divides the screen of the window in use ----
+    const area = await page.evaluate(() => chrome.system.display.getInfo().then(all => all.find(({ isPrimary }) => !isPrimary).workArea));
+    const pages = await make('/first', [area.left + 100, 100, 900, 700]); // on the monitor, where docs is
+    for (const path of ['/second', '/third']) await page.evaluate(([w, url]) => chrome.tabs.create({ windowId: w, url, active: false }).then(() => {}), [pages, web.base + path]);
+    await wait(700);
+    const divider = await d.openPage('popup.html', 380, 760);
+    await until(() => divider.locator('#divide button').count(), n => n === 5);
+    await divider.click('#divide [data-shape="halves"]');
+    await wait(900);
+    const half = Math.round(area.width / 2);
+    check('two halves: the window in use and the other one on that screen', same(await d.box(pages), [area.left, area.top, half, area.height]) && same(await d.box(docs), [area.left + half, area.top, area.width - half, area.height]), { pages: await d.box(pages), docs: await d.box(docs), area });
+    check('windows on the other screen are not touched', same(await d.box(mail), [40, 40, 900, 700]), await d.box(mail));
+    await divider.click('#divide [data-shape="quarters"]');
+    await wait(1200);
+    const quarters = await page.evaluate(left => chrome.windows.getAll({ windowTypes: ['normal'] }).then(ws => ws.filter(w => w.left >= left && w.width < 1400 && w.height < 800).length), area.left);
+    check('four quarters: tabs come out when there are not enough windows', quarters === 4, quarters);
+    await ask({ action: 'undoLastApply' }); await wait(800);
+    check('and Undo gives them back', await page.evaluate(w => chrome.tabs.query({ windowId: w }).then(ts => ts.length), pages) === 3 && same(await d.box(pages), [area.left, area.top, half, area.height]));
+    await divider.close();
+    await page.evaluate(w => chrome.windows.remove(w), pages);
+    await wait(500);
+
     // ---- Update asks only when other windows are open ----
     const panel = await d.openPage('sidepanel.html', 400, 800);
     const card = name => panel.locator(`.preset[data-name="${name}"]`);
@@ -74,7 +96,7 @@ main('Choosing windows', async () => {
 
     // ---- The keyboard stays where it was ----
     await wait(500);
-    await card('Picked').locator('button:has-text("Apply")').first().focus();
+    await card('Picked').locator('.preset-actions button').first().focus();
     await panel.keyboard.press('Enter');
     await wait(1200);
     const focused = await panel.evaluate(() => ({ card: document.activeElement.closest('[data-name]')?.dataset.name, label: document.activeElement.textContent }));

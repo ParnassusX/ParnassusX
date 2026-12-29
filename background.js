@@ -214,13 +214,14 @@ async function undoPresetChange() {
   return response;
 }
 
-// The shortcut and the screens a layout is linked to follow its name.
+// The shortcut, the screens a layout is linked to and its address follow its name.
 async function followName(from, to) {
   await serialized(async () => {
     const data = await chrome.storage.local.get('shortcutSlots');
     await chrome.storage.local.set({ shortcutSlots: WLM.renameInSlots(data.shortcutSlots || {}, from, to) });
   });
   await renameLinkedLayout(from, to);
+  await renameLink(from, to);
 }
 
 // ---- Shortcut slots -----------------------------------------------------
@@ -354,10 +355,14 @@ function dispatch(request) {
       return applyPreset(request.presetName, { keepWindowId: request.keepWindowId, behavior: request.behavior });
     case 'openByLink':
       return openByLink(String(request.name || ''));
+    case 'getLinks':
+      return getLinks();
     case 'setWhen':
       return updatePresetStore(p => undoable(t('Changed the time of "{name}"', { name: request.presetName }), WLM.setWhen(p, request.presetName, request.when))).then(asResponse);
     case 'openLayout':
       return openOnce(request.layoutData, String(request.name || '').slice(0, 100), request.keepWindowId);
+    case 'divide':
+      return divideScreen(request.shape, request.keepWindowId);
     case 'useShape':
       return arrangeOpen(Array.isArray(request.places) ? request.places.slice(0, 40) : [], { name: String(request.name || '').slice(0, 100), keepWindowId: request.keepWindowId });
     case 'getProgramsState':

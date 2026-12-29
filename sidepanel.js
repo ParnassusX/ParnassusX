@@ -173,7 +173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         programsOffered ? menuItem('layers', t('Other programs…'), () => choosePrograms(name)) : null,
         menuItem('rename', t('Rename'), () => renamePreset(name)),
         menuItem('copy', t('Duplicate'), () => duplicatePreset(name)),
-        menuItem('history', t('Previous version'), () => revertPreset(name), { disabled: entry.history.length === 0 }),
+        menuItem('undo', t('Previous version'), () => revertPreset(name), { disabled: entry.history.length === 0 }),
         menuItem('keyboard', t('Keyboard shortcut…'), () => { selectTab('settings'); document.getElementById('slot-list').scrollIntoView({ block: 'center' }); slotList.querySelector('select').focus(); }),
         h('div', { class: 'menu-sep', role: 'separator' }),
         menuItem('trash', t('Delete'), () => deletePreset(name), { danger: true }),
@@ -187,7 +187,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           h('span', { class: 'preset-name', title: name, text: name }),
           linked ? h('span', { class: 'badge', title: t('It opens when these screens connect or Chrome starts.'), text: t('Automatic') }) : null,
           entry.when ? h('span', { class: 'badge', title: t('It opens at this time, if Chrome is running.'), text: WLM.timeOf(entry.when) }) : null,
-          keys ? h('span', { class: 'badge', text: keys }) : null),
+          keys ? h('span', { class: 'badge', text: keys }) : null,
+          menu),
         h('div', { class: 'preset-meta', text: summaryLine(entry) }),
         h('div', { class: 'preset-meta', text: t('Saved {date}', { date: formatDate(entry.savedAt) }) + (entry.updatedAt !== entry.savedAt ? ' · ' + t('updated {date}', { date: formatDate(entry.updatedAt) }) : '') }),
         changed ? h('div', { class: 'flag', text: t('Screens differ: will be scaled') }) : null,
@@ -195,7 +196,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         h('div', { class: 'preset-actions' },
           h('button', { class: 'btn btn-primary', type: 'button', onclick: () => applyPreset(name), 'aria-label': t('Apply {name}', { name }) }, icon('apply'), t('Apply')),
           h('button', { class: 'btn', type: 'button', onclick: () => updatePreset(name), 'aria-label': t('Update {name} with the current layout', { name }) }, icon('update'), t('Update')),
-          menu,
         ),
       ),
       tabList(name, entry),
@@ -363,20 +363,30 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // The address of a layout: see open.js. The command is for Windows, where a shortcut or
   // a scheduled task needs one.
-  function showLink(name) {
-    const url = chrome.runtime.getURL(`open.html#${encodeURIComponent(name)}`);
-    const browser = [['Microsoft Edge', 'msedge'], ['Brave', 'brave'], ['Google Chrome', 'chrome']].find(([brand]) => ((navigator.userAgentData || {}).brands || []).some(known => known.brand === brand));
-    const onWindows = navigator.userAgentData && navigator.userAgentData.platform === 'Windows';
+  async function showLink(name) {
+    const { links = [] } = await send({ action: 'getLinks' });
+    const address = ({ code }) => chrome.runtime.getURL(`open.html#${code}`);
+    const { platform, brands = [] } = navigator.userAgentData || {};
+    const [, browser] = [['Microsoft Edge', 'msedge'], ['Brave', 'brave']].find(([brand]) => brands.some(known => known.brand === brand)) || ['', 'chrome'];
+    const command = link => `cmd /c start ${browser} "${address(link)}"`;
+    const onWindows = platform === 'Windows';
+    const link = links.find(one => one.name === name);
+    // What an assistant has to know, for all the layouts at once.
+    const briefing = [
+      onWindows ? t('These commands open my browser windows, arranged as I like them. They move what is open, open what is missing and close nothing:') : t('These addresses, opened in my browser, open my windows arranged as I like them. They move what is open, open what is missing and close nothing:'),
+      ...links.map(one => `- ${one.name}: ${onWindows ? command(one) : address(one)}`)].join('\n');
     return UI.dialogBox(t('Open "{name}" from elsewhere', { name }), (box, close) => {
+      const copy = (label, text) => h('button', { class: 'btn', type: 'button', onclick: ({ currentTarget: button }) => navigator.clipboard.writeText(text).then(() => button.replaceChildren(icon('check'), t('Copied')), () => {}) }, icon('copy'), label);
       const line = (label, text) => {
         const field = h('input', { type: 'text', readonly: true, value: text, 'aria-label': label, onfocus: () => field.select() });
-        return h('label', { class: 'field' }, h('span', { text: label }), h('div', { class: 'row' }, field,
-          h('button', { class: 'btn', type: 'button', onclick: ({ currentTarget: button }) => navigator.clipboard.writeText(text).then(() => button.replaceChildren(icon('check'), t('Copied')), () => field.focus()) }, icon('copy'), t('Copy'))));
+        return h('label', { class: 'field' }, h('span', { text: label }), h('div', { class: 'row' }, field, copy(t('Copy'), text)));
       };
       box.append(...[
-        h('p', { text: t('Its address opens it from a bookmark, a Stream Deck key, a script or an AI assistant that can run commands. Nothing is closed, and no website can use it.') }),
-        line(t('Address'), url),
-        onWindows ? line(t('Command, for a shortcut or a scheduled task'), `cmd /c start ${(browser || ['', 'chrome'])[1]} "${url}"`) : null,
+        h('p', { text: t('Its address opens it from a bookmark, a script or a scheduled task. Nothing is closed, and no website can use it.') }),
+        line(t('Address'), address(link)),
+        onWindows ? line(t('Command, for a shortcut or a scheduled task'), command(link)) : null,
+        h('p', { text: t('Do you use an AI assistant that can run commands on this computer? Give it the list of your layouts.') }),
+        h('div', { class: 'row' }, copy(t('Copy for the assistant'), briefing)),
         h('p', { class: 'muted small', text: t('In the address bar: write sash, press Tab or Space, then the name.') }),
         h('div', { class: 'dialog-actions' }, h('button', { class: 'btn btn-primary', type: 'button', text: t('Done'), onclick: () => close(null) }))].filter(Boolean));
       box.querySelector('input').focus();

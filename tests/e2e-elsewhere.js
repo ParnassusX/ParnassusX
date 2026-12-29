@@ -55,10 +55,23 @@ main('From elsewhere', async () => {
     // ---- At a set time ----
     const panel = await d.openPage('sidepanel.html', 400, 800);
     const menu = async (name, item) => { await panel.locator(`.preset[data-name="${name}"] details.menu summary`).click(); await panel.locator(`.preset[data-name="${name}"] [role=menuitem]:has-text("${item}")`).click(); };
+    await panel.evaluate(() => { navigator.clipboard.writeText = (text) => { window.copied = text; return Promise.resolve(); }; });
     await menu('Evening', 'from elsewhere');
-    check('the link is there to copy', (await panel.locator('dialog input').first().inputValue()) === address('Evening'));
+    await until(() => panel.locator('dialog input').count(), n => n > 0);
+    const link = await panel.locator('dialog input').first().inputValue();
+    check('the link is there to copy, with letters and digits only', new RegExp(`^chrome-extension://${id}/open\\.html#[0-9a-z]{8}$`).test(link), link);
+    await panel.click('dialog button:has-text("Copy for the assistant")');
+    const briefing = await panel.evaluate(() => window.copied);
+    check('an assistant gets every layout with its address', ['Evening', 'Lavoro & casa', 'Secret'].every(name => briefing.includes(`- ${name}: `)) && briefing.includes(link), briefing);
     await panel.keyboard.press('Escape');
-    await page.evaluate(() => chrome.tabs.query({}).then(ts => Promise.all(ts.filter(t => /film/.test(t.url)).map(t => chrome.tabs.remove(t.id)))));
+    const closeFilm = () => page.evaluate(() => chrome.tabs.query({}).then(ts => Promise.all(ts.filter(t => /film/.test(t.url)).map(t => chrome.tabs.remove(t.id)))));
+    await closeFilm();
+    await ask({ action: 'renamePreset', presetName: 'Evening', newName: 'Sera' });
+    await page.evaluate(url => chrome.tabs.create({ url }).then(() => {}), link);
+    check('the link goes on working after the layout has another name', (await until(open, now => now.includes('/film'))).includes('/film'));
+    await ask({ action: 'renamePreset', presetName: 'Sera', newName: 'Evening' });
+    await wait(500);
+    await closeFilm();
     const soon = await panel.evaluate(() => { const at = new Date(Date.now() + 65000); return { at: new Date(at.getFullYear(), at.getMonth(), at.getDate(), at.getHours(), at.getMinutes()).getTime(), text: `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}` }; });
     await menu('Evening', 'set time');
     await panel.fill('dialog input[type=time]', soon.text);

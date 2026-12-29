@@ -1,5 +1,7 @@
 // Layouts opened from elsewhere: an address, for bookmarks and other programs (open.html),
 // "sash" in the address bar, and the clock. Loaded by background.js.
+//
+// chrome.storage.local.codes  { code: name of the layout }, see getLinks()
 
 // ---- An address ----------------------------------------------------------
 
@@ -11,10 +13,37 @@ async function settled() {
   await screenQueue;
 }
 
+// what: the code of a layout, or its name for who writes the address by hand.
 // Nothing is ever closed: a link may be opened by a program, with nobody watching.
-async function openByLink(name) {
+async function openByLink(what) {
   await settled();
-  return applyPreset(name, { behavior: 'arrange' });
+  const { codes = {} } = await chrome.storage.local.get('codes');
+  return applyPreset(Object.prototype.hasOwnProperty.call(codes, what) ? codes[what] : what, { behavior: 'arrange' });
+}
+
+// The code of every layout. Letters and digits only: in a .bat file or in a scheduled task
+// a name such as "Inizio%20giornata" would not arrive whole. And it stays the same when the
+// layout is renamed.
+function getLinks() {
+  return serialized(async () => {
+    const { presets = {}, codes = {} } = await chrome.storage.local.get(['presets', 'codes']);
+    const known = new Map(Object.entries(codes).map(([code, name]) => [name, code]));
+    for (const name of Object.keys(presets)) {
+      if (known.has(name)) continue;
+      const code = crypto.randomUUID().replace(/-/g, '').slice(0, 8);
+      codes[code] = name;
+      known.set(name, code);
+    }
+    await chrome.storage.local.set({ codes });
+    return { links: Object.keys(presets).sort().map(name => ({ name, code: known.get(name) })) };
+  });
+}
+
+function renameLink(from, to) {
+  return serialized(async () => {
+    const { codes = {} } = await chrome.storage.local.get('codes');
+    await chrome.storage.local.set({ codes: Object.fromEntries(Object.entries(codes).map(([code, name]) => [code, name === from ? to : name])) });
+  });
 }
 
 // ---- The address bar: "sash", a space, the name of a layout --------------

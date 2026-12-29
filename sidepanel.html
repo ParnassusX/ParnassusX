@@ -42,7 +42,8 @@
       </form>
       <div class="row">
         <p class="muted grow">Or choose a ready-made one.</p>
-        <select id="job" aria-label="Kind of work"></select>
+        <input id="job" type="search" list="jobs" autocomplete="off" placeholder="Work, site, screen" aria-label="Search the ready-made layouts">
+        <datalist id="jobs"></datalist>
       </div>
       <div id="library-list" class="stack"></div>
     </section>

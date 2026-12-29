@@ -165,7 +165,8 @@ main('Interface', async () => {
 
     // ---- Library add offers a View action ----
     await panel.click('#tab-library'); await wait(300);
-    await panel.locator('.library-card[data-id] button:has-text("Add")').first().click(); await wait(700);
+    await panel.locator('.library-card[data-id] summary').first().click();
+    await panel.locator('.library-card[open] button:has-text("Add")').click(); await wait(700);
     const toastAction = await panel.locator('#toast .toast-action').count();
     check('library add shows a View action', toastAction === 1, toastAction);
     await panel.locator('#toast .toast-action').click(); await wait(300);

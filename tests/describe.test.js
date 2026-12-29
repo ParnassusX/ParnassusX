@@ -135,6 +135,26 @@ const MORNINGS = [
   ['ogni giorno gmail', 'Gmail 0,0 100x100'],
 ];
 
+// Common ones that went wrong when somebody else tried.
+SENTENCES.push(
+  ['dividi in tre: gmail, slack e notion', 'Gmail 0,0 33x100 | Slack 33,0 33x100 | Notion 67,0 33x100'],
+  ['split in two: docs and claude', 'docs 0,0 50x100 | Claude 50,0 50x100'],
+  ['dividi lo schermo tra gmail e slack', 'Gmail 0,0 50x100 | Slack 50,0 50x100'],
+  ['tre finestre: gmail, slack e notion', 'Gmail 0,0 33x100 | Slack 33,0 33x100 | Notion 67,0 33x100'],
+  ['three windows: gmail on the left, slack and notion on the right', 'Gmail 0,0 50x100 | Slack 50,0 50x50 | Notion 50,50 50x50'],
+  ['quattro finestre: gmail, slack', 'Gmail 0,0 50x50 | Slack 50,0 50x50 | ? 0,50 50x50 | ? 50,50 50x50'],
+  ['gmail a destra di slack', 'Slack 0,0 50x100 | Gmail 50,0 50x100'],
+  ['slack a sinistra di gmail', 'Slack 0,0 50x100 | Gmail 50,0 50x100'],
+  ['gmail to the right of slack', 'Slack 0,0 50x100 | Gmail 50,0 50x100'],
+  ['calendar on the left of the screen, mail on the right', 'calendar 0,0 50x100 | mail 50,0 50x100'],
+  ['4 finestre uguali con i grafici di tradingview', 'TradingView 0,0 50x50 | TradingView 50,0 50x50 | TradingView 0,50 50x50 | TradingView 50,50 50x50'],
+  ['dividi in due: sopra meet, sotto gli appunti', 'Google Meet 0,0 100x50 | notes 0,50 100x50'],
+  ['a destra una colonna con whatsapp, telegram e spotify, il documento a sinistra', 'docs 0,0 50x100 | WhatsApp 50,0 50x33 | Telegram 50,33 50x33 | Spotify 50,67 50x33'],
+  ['whatsapp below slack on the right, figma on the left', 'Figma 0,0 50x100 | Slack 50,0 50x50 | WhatsApp 50,50 50x50'],
+  ['otto finestre su due righe', '? 0,0 25x50 | ? 25,0 25x50 | ? 50,0 25x50 | ? 75,0 25x50 | ? 0,50 25x50 | ? 25,50 25x50 | ? 50,50 25x50 | ? 75,50 25x50'],
+  ['eight windows in two rows', '? 0,0 25x50 | ? 25,0 25x50 | ? 50,0 25x50 | ? 75,0 25x50 | ? 0,50 25x50 | ? 25,50 25x50 | ? 50,50 25x50 | ? 75,50 25x50'],
+);
+
 const NOT_LAYOUTS = ['netflix', 'netflix e chill', 'metti tutto a posto', 'posta', '', 'che tempo fa domani', 'make me rich', 'chiudi tutto', 'ordina le mie schede per argomento', 'book a flight to rome', 'ciao',
   'aggiungi un promemoria', 'what is this', 'rendi il browser più veloce', 'summarize this page', 'trova un volo per parigi', 'quanto fa due più due', 'chiudi le schede doppie', 'raggruppa le schede per progetto',
   'ricordami la riunione alle tre', 'write an email to my boss', 'which tab is playing music', 'close duplicate tabs', 'open the calendar', 'set the theme to dark', 'cerca ristoranti a sinistra del fiume', 'apri netflix',

@@ -19,8 +19,8 @@ test('every site has a web address and a name that can be written', () => {
 test('a page is told by its site, its folder or what it belongs to', () => {
   const cases = {
     'https://mail.google.com/mail/u/1/#inbox/abc': 'mail', 'https://docs.google.com/spreadsheets/d/1/edit': 'sheets', 'https://docs.google.com/document/d/1/edit': 'docs',
-    'https://acme.atlassian.net/browse/X-1': 'tasks', 'https://acme.slack.com/archives/C1': null, 'https://app.slack.com/client/T1': 'chat', 'https://outlook.office.com/calendar/view/week': 'calendar',
-    'https://www.google.com/search?q=chrome': null, 'https://www.google.com/maps/@45,9': 'maps', 'http://localhost:3000/': null, 'about:blank': null, 'not an address': null,
+    'https://acme.atlassian.net/browse/X-1': 'tasks', 'https://acme.slack.com/archives/C1': 'chat', 'https://webmail.acme.it/': 'mail', 'https://mail.libero.it/appsuite/': 'mail', 'https://gitlab.acme.it/x': 'code', 'https://app.slack.com/client/T1': 'chat', 'https://outlook.office.com/calendar/view/week': 'calendar',
+    'https://www.google.com/search?q=chrome': null, 'https://www.google.com/maps/@45,9': 'maps', 'http://localhost:3000/': 'code', 'https://constructor.example.com/': null, 'about:blank': null, 'not an address': null,
   };
   for (const [url, kind] of Object.entries(cases)) assert.equal(SITES.kindOf(url), kind, url);
 });

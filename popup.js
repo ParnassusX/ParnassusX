@@ -143,6 +143,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (change) changeText.textContent = change.label;
   }
 
+  // ---- Side by side, without a layout --------------------------------------
+
+  const DIVISIONS = {
+    halves: t('Two halves'), 'large-and-narrow': t('One large, one narrow'), thirds: t('Three equal parts'), 'one-and-two': t('One and two'),
+    'centre-and-sides': t('One in the middle, two at the sides'), quarters: t('Four quarters'),
+  };
+  async function renderDivisions() {
+    const [{ displays = [] }, id] = await Promise.all([send({ action: 'getDisplays' }), lastFocusedWindowId()]);
+    const win = id && await chrome.windows.get(id).catch(() => null);
+    const display = displays.find(one => one.id === WLM.getDisplayForWindow(win, displays));
+    const divisions = display ? WLM_SHAPES.divisions(display) : [];
+    document.getElementById('divide-card').classList.toggle('hidden', !divisions.length);
+    document.getElementById('divide').replaceChildren(...divisions.map(({ id: shape, windows }) => h('button', {
+      class: 'btn btn-ghost btn-division', type: 'button', 'data-shape': shape, title: DIVISIONS[shape], 'aria-label': DIVISIONS[shape],
+      onclick: async () => {
+        const response = await send({ action: 'divide', shape, keepWindowId: id });
+        toast(response.message, response.success ? 'success' : 'error');
+        renderUndo();
+      },
+    }, UI.drawn(WLM_PREVIEW.renderDivision(windows)))));
+  }
+
   // What the current windows look like: the preset they are closest to, and a
   // name for a new one. Only addresses are compared, so nothing is stored.
   async function renderSmart() {
@@ -278,6 +300,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderQuick();
   renderUndo();
   renderSmart();
+  renderDivisions();
   const { say } = await chrome.storage.session.get('say');
   if (say) {
     chrome.storage.session.remove('say');

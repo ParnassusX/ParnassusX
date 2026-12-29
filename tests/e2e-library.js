@@ -26,14 +26,19 @@ main('Library', async () => {
     check('the screens connected now are named', /Laptop \+ Monitor/.test(groups[0]), groups);
     const first = panel.locator('#library-list > .library-grid').first();
     const badges = await first.locator('.badge').allTextContents();
-    check('those made for them come first', badges.length >= 2 && badges.every(text => text === 'Laptop + Monitor'), badges);
+    check('those made for them come first', badges.length >= 2 && badges.every(text => /^Laptop \+ (Large m|M)onitor$/.test(text)), badges);
     check('all the others are there too', await panel.locator('.library-card[data-id]').count() === templates.length);
     const drawing = await first.locator('.preview').first().evaluate(svg => [...svg.querySelectorAll('.screen')].map(r => [Number(r.getAttribute('y')), Number(r.getAttribute('height'))]));
     check('drawn on the real screens, the monitor above the laptop', drawing.length === 2 && Math.abs(drawing[0][0] - drawing[1][0]) > 20, drawing);
-    await panel.selectOption('#job', 'trading');
-    await until(() => panel.locator('.library-card[data-id]').count(), n => n < templates.length);
-    check('one kind of work can be chosen', await panel.locator('.library-card[data-id]').count() === templates.filter(({ job }) => job === 'trading').length);
-    await panel.selectOption('#job', '');
+    const search = async (text) => { await panel.fill('#job', text); await wait(400); return panel.locator('.library-card[data-id]').evaluateAll(cards => cards.map(card => card.dataset.id)); };
+    const trading = await search('trading');
+    check('they can be searched by kind of work', templates.filter(({ job }) => job === 'trading').every(({ id }) => trading.includes(id)) && trading.length < 12, trading);
+    const excel = await search('excel');
+    check('by site', excel.length > 0 && excel.every(id => /excel/i.test(JSON.stringify(templates.find(template => template.id === id)))), excel);
+    const three = await search('three monitor');
+    check('by the number of screens', templates.filter(({ screens }) => screens.length === 3).every(({ id }) => three.includes(id)) && three.length < 10, three);
+    check('and what is not there is said', (await search('zorglub')).length === 0 && /Nothing matches "zorglub"/.test(await panel.locator('#library-list').innerText()));
+    await search('');
     await until(() => panel.locator('.library-card[data-id]').count(), n => n === templates.length);
 
     // ---- The open windows in that shape ----
@@ -44,6 +49,8 @@ main('Library', async () => {
     await until(open, all => all.length === 3 && all.every(win => win.urls.every(Boolean)));
     const before = await open();
     const card = panel.locator('.library-card[data-id="interview"]');
+    await card.locator('summary').click();
+    check('a click says what goes in each window', await card.locator('.legend li').count() === 4 && /Google Docs/.test(await card.locator('.legend').innerText()), await card.innerText());
     await card.getByRole('button', { name: /^Arrange my windows/ }).click();
     const said = await until(() => panel.locator('#toast').innerText(), text => /In place/.test(text));
     const now = await open();
@@ -62,9 +69,10 @@ main('Library', async () => {
     const layouts = (await d.ask({ action: 'getPresets' })).presets;
     const interview = layouts['Interview: face and CV'];
     check('added, it is a layout for these screens', Boolean(interview) && !interview.reference && interview.displays.length === 2 && interview.windows.length === 4, Object.keys(layouts));
-    const elsewhere = panel.locator('.library-others .library-card').first();
-    await panel.locator('.library-others > summary').click();
+    const elsewhere = panel.locator('.library-others').last().locator('.library-card').first();
+    await panel.locator('.library-others > summary').last().click();
     const name = await elsewhere.locator('h3').textContent();
+    await elsewhere.locator('summary').click();
     check('one for other screens can only be added', await elsewhere.getByRole('button').count() === 1);
     await elsewhere.getByRole('button').click();
     await until(async () => (await d.ask({ action: 'getPresets' })).presets[name], Boolean);

@@ -289,16 +289,28 @@ async function joinSplits(saved, tabIds, opened) {
 // are not enough, the tabs used last come out of the one in use. No page is opened,
 // closed or reloaded, and Undo takes it all back.
 // places: [{ left, top, width, height, displayId, tabs: [{ url }] }], see WLM_SHAPES.place().
+// onlyOn: the display whose windows take part. Without it, those of every screen.
 function arrangeOpen(places, options) {
   return inApplyQueue(() => arrangeOpenNow(places, options));
 }
 
-async function arrangeOpenNow(places, { name = '', keepWindowId } = {}) {
+// Divides the screen of the window in use among the windows on it, see WLM_SHAPES.divisions().
+async function divideScreen(id, keepWindowId) {
+  const [displays, open] = await Promise.all([chrome.system.display.getInfo(), movableWindows()]);
+  const inUse = open.find(win => win.id === keepWindowId);
+  const display = displays.find(d => d.id === WLM.getDisplayForWindow(inUse, displays));
+  const division = display && WLM_SHAPES.divisions(display).find(one => one.id === id);
+  if (!division) return { success: false, message: t('These places are too narrow for ordinary windows.') };
+  const { windows: places } = WLM_SHAPES.place({ windows: division.windows.map(place => ({ ...place, screen: 0, pages: [] })) }, [display]);
+  return arrangeOpen(places, { keepWindowId, onlyOn: display.id });
+}
+
+async function arrangeOpenNow(places, { name = '', keepWindowId, onlyOn } = {}) {
   layoutsApplied++;
   const displays = await chrome.system.display.getInfo();
   const open = (await movableWindows()).filter(win => !win.incognito);
   const usedAt = win => Math.max(...win.tabs.filter(tab => tab.active).map(tab => tab.lastAccessed || 0), 0);
-  const usable = open.filter(win => win.type === 'normal' && !WLM_SCREENS.isResting(win))
+  const usable = open.filter(win => win.type === 'normal' && !WLM_SCREENS.isResting(win) && (onlyOn === undefined || WLM.getDisplayForWindow(win, displays) === onlyOn))
     .sort((a, b) => (b.id === keepWindowId) - (a.id === keepWindowId) || usedAt(b) - usedAt(a));
   if (usable.length === 0) return { success: false, message: t('No open window to arrange.') };
 
@@ -317,7 +329,7 @@ async function arrangeOpenNow(places, { name = '', keepWindowId } = {}) {
     if (id !== undefined) moves.push({ id, to: { left, top, width, height, state: 'normal' } });
   }
   const failed = await moveWindows(moves);
-  await chrome.windows.update(moves[0].id, { focused: true }).catch(() => {});
+  for (const { id } of [...moves].reverse()) await chrome.windows.update(id, { focused: true }).catch(() => {}); // none stays behind another window
   const placed = moves.length - failed.length;
   return {
     success: placed > 0,

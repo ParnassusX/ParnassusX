@@ -1,6 +1,7 @@
-// open.html#Name opens the layout called Name and goes away. It is for whatever can open an
-// address: a bookmark, a shortcut on the desktop, a key of a Stream Deck, a scheduled
-// task. Web pages cannot open it, because it is not in web_accessible_resources.
+// open.html#code opens the layout with that code, or name, and goes away. It is for
+// whatever can open an address: a bookmark, a shortcut on the desktop, a scheduled task, an
+// AI assistant that runs commands. Web pages cannot, because it is not in
+// web_accessible_resources.
 document.addEventListener('DOMContentLoaded', async () => {
   const { send, h } = UI;
   const said = document.getElementById('said');

@@ -79,10 +79,18 @@ const LibraryTab = (() => {
     }
     const inLanguage = texts => texts[I18N.language()] || texts.en;
     library.templates = library.templates.map(template => ({ ...template, ...inLanguage(template), windows: template.windows.map(win => ({ ...win, label: inLanguage(win) })) }));
-    byId('job').replaceChildren(h('option', { value: '', text: t('All kinds of work') }),
-      ...Object.entries(library.jobs).map(([job, texts]) => h('option', { value: job, text: inLanguage(texts) })));
+    byId('jobs').replaceChildren(...Object.values(library.jobs).map(texts => h('option', { value: inLanguage(texts) })));
+    for (const template of library.templates) template.found = plain([
+      template.name, template.what, ...Object.values(library.jobs[template.job]), template.tv ? 'tv' : screenNames(template.screens),
+      `${template.screens.length} ${COUNTED[template.screens.length] || ''} monitor screens schermi`,
+      ...template.windows.flatMap(({ label, pages }) => [label, ...pages.map(({ title }) => title)])].join(' '));
     return library;
   }
+
+  // Searching: "avvocato", "excel", "tre monitor". Every word has to be there.
+  const COUNTED = { 1: 'uno one', 2: 'due two', 3: 'tre three' };
+  const plain = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const matches = (template, query) => plain(query).split(/\s+/).filter(Boolean).every(word => template.found.includes(word));
 
   function screenName(screen) {
     const form = WLM_SHAPES.formOf(screen);
@@ -110,31 +118,38 @@ const LibraryTab = (() => {
 
   async function render() {
     const [{ templates }, { displays }, tabs] = await Promise.all([load(), send({ action: 'getDisplays' }), recentTabs()]);
-    const job = byId('job').value;
+    const query = byId('job').value;
     const useful = byUse(tabs);
-    const items = templates.filter(template => !job || template.job === job)
+    const items = templates.filter(template => matches(template, query))
       .map(template => ({ template, fit: WLM_SHAPES.fit(template, displays), useful: useful(template) }))
       .sort((a, b) => (b.fit ? b.fit.score : 0) - (a.fit ? a.fit.score : 0) || b.useful - a.useful);
     const cards = list => h('div', { class: 'library-grid' }, ...list.map(item => card(item, displays)));
+    // Nobody can tell a television from a monitor: those for one are apart.
     const mine = items.filter(({ fit }) => fit && fit.same);
-    const close = items.filter(({ fit }) => fit && !fit.same);
+    const close = items.filter(({ template, fit }) => fit && !fit.same && !template.tv);
+    const television = items.filter(({ template, fit }) => fit && template.tv);
     const others = items.filter(({ fit }) => !fit);
+    const folded = (list, title) => (list.length ? h('details', { class: 'library-others', open: Boolean(query) && !mine.length && !close.length }, h('summary', { text: title }), cards(list)) : null);
     byId('library-list').replaceChildren(...[
-      h('h2', { class: 'card-title', text: t('For your screens: {screens}', { screens: screenNames(displays.map(({ bounds }) => bounds)) }) }),
-      mine.length ? cards(mine) : h('p', { class: 'muted', text: t('Nothing made exactly for these. The ones below adapt.') }),
+      items.length ? null : h('p', { class: 'muted', text: t('Nothing matches "{query}".', { query: query.trim() }) }),
+      items.length ? h('h2', { class: 'card-title', text: t('For your screens: {screens}', { screens: screenNames(displays.map(({ bounds }) => bounds)) }) }) : null,
+      mine.length ? cards(mine) : close.length ? h('p', { class: 'muted', text: t('Nothing made exactly for these. The ones below adapt.') }) : null,
       close.length ? h('h2', { class: 'card-title', text: t('They adapt to your screens') }) : null,
       close.length ? cards(close) : null,
-      others.length ? h('details', { class: 'library-others' }, h('summary', { text: t('For other screens ({n})', { n: others.length }) }), cards(others)) : null,
+      folded(television, t('For a TV ({n})', { n: television.length })),
+      folded(others, t('For other screens ({n})', { n: others.length })),
     ].filter(Boolean));
   }
 
+  // The picture and the name. A click says what is in each window and what can be done.
   function card({ template, fit }, displays) {
     const { name, what } = template;
     const layout = fit ? { ...WLM_SHAPES.place(template, fit.displays), displays } : WLM_SHAPES.asDrawn(template);
-    return h('article', { class: 'library-card', 'data-id': template.id },
-      preview(layout, { width: 340, height: 116 }),
-      h('div', { class: 'row' }, h('h3', { class: 'grow', text: name }), h('span', { class: 'badge', text: template.tv ? t('TV') : screenNames(template.screens) })),
+    return h('details', { class: 'library-card', name: 'template', 'data-id': template.id },
+      h('summary', {}, preview(layout, { width: 170, height: 96 }), h('h3', { text: name })),
+      h('span', { class: 'badge', text: template.tv ? t('TV') : screenNames(template.screens) }),
       h('p', { text: what }),
+      h('ul', { class: 'legend' }, ...template.windows.map(({ label, pages }) => h('li', {}, UI.drawn(WLM_PREVIEW.renderSign(pages[0].url)), h('span', {}, h('strong', { text: label.split(' · ')[0] }), ` ${pages.map(({ title }) => title).join(', ')}`)))),
       h('div', { class: 'preset-actions' },
         fit && layout.windows.filter(isRoomy).length > 1
           ? h('button', { class: 'btn', type: 'button', title: t('Puts the windows open now into this shape. No page opens or closes.'), 'aria-label': t('Arrange my windows like {name}', { name }),
@@ -146,7 +161,7 @@ const LibraryTab = (() => {
 
   function init(callbacks) {
     after = callbacks;
-    byId('job').addEventListener('change', render);
+    byId('job').addEventListener('input', render);
     byId('draw').replaceChildren(icon('library'), t('Draw it'));
     byId('describe').addEventListener('submit', (event) => { event.preventDefault(); draw(); });
   }
