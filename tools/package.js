@@ -26,6 +26,13 @@ function filesOf(entry) {
 }
 const shippedFiles = () => SHIPPED.flatMap(filesOf);
 
+// On Windows, Git writes text files with other line endings. The package has to be
+// the same wherever it is built: what is uploaded is what was tested.
+function contents(name) {
+  const data = fs.readFileSync(path.join(root, name));
+  return name.endsWith('.png') ? data : Buffer.from(data.toString('utf8').replace(/\r\n/g, '\n'));
+}
+
 // Problems that would embarrass the seller after the upload.
 function problems(config = CONFIG) {
   const found = [];
@@ -108,7 +115,7 @@ function build() {
     console.error('Not packaged:\n' + found.map(p => `  - ${p}`).join('\n'));
     process.exit(1);
   }
-  const files = shippedFiles().map(name => ({ name, data: fs.readFileSync(path.join(root, name)) }));
+  const files = shippedFiles().map(name => ({ name, data: contents(name) }));
   files.find(file => file.name === 'manifest.json').data = Buffer.from(JSON.stringify(shippedManifest(), null, 2) + '\n');
   const dist = path.join(root, 'dist');
   fs.rmSync(dist, { recursive: true, force: true });
