@@ -255,6 +255,49 @@ async function joinSplits(saved, tabIds, opened) {
   }
 }
 
+// ---- The open windows, in the shape of a ready-made layout --------------
+
+// Puts the windows that are open into the places of a ready-made layout. The one in
+// use gets the first place, the others follow in the order they were used. If they
+// are not enough, the tabs used last come out of the one in use. No page is opened,
+// closed or reloaded, and Undo takes it all back.
+// places: [{ left, top, width, height, displayId }], see WLM_SHAPES.place().
+function arrangeOpen(places, options) {
+  return inApplyQueue(() => arrangeOpenNow(places, options));
+}
+
+async function arrangeOpenNow(places, { name = '', keepWindowId } = {}) {
+  layoutsApplied++;
+  const displays = await chrome.system.display.getInfo();
+  const open = (await movableWindows()).filter(win => !win.incognito);
+  const usedAt = win => Math.max(...win.tabs.filter(tab => tab.active).map(tab => tab.lastAccessed || 0), 0);
+  const usable = open.filter(win => win.type === 'normal' && !WLM_SCREENS.isResting(win))
+    .sort((a, b) => (b.id === keepWindowId) - (a.id === keepWindowId) || usedAt(b) - usedAt(a));
+  if (usable.length === 0) return { success: false, message: t('No open window to arrange.') };
+
+  // Never beyond a screen, whatever was asked.
+  const targets = places.map(place => WLM.planPlacement({ ...place, state: 'normal' }, displays, displays)).filter(Boolean);
+  const chosen = WLM_SHAPES.assign(targets, usable);
+  if (chosen.length === 0) return { success: false, message: t('These places are too narrow for ordinary windows.') };
+
+  await rememberForUndo({ name, open, closing: [], opened: { tabs: [], splits: [] }, displays });
+  const moves = [];
+  for (const { place, windowId, tabId } of chosen) {
+    const { left, top, width, height } = targets[place];
+    let id = windowId;
+    if (tabId !== undefined) id = (await chrome.windows.create({ tabId, left, top, width, height, focused: false }).catch(() => null) || {}).id;
+    if (id !== undefined) moves.push({ id, to: { left, top, width, height, state: 'normal' } });
+  }
+  const failed = await moveWindows(moves);
+  await chrome.windows.update(moves[0].id, { focused: true }).catch(() => {});
+  const placed = moves.length - failed.length;
+  return {
+    success: placed > 0,
+    message: placed === 0 ? t('The windows could not be moved.')
+      : `${t('In place: {windows}.', { windows: I18N.count(placed, 'window') })}${open.length > chosen.length ? ' ' + t('The others stayed where they were.') : ''}`,
+  };
+}
+
 // ---- After the pages have been asked for --------------------------------
 
 // The tabs a layout has opened whose page has not settled yet, by id.

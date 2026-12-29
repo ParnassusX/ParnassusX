@@ -2,7 +2,7 @@
 // moved in background/windows.js, screens are watched in background/screens.js.
 importScripts(
   'lib/config.js', 'lib/i18n.js', 'locales/it.js',
-  'lib/pages.js', 'lib/layout.js', 'lib/arrange.js', 'lib/screens.js', 'lib/pro.js',
+  'lib/pages.js', 'lib/layout.js', 'lib/arrange.js', 'lib/shapes.js', 'lib/screens.js', 'lib/pro.js',
   'background/windows.js', 'background/license.js', 'background/screens.js', 'background/consent.js',
 );
 
@@ -291,6 +291,8 @@ function dispatch(request) {
       });
     case 'applyPreset':
       return applyPreset(request.presetName, { keepWindowId: request.keepWindowId, behavior: request.behavior });
+    case 'useShape':
+      return arrangeOpen(Array.isArray(request.places) ? request.places.slice(0, 40) : [], { name: String(request.name || '').slice(0, 100), keepWindowId: request.keepWindowId });
     case 'undoLastApply':
       return undoLastApply();
     case 'getLastSession':
