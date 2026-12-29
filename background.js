@@ -2,7 +2,7 @@
 // moved in background/windows.js, screens are watched in background/screens.js.
 importScripts(
   'lib/config.js', 'lib/i18n.js', 'locales/it.js',
-  'lib/pages.js', 'lib/programs.js', 'lib/layout.js', 'lib/arrange.js', 'lib/shapes.js', 'lib/screens.js', 'lib/pro.js',
+  'lib/pages.js', 'lib/sites.js', 'lib/programs.js', 'lib/layout.js', 'lib/arrange.js', 'lib/shapes.js', 'lib/screens.js', 'lib/pro.js',
   'background/windows.js', 'background/programs.js', 'background/license.js', 'background/screens.js', 'background/consent.js',
 );
 
@@ -137,6 +137,15 @@ async function applyPreset(presetName, { keepWindowId, behavior, raise, gentle, 
   updatePresetStore(p => WLM.markUsed(p, presetName, Date.now())).catch(() => {});
   const programs = layout.programs ? ` ${t('Its programs: {programs}.', { programs: layout.programs.map(program => program.name).join(', ') })}` : '';
   return { success: true, message: `${t('Applied "{name}".', { name: presetName })} ${whatHappened(result)}${programs}`, changed: result.changed, programs: Boolean(layout.programs) };
+}
+
+// A layout that is not saved: drawn from words in the Library.
+async function openOnce(layoutData, name, keepWindowId) {
+  const layout = WLM.sanitizeLayout(layoutData);
+  if (!layout) return { success: false, message: t('The layout could not be opened.') };
+  const { lazyTabs } = await readSettings();
+  const result = await applyLayout(layout, { name, behavior: 'arrange', lazyTabs, keepWindowId });
+  return result.success ? { success: true, message: whatHappened(result) } : result;
 }
 
 // A layout saved from the windows that are open now: those are its windows.
@@ -294,6 +303,8 @@ function dispatch(request) {
       });
     case 'applyPreset':
       return applyPreset(request.presetName, { keepWindowId: request.keepWindowId, behavior: request.behavior });
+    case 'openLayout':
+      return openOnce(request.layoutData, String(request.name || '').slice(0, 100), request.keepWindowId);
     case 'useShape':
       return arrangeOpen(Array.isArray(request.places) ? request.places.slice(0, 40) : [], { name: String(request.name || '').slice(0, 100), keepWindowId: request.keepWindowId });
     case 'getProgramsState':

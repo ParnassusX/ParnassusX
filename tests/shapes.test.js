@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const SHAPES = require('../lib/shapes.js');
+const SITES = require('../lib/sites.js');
 
 const display = (id, left, top, width, height, isPrimary = false, taskbar = 40) => ({
   id, isPrimary, bounds: { left, top, width, height }, workArea: { left, top, width, height: height - taskbar },
@@ -120,4 +121,42 @@ test('places too narrow for an ordinary window are skipped', () => {
   assert.deepEqual(found, [{ place: 1, windowId: 7 }]);
   assert.deepEqual(SHAPES.assign([place(300)], [open(7, [tab(1, 1)])]), []);
   assert.deepEqual(SHAPES.assign([place(900)], []), []);
+});
+
+// ---- By what the pages are for ----
+const wants = (width, ...urls) => ({ width, height: 700, tabs: urls.map(url => ({ url })) });
+const showing = (id, ...urls) => ({ id, tabs: urls.map((url, i) => ({ id: id * 10 + i, url, active: i === 0, pinned: false, lastAccessed: 100 - i })) });
+const MAIL = 'https://mail.google.com/';
+const OUTLOOK = 'https://outlook.live.com/mail/0/';
+const CALENDAR = 'https://calendar.google.com/';
+const CODE = 'https://github.com/pulls';
+const CHAT = 'https://web.whatsapp.com/';
+const OTHER = 'http://localhost:3000/';
+
+test('mail goes where the template has mail, whatever the site and the order', () => {
+  const places = [wants(900, CODE), wants(600, MAIL), wants(600, CALENDAR)];
+  const windows = [showing(1, OUTLOOK), showing(2, CALENDAR), showing(3, 'https://gitlab.com/x')];
+  for (const order of [windows, [...windows].reverse(), [windows[1], windows[2], windows[0]]]) {
+    assert.deepEqual(SHAPES.assign(places, order, SITES), [{ place: 0, windowId: 3 }, { place: 1, windowId: 1 }, { place: 2, windowId: 2 }]);
+  }
+});
+
+test('a page behind counts less than the one in view, a close kind less again, the rest by order', () => {
+  const places = [wants(900, CODE), wants(600, CHAT), wants(600, MAIL)];
+  assert.deepEqual(SHAPES.assign(places, [showing(1, OTHER), showing(2, OTHER, CHAT), showing(3, CALENDAR)], SITES),
+    [{ place: 0, windowId: 1 }, { place: 1, windowId: 2 }, { place: 2, windowId: 3 }]);
+});
+
+test('one window with everything in it opens out, each page where it belongs', () => {
+  const places = [wants(900, CODE), wants(600, CHAT), wants(600, MAIL)];
+  assert.deepEqual(SHAPES.assign(places, [showing(1, CODE, OTHER, MAIL, CHAT)], SITES),
+    [{ place: 0, windowId: 1 }, { place: 1, tabId: 13 }, { place: 2, tabId: 12 }]);
+});
+
+test('the window in use always has a place, and no window has two', () => {
+  const places = [wants(900, MAIL), wants(600, CHAT)];
+  const found = SHAPES.assign(places, [showing(1, OTHER), showing(2, MAIL), showing(3, CHAT)], SITES);
+  assert.ok(found.some(({ windowId }) => windowId === 1), JSON.stringify(found));
+  assert.equal(new Set(found.map(({ place: at }) => at)).size, found.length);
+  assert.equal(new Set(found.map(({ windowId, tabId }) => windowId || `t${tabId}`)).size, found.length);
 });

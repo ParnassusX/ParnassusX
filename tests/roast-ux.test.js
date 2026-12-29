@@ -131,9 +131,9 @@ test('matchPreset ignores fragments and trailing slashes, and returns null with 
 });
 
 test('suggestName names a layout after its two most common sites', () => {
-  assert.equal(WLM.suggestName(layoutOf(['https://github.com/a', 'https://github.com/b'], ['https://developer.mozilla.org/x'])), 'Github + Mozilla');
-  assert.equal(WLM.suggestName(layoutOf(['https://www.bbc.co.uk/news'])), 'Bbc');
-  assert.equal(WLM.suggestName(layoutOf(['https://docs.google.com/d/1', 'https://mail.google.com/'])), 'Google');
+  assert.equal(WLM.suggestName(layoutOf(['https://github.com/a', 'https://github.com/b'], ['https://developer.mozilla.org/x'])), 'GitHub + MDN');
+  assert.equal(WLM.suggestName(layoutOf(['https://www.acme.co.uk/news'])), 'Acme');
+  assert.equal(WLM.suggestName(layoutOf(['https://docs.google.com/document/d/1', 'https://mail.google.com/'])), 'Google Docs + Gmail', 'as people call them');
   assert.equal(WLM.suggestName(layoutOf(['http://localhost:3000/'])), 'Localhost');
   assert.equal(WLM.suggestName({ windows: [], displays: [] }), 'Layout');
   assert.equal(WLM.suggestName(layoutOf(['http://127.0.0.1:8080/a'])), '127.0.0.1', 'an IP address is not split into labels');

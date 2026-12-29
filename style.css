@@ -209,6 +209,7 @@ input[type="text"]:focus, input[type="search"]:focus { border-color: var(--accen
 .preview .win:nth-of-type(3) { animation-delay: 140ms; }
 .preview .win:nth-of-type(n+4) { animation-delay: 200ms; }
 .preview .win.focused { stroke-width: 1.6; }
+.preview .win-sign { fill: none; stroke: light-dark(#ffffff, #0e1020); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .preview .win-letter { fill: light-dark(#ffffff, #0e1020); font-weight: 700; font-family: var(--font); pointer-events: none; }
 /* One hue for each site, see lib/preview.js. */
 .preview .win.hue-221 { --h: 221; }

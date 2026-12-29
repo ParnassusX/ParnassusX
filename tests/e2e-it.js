@@ -82,14 +82,14 @@ main('Italian', async () => {
 
     // ---- The library uses the Italian names and can be installed under them ----
     await panel.click('#tab-library'); await wait(500);
-    const libraryNames = await panel.locator('.library-card .preset-name').allTextContents();
-    check('library entries are translated', libraryNames.includes('Revisione del codice') && libraryNames.includes('Riunione'), libraryNames);
-    await panel.locator('.library-card button').first().click(); await wait(800);
+    const libraryNames = await panel.locator('.library-card h3').allTextContents();
+    check('library entries are translated', libraryNames.includes('Metà e metà') && libraryNames.includes('Inizio giornata'), libraryNames);
+    await panel.locator('.library-card[data-id="daily-planning"] button:has-text("Aggiungi")').click(); await wait(800);
     await panel.click('#tab-presets'); await wait(400);
     const names = await panel.locator('#preset-list .preset-name').allTextContents();
-    check('a library layout is installed under its Italian name', names.includes('Revisione del codice'), names);
+    check('a library layout is installed under its Italian name', names.includes('Metà e metà'), names);
     const toastText = await panel.locator('#toast').textContent();
-    check('the confirmation names the Italian layout', /Revisione del codice/.test(toastText), toastText);
+    check('the confirmation names the Italian layout', /Metà e metà/.test(toastText), toastText);
 
     // ---- Delete and undo banner ----
     await panel.locator('.preset[data-name="Lavoro"] details.menu summary').click(); await wait(200);

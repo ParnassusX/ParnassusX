@@ -31,16 +31,27 @@ test('preview ignores windows without geometry and never injects markup', () => 
   assert.equal(svg.includes('<script'), false);
 });
 
-test('each window is coloured by its site and carries the site initial', () => {
+test('a window has the sign of what its page is for, as the page in view says', () => {
+  global.WLM = require('../lib/layout.js');
+  const draw = tabs => PREVIEW.renderPreviewSvg({ displays: [], windows: [{ left: 0, top: 0, width: 960, height: 800, tabs }, { left: 960, top: 0, width: 960, height: 800, tabs }] });
+  const mail = draw([{ url: 'https://mail.google.com/' }]);
+  assert.equal((mail.match(/win-sign/g) || []).length, 2);
+  assert.ok(mail.includes(PREVIEW.SIGNS.mail[1]));
+  assert.equal(draw([{ url: 'https://outlook.live.com/mail/' }]), mail, 'another site for the same thing looks the same');
+  assert.ok(draw([{ url: 'https://mail.google.com/' }, { url: 'https://web.whatsapp.com/', active: true }]).includes(PREVIEW.SIGNS.chat[1]));
+  assert.deepEqual(Object.keys(PREVIEW.SIGNS).sort(), [...require('../lib/sites.js').kinds].sort(), 'every kind has a sign');
+});
+
+test('a site that is not known has a colour of its own and its initial', () => {
   global.WLM = require('../lib/layout.js');
   const svg = PREVIEW.renderPreviewSvg({
     displays: [{ id: '1', isPrimary: true, workArea: { left: 0, top: 0, width: 1920, height: 1040 } }],
     windows: [
-      { left: 0, top: 0, width: 960, height: 1040, tabs: [{ url: 'https://github.com/x' }] },
-      { left: 960, top: 0, width: 960, height: 1040, tabs: [{ url: 'https://docs.google.com/d' }] },
+      { left: 0, top: 0, width: 960, height: 1040, tabs: [{ url: 'https://acme.test/x' }] },
+      { left: 960, top: 0, width: 960, height: 1040, tabs: [{ url: 'https://intranet.example/d' }] },
     ],
   });
-  assert.match(svg, />G<\/text>/);
+  assert.match(svg, />A<\/text>/);
   assert.equal((svg.match(/win-letter/g) || []).length, 2);
   assert.equal(PREVIEW.hueFor('Github'), PREVIEW.hueFor('Github'), 'stable per site');
 });

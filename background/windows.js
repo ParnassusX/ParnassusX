@@ -261,7 +261,7 @@ async function joinSplits(saved, tabIds, opened) {
 // use gets the first place, the others follow in the order they were used. If they
 // are not enough, the tabs used last come out of the one in use. No page is opened,
 // closed or reloaded, and Undo takes it all back.
-// places: [{ left, top, width, height, displayId }], see WLM_SHAPES.place().
+// places: [{ left, top, width, height, displayId, tabs: [{ url }] }], see WLM_SHAPES.place().
 function arrangeOpen(places, options) {
   return inApplyQueue(() => arrangeOpenNow(places, options));
 }
@@ -276,8 +276,9 @@ async function arrangeOpenNow(places, { name = '', keepWindowId } = {}) {
   if (usable.length === 0) return { success: false, message: t('No open window to arrange.') };
 
   // Never beyond a screen, whatever was asked.
-  const targets = places.map(place => WLM.planPlacement({ ...place, state: 'normal' }, displays, displays)).filter(Boolean);
-  const chosen = WLM_SHAPES.assign(targets, usable);
+  const targets = places.map(place => ({ ...WLM.planPlacement({ ...place, state: 'normal' }, displays, displays), tabs: Array.isArray(place.tabs) ? place.tabs : [] }));
+  const pages = usable.map(win => ({ ...win, tabs: win.tabs.map(tab => ({ ...tab, url: tab.url || tab.pendingUrl })) }));
+  const chosen = WLM_SHAPES.assign(targets, pages, WLM_SITES);
   if (chosen.length === 0) return { success: false, message: t('These places are too narrow for ordinary windows.') };
 
   await rememberForUndo({ name, open, closing: [], opened: { tabs: [], splits: [] }, displays });

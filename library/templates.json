@@ -1,570 +1,531 @@
 {
  "jobs": {
-  "code": {
-   "en": "Code",
-   "it": "Programmazione"
-  },
-  "write": {
-   "en": "Writing",
-   "it": "Scrittura"
-  },
-  "plan": {
-   "en": "Planning",
-   "it": "Pianificazione"
-  },
-  "present": {
-   "en": "Presenting",
-   "it": "Presentazioni"
-  },
-  "read": {
-   "en": "Reading",
-   "it": "Lettura"
-  },
-  "meet": {
-   "en": "Meetings",
-   "it": "Riunioni"
-  },
-  "day": {
-   "en": "Every day",
-   "it": "Ogni giorno"
-  },
-  "markets": {
-   "en": "Markets",
-   "it": "Mercati"
-  }
+  "accounting": {"en":"Accounting","it":"Contabilità"},
+  "customer-support": {"en":"Customer support","it":"Assistenza clienti"},
+  "data-analysis": {"en":"Data analysis","it":"Analisi dei dati"},
+  "design": {"en":"Design","it":"Design"},
+  "dispatch": {"en":"Dispatch","it":"Centrale operativa"},
+  "every-day": {"en":"Every day","it":"Ogni giorno"},
+  "it-on-call": {"en":"IT on call","it":"Reperibilità IT"},
+  "law": {"en":"Law","it":"Studio legale"},
+  "news": {"en":"News","it":"Redazione"},
+  "programming": {"en":"Programming","it":"Programmazione"},
+  "project-management": {"en":"Project management","it":"Gestione progetti"},
+  "recruiting": {"en":"Recruiting","it":"Selezione del personale"},
+  "research": {"en":"Research","it":"Ricerca"},
+  "shop": {"en":"Shop","it":"Negozio"},
+  "social-media": {"en":"Social media","it":"Social media"},
+  "streaming": {"en":"Streaming","it":"Streaming"},
+  "study": {"en":"Study","it":"Studio"},
+  "teaching": {"en":"Teaching","it":"Insegnamento"},
+  "trading": {"en":"Trading","it":"Trading"},
+  "translation": {"en":"Translation","it":"Traduzione"},
+  "video-meetings": {"en":"Video meetings","it":"Videochiamate"},
+  "writing": {"en":"Writing","it":"Scrittura"}
  },
  "templates": [
   {
-   "id": "code-review",
-   "job": "code",
-   "en": {
-    "name": "Code review",
-    "what": "Pull requests on the left, reference docs on the right. Good for reviewing a change while reading the spec."
-   },
-   "it": {
-    "name": "Revisione del codice",
-    "what": "Pull request a sinistra, documentazione di riferimento a destra. Ottimo per rivedere una modifica leggendo le specifiche."
-   },
-   "screens": [
-    {
-     "left": 0,
-     "top": 0,
-     "width": 1920,
-     "height": 1080,
-     "primary": true
-    }
-   ],
+   "id": "lecture-and-notes", "job": "study",
+   "en": {"name":"Lecture and notes","what":"Your notes get a full page. The lecture plays beside them, with a small window for what you missed."},
+   "it": {"name":"Lezione e appunti","what":"Gli appunti hanno una pagina intera. Accanto c'è la lezione, con una finestrella per i dubbi."},
+   "screens": [{"left":0,"top":0,"width":1536,"height":864,"primary":true}],
    "windows": [
-    {
-     "screen": 0,
-     "x": 0,
-     "y": 0,
-     "w": 0.5,
-     "h": 1,
-     "pages": [
-      {
-       "url": "https://github.com/pulls?q=is%3Aopen+is%3Apr+review-requested%3A%40me",
-       "title": "Review requested"
-      },
-      {
-       "url": "https://github.com/notifications",
-       "title": "Notifications"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.5,
-     "y": 0,
-     "w": 0.5,
-     "h": 1,
-     "pages": [
-      {
-       "url": "https://developer.mozilla.org/en-US/docs/Web/API",
-       "title": "Web APIs - MDN"
-      },
-      {
-       "url": "https://nodejs.org/docs/latest/api/",
-       "title": "Node.js API docs"
-      }
-     ]
-    }
+    {"screen":0,"x":0.46,"y":0,"w":0.54,"h":1,"en":"Notes · in front","it":"Appunti · davanti","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"},{"url":"https://classroom.google.com/","title":"Google Classroom"}]},
+    {"screen":0,"x":0,"y":0,"w":0.46,"h":0.6,"compact":true,"en":"Lecture · at a glance","it":"Lezione · a colpo d'occhio","pages":[{"url":"https://www.youtube.com/","title":"YouTube"}]},
+    {"screen":0,"x":0,"y":0.6,"w":0.46,"h":0.4,"compact":true,"en":"Questions · when needed","it":"Dubbi · quando serve","pages":[{"url":"https://chatgpt.com/","title":"ChatGPT"}]}
    ]
   },
   {
-   "id": "writing-with-sources",
-   "job": "write",
-   "en": {
-    "name": "Writing with sources",
-    "what": "Draft in a large window on the left, with the research notes and the bibliography on the right."
-   },
-   "it": {
-    "name": "Scrittura con fonti",
-    "what": "Bozza in una finestra grande a sinistra, con appunti di ricerca e bibliografia a destra."
-   },
-   "screens": [
-    {
-     "left": 0,
-     "top": 0,
-     "width": 1920,
-     "height": 1080,
-     "primary": true
-    }
-   ],
+   "id": "mail-and-to-do", "job": "every-day",
+   "en": {"name":"Mail and to-do list","what":"For a small laptop. Mail keeps the width it needs, the to-do list is as narrow as on a phone."},
+   "it": {"name":"Posta e cose da fare","what":"Per un portatile piccolo. La posta ha lo spazio che le serve, la lista è stretta come sul telefono."},
+   "screens": [{"left":0,"top":0,"width":1366,"height":768,"primary":true}],
    "windows": [
-    {
-     "screen": 0,
-     "x": 0,
-     "y": 0,
-     "w": 0.625,
-     "h": 1,
-     "pages": [
-      {
-       "url": "https://docs.google.com/document/u/0/",
-       "title": "Draft"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.625,
-     "y": 0,
-     "w": 0.375,
-     "h": 0.5,
-     "pages": [
-      {
-       "url": "https://scholar.google.com/",
-       "title": "Google Scholar"
-      },
-      {
-       "url": "https://en.wikipedia.org/wiki/Main_Page",
-       "title": "Wikipedia"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.625,
-     "y": 0.5,
-     "w": 0.375,
-     "h": 0.5,
-     "pages": [
-      {
-       "url": "https://www.zotero.org/",
-       "title": "Zotero"
-      }
-     ]
-    }
+    {"screen":0,"x":0,"y":0,"w":0.7,"h":1,"en":"Mail · in front","it":"Posta · davanti","pages":[{"url":"https://mail.google.com/","title":"Gmail"},{"url":"https://calendar.google.com/","title":"Google Calendar"}]},
+    {"screen":0,"x":0.7,"y":0,"w":0.3,"h":1,"compact":true,"en":"To-do list · at a glance","it":"Cose da fare · a colpo d'occhio","pages":[{"url":"https://todoist.com/app","title":"Todoist"}]}
    ]
   },
   {
-   "id": "daily-planning",
-   "job": "plan",
-   "en": {
-    "name": "Daily planning",
-    "what": "Calendar and mail side by side, with the task list pinned in the mail window."
-   },
-   "it": {
-    "name": "Pianificazione",
-    "what": "Calendario e posta affiancati, con l'elenco delle attività fissato nella finestra della posta."
-   },
-   "screens": [
-    {
-     "left": 0,
-     "top": 0,
-     "width": 1920,
-     "height": 1080,
-     "primary": true
-    }
-   ],
+   "id": "code-on-a-laptop", "job": "programming",
+   "en": {"name":"Four windows for code","what":"The editor takes most of the laptop. Docs and AI beside it, notifications in a strip below."},
+   "it": {"name":"Quattro finestre per il codice","what":"L'editor occupa quasi tutto il portatile. Accanto documentazione e AI, sotto una striscia di notifiche."},
+   "screens": [{"left":0,"top":0,"width":1512,"height":982,"primary":true}],
    "windows": [
-    {
-     "screen": 0,
-     "x": 0,
-     "y": 0,
-     "w": 0.5,
-     "h": 1,
-     "pages": [
-      {
-       "url": "https://calendar.google.com/",
-       "title": "Calendar"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.5,
-     "y": 0,
-     "w": 0.5,
-     "h": 1,
-     "pages": [
-      {
-       "url": "https://mail.google.com/",
-       "title": "Inbox"
-      },
-      {
-       "url": "https://todoist.com/app",
-       "title": "Tasks"
-      }
-     ]
-    }
+    {"screen":0,"x":0,"y":0,"w":0.62,"h":0.7,"en":"Editor · in front","it":"Editor · davanti","pages":[{"url":"https://vscode.dev/","title":"VS Code"},{"url":"https://github.com/","title":"GitHub"}]},
+    {"screen":0,"x":0.62,"y":0,"w":0.38,"h":0.55,"en":"Docs · when needed","it":"Documentazione · quando serve","pages":[{"url":"https://developer.mozilla.org/","title":"MDN Web Docs"}]},
+    {"screen":0,"x":0.62,"y":0.55,"w":0.38,"h":0.45,"compact":true,"en":"AI chat · when needed","it":"Chat AI · quando serve","pages":[{"url":"https://claude.ai/new","title":"Claude"}]},
+    {"screen":0,"x":0,"y":0.7,"w":0.62,"h":0.3,"compact":true,"en":"Notifications · at a glance","it":"Notifiche · a colpo d'occhio","pages":[{"url":"https://github.com/notifications","title":"GitHub notifications"}]}
    ]
   },
   {
-   "id": "presentation-prep",
-   "job": "present",
-   "en": {
-    "name": "Presentation prep",
-    "what": "Slides in a large window, speaker notes and a timer in a narrow window on the right."
-   },
-   "it": {
-    "name": "Presentazione",
-    "what": "Slide in una finestra grande, note del relatore e timer in una finestra stretta a destra."
-   },
-   "screens": [
-    {
-     "left": 0,
-     "top": 0,
-     "width": 1920,
-     "height": 1080,
-     "primary": true
-    }
-   ],
+   "id": "page-in-the-middle", "job": "writing",
+   "en": {"name":"The page in the middle","what":"Your text in the centre, where you look. Ideas on one side, dictionary on the other, narrow as phones."},
+   "it": {"name":"La pagina al centro","what":"Il testo al centro, dove guardi. Idee da un lato, dizionario dall'altro, stretti come telefoni."},
+   "screens": [{"left":0,"top":0,"width":1710,"height":1107,"primary":true}],
    "windows": [
-    {
-     "screen": 0,
-     "x": 0,
-     "y": 0,
-     "w": 0.7292,
-     "h": 1,
-     "pages": [
-      {
-       "url": "https://docs.google.com/presentation/u/0/",
-       "title": "Slides"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.7292,
-     "y": 0,
-     "w": 0.2708,
-     "h": 1,
-     "pages": [
-      {
-       "url": "https://docs.google.com/document/u/0/",
-       "title": "Speaker notes"
-      },
-      {
-       "url": "https://www.timeanddate.com/timer/",
-       "title": "Timer"
-      }
-     ]
-    }
+    {"screen":0,"x":0.22,"y":0,"w":0.56,"h":1,"en":"Your text · in front","it":"Il tuo testo · davanti","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"}]},
+    {"screen":0,"x":0,"y":0,"w":0.22,"h":1,"compact":true,"en":"Ideas · at a glance","it":"Idee · a colpo d'occhio","pages":[{"url":"https://keep.google.com/","title":"Google Keep"}]},
+    {"screen":0,"x":0.78,"y":0,"w":0.22,"h":1,"compact":true,"en":"Dictionary · when needed","it":"Dizionario · quando serve","pages":[{"url":"https://www.wordreference.com/","title":"WordReference"}]}
    ]
   },
   {
-   "id": "reading-session",
-   "job": "read",
-   "en": {
-    "name": "Reading session",
-    "what": "A single window for long reads: the reading list pinned on the left, articles in tabs."
-   },
-   "it": {
-    "name": "Lettura",
-    "what": "Una sola finestra per le letture lunghe: l'elenco di lettura fissato, gli articoli nei tab."
-   },
-   "screens": [
-    {
-     "left": 0,
-     "top": 0,
-     "width": 1920,
-     "height": 1080,
-     "primary": true
-    }
-   ],
+   "id": "board-above-your-day", "job": "project-management",
+   "en": {"name":"Board above, your day below","what":"The board gets the full width, so more columns fit. Calendar and team chat share the space below."},
+   "it": {"name":"Bacheca sopra, giornata sotto","what":"La bacheca usa tutta la larghezza, così ci stanno più colonne. Sotto, calendario e chat del team."},
+   "screens": [{"left":0,"top":0,"width":1728,"height":1117,"primary":true}],
    "windows": [
-    {
-     "screen": 0,
-     "x": 0,
-     "y": 0,
-     "w": 1,
-     "h": 1,
-     "pages": [
-      {
-       "url": "https://news.ycombinator.com/",
-       "title": "Hacker News"
-      },
-      {
-       "url": "https://en.wikipedia.org/wiki/Systems_theory",
-       "title": "Systems theory"
-      },
-      {
-       "url": "https://arxiv.org/list/cs.HC/recent",
-       "title": "arXiv cs.HC"
-      }
-     ]
-    }
+    {"screen":0,"x":0,"y":0,"w":1,"h":0.6,"en":"Board · in front","it":"Bacheca · davanti","pages":[{"url":"https://trello.com/","title":"Trello"}]},
+    {"screen":0,"x":0,"y":0.6,"w":0.55,"h":0.4,"compact":true,"en":"Calendar · at a glance","it":"Calendario · a colpo d'occhio","pages":[{"url":"https://calendar.google.com/","title":"Google Calendar"}]},
+    {"screen":0,"x":0.55,"y":0.6,"w":0.45,"h":0.4,"compact":true,"en":"Team chat · at a glance","it":"Chat del team · a colpo d'occhio","pages":[{"url":"https://app.slack.com/client","title":"Slack"}]}
    ]
   },
   {
-   "id": "meeting-focus",
-   "job": "meet",
-   "en": {
-    "name": "Meeting focus",
-    "what": "Video call on the left two-thirds, shared notes and the agenda on the right."
-   },
-   "it": {
-    "name": "Riunione",
-    "what": "Videochiamata nei due terzi a sinistra, note condivise e agenda a destra."
-   },
-   "screens": [
-    {
-     "left": 0,
-     "top": 0,
-     "width": 1920,
-     "height": 1080,
-     "primary": true
-    }
-   ],
+   "id": "ticket-in-front", "job": "customer-support",
+   "en": {"name":"Ticket in front, answers beside","what":"The ticket gets half the screen. Ready answers beside it, translator and parcel tracking in the corner."},
+   "it": {"name":"Ticket davanti, risposte accanto","what":"Il ticket ha mezzo schermo. Accanto le risposte pronte, nell'angolo traduttore e spedizioni."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}],
    "windows": [
-    {
-     "screen": 0,
-     "x": 0,
-     "y": 0,
-     "w": 0.6667,
-     "h": 1,
-     "pages": [
-      {
-       "url": "https://meet.google.com/",
-       "title": "Meet"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.6667,
-     "y": 0,
-     "w": 0.3333,
-     "h": 1,
-     "pages": [
-      {
-       "url": "https://docs.google.com/document/u/0/",
-       "title": "Meeting notes"
-      },
-      {
-       "url": "https://calendar.google.com/",
-       "title": "Agenda"
-      }
-     ]
-    }
+    {"screen":0,"x":0,"y":0,"w":0.54,"h":1,"en":"Ticket · in front","it":"Ticket · davanti","pages":[{"url":"https://www.zendesk.com/login/","title":"Zendesk"}]},
+    {"screen":0,"x":0.54,"y":0,"w":0.46,"h":0.56,"en":"Ready answers · when needed","it":"Risposte pronte · quando serve","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"}]},
+    {"screen":0,"x":0.54,"y":0.56,"w":0.23,"h":0.44,"compact":true,"en":"Translator · when needed","it":"Traduttore · quando serve","pages":[{"url":"https://translate.google.com/","title":"Google Translate"}]},
+    {"screen":0,"x":0.77,"y":0.56,"w":0.23,"h":0.44,"compact":true,"en":"Parcels · when needed","it":"Spedizioni · quando serve","pages":[{"url":"https://www.17track.net/","title":"17TRACK"}]}
    ]
   },
   {
-   "id": "start-of-the-day",
-   "job": "day",
-   "en": {
-    "name": "Start of the day",
-    "what": "Claude Code in a large window with mail and calendar behind it, WhatsApp and Slack beside it. Let it open by itself on your screens and it is ready when Chrome starts."
-   },
-   "it": {
-    "name": "Inizio giornata",
-    "what": "Claude Code in una finestra grande, con posta e calendario dietro, WhatsApp e Slack a fianco. Fallo aprire da solo sui tuoi schermi ed è pronto quando parte Chrome."
-   },
-   "screens": [
-    {
-     "left": 0,
-     "top": 0,
-     "width": 1920,
-     "height": 1080,
-     "primary": true
-    }
-   ],
+   "id": "preparing-a-lesson", "job": "teaching",
+   "en": {"name":"Preparing a lesson","what":"Slides and lesson plan side by side. Below, three windows to pick a video, a picture and a quiz from."},
+   "it": {"name":"Preparare una lezione","what":"Slide e scaletta affiancate. Sotto, tre finestre da cui pescare un video, un'immagine e un quiz."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}],
    "windows": [
-    {
-     "screen": 0,
-     "x": 0,
-     "y": 0,
-     "w": 0.625,
-     "h": 1,
-     "pages": [
-      {
-       "url": "https://claude.ai/code",
-       "title": "Claude Code"
-      },
-      {
-       "url": "https://mail.google.com/",
-       "title": "Gmail"
-      },
-      {
-       "url": "https://calendar.google.com/",
-       "title": "Google Calendar"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.625,
-     "y": 0,
-     "w": 0.375,
-     "h": 0.5,
-     "compact": true,
-     "pages": [
-      {
-       "url": "https://web.whatsapp.com/",
-       "title": "WhatsApp"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.625,
-     "y": 0.5,
-     "w": 0.375,
-     "h": 0.5,
-     "compact": true,
-     "pages": [
-      {
-       "url": "https://app.slack.com/client",
-       "title": "Slack"
-      }
-     ]
-    }
+    {"screen":0,"x":0,"y":0,"w":0.5,"h":0.56,"en":"Slides · in front","it":"Slide · davanti","pages":[{"url":"https://docs.google.com/presentation/u/0/","title":"Google Slides"}]},
+    {"screen":0,"x":0.5,"y":0,"w":0.5,"h":0.56,"en":"Lesson plan · in front","it":"Scaletta · davanti","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"},{"url":"https://classroom.google.com/","title":"Google Classroom"}]},
+    {"screen":0,"x":0,"y":0.56,"w":0.3333,"h":0.44,"compact":true,"en":"Videos · when needed","it":"Video · quando serve","pages":[{"url":"https://www.youtube.com/","title":"YouTube"}]},
+    {"screen":0,"x":0.3333,"y":0.56,"w":0.3333,"h":0.44,"compact":true,"en":"Pictures · when needed","it":"Immagini · quando serve","pages":[{"url":"https://commons.wikimedia.org/","title":"Wikimedia Commons"}]},
+    {"screen":0,"x":0.6667,"y":0.56,"w":0.3333,"h":0.44,"compact":true,"en":"Quiz · when needed","it":"Quiz · quando serve","pages":[{"url":"https://create.kahoot.it/","title":"Kahoot!"}]}
    ]
   },
   {
-   "id": "markets-eight-windows",
-   "job": "markets",
-   "en": {
-    "name": "Markets, eight windows",
-    "what": "Four charts, a market map, news and the economic calendar in eight compact windows on one screen. Put your own symbols in, then press Update."
-   },
-   "it": {
-    "name": "Mercati, otto finestre",
-    "what": "Quattro grafici, una mappa del mercato, notizie e calendario economico in otto finestre compatte su un solo schermo. Metti i tuoi titoli, poi premi Aggiorna."
-   },
-   "screens": [
-    {
-     "left": 0,
-     "top": 0,
-     "width": 1920,
-     "height": 1080,
-     "primary": true
-    }
-   ],
+   "id": "call-under-the-webcam", "job": "video-meetings",
+   "en": {"name":"Call under the webcam","what":"The call sits top centre, so you look people in the eye. Notes below it, agenda and files at the sides."},
+   "it": {"name":"Chiamata sotto la webcam","what":"La chiamata sta in alto al centro: guardi le persone negli occhi. Sotto gli appunti, ai lati agenda e file."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}],
    "windows": [
-    {
-     "screen": 0,
-     "x": 0,
-     "y": 0,
-     "w": 0.25,
-     "h": 0.5,
-     "compact": true,
-     "pages": [
-      {
-       "url": "https://www.tradingview.com/chart/?symbol=SP%3ASPX",
-       "title": "S&P 500 - TradingView"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.25,
-     "y": 0,
-     "w": 0.25,
-     "h": 0.5,
-     "compact": true,
-     "pages": [
-      {
-       "url": "https://www.tradingview.com/chart/?symbol=NASDAQ%3ANDX",
-       "title": "Nasdaq 100 - TradingView"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.5,
-     "y": 0,
-     "w": 0.25,
-     "h": 0.5,
-     "compact": true,
-     "pages": [
-      {
-       "url": "https://www.tradingview.com/chart/?symbol=FX%3AEURUSD",
-       "title": "EUR/USD - TradingView"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.75,
-     "y": 0,
-     "w": 0.25,
-     "h": 0.5,
-     "compact": true,
-     "pages": [
-      {
-       "url": "https://www.tradingview.com/chart/?symbol=BITSTAMP%3ABTCUSD",
-       "title": "Bitcoin - TradingView"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0,
-     "y": 0.5,
-     "w": 0.25,
-     "h": 0.5,
-     "compact": true,
-     "pages": [
-      {
-       "url": "https://finviz.com/map.ashx",
-       "title": "Market map - Finviz"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.25,
-     "y": 0.5,
-     "w": 0.25,
-     "h": 0.5,
-     "compact": true,
-     "pages": [
-      {
-       "url": "https://finance.yahoo.com/",
-       "title": "Yahoo Finance"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.5,
-     "y": 0.5,
-     "w": 0.25,
-     "h": 0.5,
-     "compact": true,
-     "pages": [
-      {
-       "url": "https://www.investing.com/economic-calendar/",
-       "title": "Economic calendar - Investing.com"
-      }
-     ]
-    },
-    {
-     "screen": 0,
-     "x": 0.75,
-     "y": 0.5,
-     "w": 0.25,
-     "h": 0.5,
-     "compact": true,
-     "pages": [
-      {
-       "url": "https://www.cnbc.com/markets/",
-       "title": "Markets - CNBC"
-      }
-     ]
-    }
+    {"screen":0,"x":0.272,"y":0,"w":0.456,"h":0.5,"compact":true,"en":"Call · in front","it":"Chiamata · davanti","pages":[{"url":"https://meet.google.com/","title":"Google Meet"}]},
+    {"screen":0,"x":0.272,"y":0.5,"w":0.456,"h":0.5,"en":"Notes · in front","it":"Appunti · davanti","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"}]},
+    {"screen":0,"x":0,"y":0,"w":0.272,"h":1,"en":"Agenda · at a glance","it":"Agenda · a colpo d'occhio","pages":[{"url":"https://calendar.google.com/calendar/u/0/r/day","title":"Google Calendar"}]},
+    {"screen":0,"x":0.728,"y":0,"w":0.272,"h":1,"en":"Files · when needed","it":"File · quando serve","pages":[{"url":"https://drive.google.com/drive/my-drive","title":"Google Drive"}]}
+   ]
+  },
+  {
+   "id": "shop-in-four-windows", "job": "shop",
+   "en": {"name":"A shop in four windows","what":"Orders and stock are tables, so they get the wide windows. Marketplace and messages get the narrow ones."},
+   "it": {"name":"Il negozio in quattro finestre","what":"Ordini e magazzino sono tabelle: hanno le finestre larghe. Marketplace e messaggi hanno quelle strette."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.6,"h":0.56,"en":"Orders · in front","it":"Ordini · davanti","pages":[{"url":"https://admin.shopify.com/","title":"Shopify"}]},
+    {"screen":0,"x":0,"y":0.56,"w":0.4,"h":0.44,"compact":true,"en":"Messages · at a glance","it":"Messaggi · a colpo d'occhio","pages":[{"url":"https://web.whatsapp.com/","title":"WhatsApp"}]},
+    {"screen":0,"x":0.6,"y":0,"w":0.4,"h":0.56,"en":"Marketplace · at a glance","it":"Marketplace · a colpo d'occhio","pages":[{"url":"https://www.etsy.com/your/shops/me/dashboard","title":"Etsy"}]},
+    {"screen":0,"x":0.4,"y":0.56,"w":0.6,"h":0.44,"en":"Stock · when needed","it":"Magazzino · quando serve","pages":[{"url":"https://docs.google.com/spreadsheets/u/0/","title":"Google Sheets"},{"url":"https://www.17track.net/","title":"17TRACK"}]}
+   ]
+  },
+  {
+   "id": "post-and-watch", "job": "social-media",
+   "en": {"name":"Post in the centre, feeds around","what":"You prepare the post in the centre. Four networks at phone width show it as your followers see it."},
+   "it": {"name":"Pubblichi al centro, feed ai lati","what":"Al centro prepari il post. Ai lati quattro social, larghi come un telefono: li vedi come chi ti segue."},
+   "screens": [{"left":0,"top":0,"width":2560,"height":1440,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0.3,"y":0,"w":0.4,"h":1,"en":"The post · in front","it":"Il post · davanti","pages":[{"url":"https://business.facebook.com/","title":"Meta Business Suite"},{"url":"https://www.canva.com/","title":"Canva"}]},
+    {"screen":0,"x":0,"y":0,"w":0.15,"h":1,"compact":true,"en":"Instagram · at a glance","it":"Instagram · a colpo d'occhio","pages":[{"url":"https://www.instagram.com/","title":"Instagram"}]},
+    {"screen":0,"x":0.15,"y":0,"w":0.15,"h":1,"compact":true,"en":"TikTok · at a glance","it":"TikTok · a colpo d'occhio","pages":[{"url":"https://www.tiktok.com/","title":"TikTok"}]},
+    {"screen":0,"x":0.7,"y":0,"w":0.15,"h":1,"compact":true,"en":"X · at a glance","it":"X · a colpo d'occhio","pages":[{"url":"https://x.com/","title":"X"}]},
+    {"screen":0,"x":0.85,"y":0,"w":0.15,"h":1,"compact":true,"en":"LinkedIn · at a glance","it":"LinkedIn · a colpo d'occhio","pages":[{"url":"https://www.linkedin.com/","title":"LinkedIn"}]}
+   ]
+  },
+  {
+   "id": "ledger-and-four-checks", "job": "accounting",
+   "en": {"name":"Ledger above, four checks below","what":"The spreadsheet gets the full width. Below it invoices, VAT numbers, exchange rates and payments."},
+   "it": {"name":"Conti sopra, controlli sotto","what":"Il foglio di calcolo usa tutta la larghezza. Sotto: fatture, partite IVA, cambi e incassi."},
+   "screens": [{"left":0,"top":0,"width":2560,"height":1440,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":1,"h":0.6,"en":"Ledger · in front","it":"Registro · davanti","pages":[{"url":"https://docs.google.com/spreadsheets/u/0/","title":"Google Sheets"}]},
+    {"screen":0,"x":0,"y":0.6,"w":0.25,"h":0.4,"en":"Invoices · at a glance","it":"Fatture · a colpo d'occhio","pages":[{"url":"https://drive.google.com/drive/my-drive","title":"Google Drive"}]},
+    {"screen":0,"x":0.25,"y":0.6,"w":0.25,"h":0.4,"compact":true,"en":"VAT numbers · when needed","it":"Partite IVA · quando serve","pages":[{"url":"https://ec.europa.eu/taxation_customs/vies/","title":"VIES"}]},
+    {"screen":0,"x":0.5,"y":0.6,"w":0.25,"h":0.4,"compact":true,"en":"Exchange rates · when needed","it":"Cambi · quando serve","pages":[{"url":"https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html","title":"ECB exchange rates"}]},
+    {"screen":0,"x":0.75,"y":0.6,"w":0.25,"h":0.4,"en":"Payments · at a glance","it":"Incassi · a colpo d'occhio","pages":[{"url":"https://dashboard.stripe.com/","title":"Stripe"}]}
+   ]
+  },
+  {
+   "id": "design-and-references", "job": "design",
+   "en": {"name":"Design with references around","what":"Your design is the big window. Inspiration beside it; fonts, colours and photos in a row below."},
+   "it": {"name":"Progetto grande, spunti intorno","what":"Il tuo progetto è la finestra grande. Accanto le ispirazioni, sotto font, colori e foto."},
+   "screens": [{"left":0,"top":0,"width":2560,"height":1440,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.66,"h":0.64,"en":"Design · in front","it":"Progetto · davanti","pages":[{"url":"https://www.figma.com/files/","title":"Figma"}]},
+    {"screen":0,"x":0.66,"y":0,"w":0.34,"h":0.32,"compact":true,"en":"Inspiration · at a glance","it":"Ispirazione · a colpo d'occhio","pages":[{"url":"https://www.pinterest.com/","title":"Pinterest"}]},
+    {"screen":0,"x":0.66,"y":0.32,"w":0.34,"h":0.32,"compact":true,"en":"Portfolios · at a glance","it":"Portfolio · a colpo d'occhio","pages":[{"url":"https://www.behance.net/","title":"Behance"}]},
+    {"screen":0,"x":0,"y":0.64,"w":0.3333,"h":0.36,"compact":true,"en":"Fonts · when needed","it":"Font · quando serve","pages":[{"url":"https://fonts.google.com/","title":"Google Fonts"}]},
+    {"screen":0,"x":0.3333,"y":0.64,"w":0.3333,"h":0.36,"compact":true,"en":"Colours · when needed","it":"Colori · quando serve","pages":[{"url":"https://coolors.co/","title":"Coolors"}]},
+    {"screen":0,"x":0.6667,"y":0.64,"w":0.3333,"h":0.36,"compact":true,"en":"Photos · when needed","it":"Foto · quando serve","pages":[{"url":"https://unsplash.com/","title":"Unsplash"}]}
+   ]
+  },
+  {
+   "id": "every-page-its-shape", "job": "data-analysis",
+   "en": {"name":"Every page its own shape","what":"The notebook is in the centre. Charts and tables get wide windows, docs and lists get tall ones."},
+   "it": {"name":"A ogni pagina la sua forma","what":"Al centro il notebook. Grafici e tabelle hanno finestre larghe, documentazione ed elenchi finestre alte."},
+   "screens": [{"left":0,"top":0,"width":3072,"height":1728,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0.27,"y":0.26,"w":0.46,"h":0.48,"en":"Notebook · in front","it":"Notebook · davanti","pages":[{"url":"https://colab.research.google.com/","title":"Google Colab"}]},
+    {"screen":0,"x":0.27,"y":0.74,"w":0.73,"h":0.26,"en":"Table · at a glance","it":"Tabella · a colpo d'occhio","pages":[{"url":"https://docs.google.com/spreadsheets/u/0/","title":"Google Sheets"}]},
+    {"screen":0,"x":0.73,"y":0,"w":0.27,"h":0.74,"en":"Docs · when needed","it":"Documentazione · quando serve","pages":[{"url":"https://pandas.pydata.org/docs/","title":"pandas documentation"}]},
+    {"screen":0,"x":0,"y":0.26,"w":0.27,"h":0.74,"en":"Datasets · when needed","it":"Dataset · quando serve","pages":[{"url":"https://www.kaggle.com/datasets","title":"Kaggle datasets"}]},
+    {"screen":0,"x":0,"y":0,"w":0.73,"h":0.26,"compact":true,"en":"Trends · at a glance","it":"Tendenze · a colpo d'occhio","pages":[{"url":"https://trends.google.com/","title":"Google Trends"}]}
+   ]
+  },
+  {
+   "id": "chart-in-a-frame", "job": "trading",
+   "en": {"name":"One chart, eight windows around","what":"For a large 4K screen. The chart you trade sits in the centre, all you only watch runs around it."},
+   "it": {"name":"Un grafico, otto finestre intorno","what":"Per un 4K grande. Al centro il grafico su cui operi, intorno quello che tieni solo d'occhio."},
+   "screens": [{"left":0,"top":0,"width":3840,"height":2160,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0.25,"y":0.25,"w":0.5,"h":0.5,"en":"Your chart · in front","it":"Il tuo grafico · davanti","pages":[{"url":"https://www.tradingview.com/chart/?symbol=SP%3ASPX","title":"S&P 500 - TradingView"}]},
+    {"screen":0,"x":0,"y":0.25,"w":0.25,"h":0.5,"compact":true,"en":"News · at a glance","it":"Notizie · a colpo d'occhio","pages":[{"url":"https://www.cnbc.com/markets/","title":"Markets - CNBC"}]},
+    {"screen":0,"x":0.75,"y":0.25,"w":0.25,"h":0.5,"compact":true,"en":"Watchlist · at a glance","it":"Titoli seguiti · a colpo d'occhio","pages":[{"url":"https://finance.yahoo.com/","title":"Yahoo Finance"}]},
+    {"screen":0,"x":0.25,"y":0,"w":0.5,"h":0.25,"compact":true,"en":"Market map · at a glance","it":"Mercato · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/heatmap/stock/","title":"Stock heatmap - TradingView"}]},
+    {"screen":0,"x":0.25,"y":0.75,"w":0.5,"h":0.25,"compact":true,"en":"Events · at a glance","it":"Eventi · a colpo d'occhio","pages":[{"url":"https://www.investing.com/economic-calendar/","title":"Economic calendar - Investing.com"}]},
+    {"screen":0,"x":0,"y":0,"w":0.25,"h":0.25,"compact":true,"en":"Nasdaq · at a glance","it":"Nasdaq · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/symbols/NASDAQ-NDX/","title":"Nasdaq 100 - TradingView"}]},
+    {"screen":0,"x":0.75,"y":0,"w":0.25,"h":0.25,"compact":true,"en":"Volatility · at a glance","it":"Volatilità · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/symbols/TVC-VIX/","title":"VIX - TradingView"}]},
+    {"screen":0,"x":0,"y":0.75,"w":0.25,"h":0.25,"compact":true,"en":"Dollar · at a glance","it":"Dollaro · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/symbols/TVC-DXY/","title":"Dollar index - TradingView"}]},
+    {"screen":0,"x":0.75,"y":0.75,"w":0.25,"h":0.25,"compact":true,"en":"Bitcoin · at a glance","it":"Bitcoin · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/symbols/BTCUSD/","title":"Bitcoin - TradingView"}]}
+   ]
+  },
+  {
+   "id": "agent-in-the-centre", "job": "programming",
+   "en": {"name":"The coding agent in the centre","what":"You talk to the agent in the centre. Its pull requests on the left, docs and a second opinion on the right."},
+   "it": {"name":"L'agente AI al centro","what":"Al centro parli con l'agente che scrive codice. A sinistra le pull request, a destra documentazione e secondo parere."},
+   "screens": [{"left":0,"top":0,"width":3440,"height":1440,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0.25,"y":0,"w":0.5,"h":1,"en":"Agent · in front","it":"Agente · davanti","pages":[{"url":"https://claude.ai/code","title":"Claude Code"},{"url":"https://vscode.dev/","title":"VS Code"}]},
+    {"screen":0,"x":0,"y":0,"w":0.25,"h":0.5,"en":"Pull requests · at a glance","it":"Pull request · a colpo d'occhio","pages":[{"url":"https://github.com/pulls","title":"GitHub pull requests"}]},
+    {"screen":0,"x":0.75,"y":0,"w":0.25,"h":0.5,"en":"Docs · when needed","it":"Documentazione · quando serve","pages":[{"url":"https://developer.mozilla.org/","title":"MDN Web Docs"}]},
+    {"screen":0,"x":0,"y":0.5,"w":0.25,"h":0.5,"compact":true,"en":"Notifications · at a glance","it":"Notifiche · a colpo d'occhio","pages":[{"url":"https://github.com/notifications","title":"GitHub notifications"}]},
+    {"screen":0,"x":0.75,"y":0.5,"w":0.25,"h":0.5,"compact":true,"en":"Second opinion · when needed","it":"Secondo parere · quando serve","pages":[{"url":"https://chatgpt.com/","title":"ChatGPT"}]}
+   ]
+  },
+  {
+   "id": "two-versions", "job": "law",
+   "en": {"name":"Two versions of a contract","what":"Your version and theirs at the same size, side by side. The law and your notes stay on the left."},
+   "it": {"name":"Due versioni di un contratto","what":"La tua versione e la loro, affiancate e grandi uguali. A sinistra la legge e i tuoi appunti."},
+   "screens": [{"left":0,"top":0,"width":3440,"height":1440,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0.24,"y":0,"w":0.38,"h":1,"en":"Your version · in front","it":"La tua versione · davanti","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"}]},
+    {"screen":0,"x":0.62,"y":0,"w":0.38,"h":1,"en":"Their version · in front","it":"La loro versione · davanti","pages":[{"url":"https://drive.google.com/drive/my-drive","title":"Google Drive"}]},
+    {"screen":0,"x":0,"y":0,"w":0.24,"h":0.6,"en":"The law · when needed","it":"La legge · quando serve","pages":[{"url":"https://eur-lex.europa.eu/homepage.html","title":"EUR-Lex"}]},
+    {"screen":0,"x":0,"y":0.6,"w":0.24,"h":0.4,"compact":true,"en":"Notes · at a glance","it":"Appunti · a colpo d'occhio","pages":[{"url":"https://keep.google.com/","title":"Google Keep"}]}
+   ]
+  },
+  {
+   "id": "glossary-in-between", "job": "translation",
+   "en": {"name":"Glossary between two texts","what":"Source on the left, translation on the right. The dictionaries are in between, on the way of your eyes."},
+   "it": {"name":"Il glossario tra i due testi","what":"Originale a sinistra, traduzione a destra. I dizionari stanno in mezzo, dove passano gli occhi."},
+   "screens": [{"left":0,"top":0,"width":2560,"height":1080,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0.6,"y":0,"w":0.4,"h":1,"en":"Translation · in front","it":"Traduzione · davanti","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"}]},
+    {"screen":0,"x":0,"y":0,"w":0.4,"h":1,"en":"Source text · in front","it":"Originale · davanti","pages":[{"url":"https://drive.google.com/drive/my-drive","title":"Google Drive"}]},
+    {"screen":0,"x":0.4,"y":0,"w":0.2,"h":0.3333,"compact":true,"en":"Translator · when needed","it":"Traduttore · quando serve","pages":[{"url":"https://www.deepl.com/translator","title":"DeepL"}]},
+    {"screen":0,"x":0.4,"y":0.3333,"w":0.2,"h":0.3333,"compact":true,"en":"Examples · when needed","it":"Esempi · quando serve","pages":[{"url":"https://context.reverso.net/translation/","title":"Reverso Context"}]},
+    {"screen":0,"x":0.4,"y":0.6667,"w":0.2,"h":0.3333,"compact":true,"en":"Terms · when needed","it":"Termini · quando serve","pages":[{"url":"https://iate.europa.eu/","title":"IATE"}]}
+   ]
+  },
+  {
+   "id": "trading-on-49-inches", "job": "trading",
+   "en": {"name":"Trading on a 49 inch","what":"The main chart in the centre. Volatility, dollar and rates on the left; map, events and news on the right."},
+   "it": {"name":"Trading su un 49 pollici","what":"Il grafico principale al centro. A sinistra volatilità, dollaro e tassi; a destra mappa, eventi e notizie."},
+   "screens": [{"left":0,"top":0,"width":5120,"height":1440,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0.26,"y":0,"w":0.48,"h":1,"en":"Your chart · in front","it":"Il tuo grafico · davanti","pages":[{"url":"https://www.tradingview.com/chart/?symbol=SP%3ASPX","title":"S&P 500 - TradingView"}]},
+    {"screen":0,"x":0.74,"y":0.6667,"w":0.26,"h":0.3333,"compact":true,"en":"News · at a glance","it":"Notizie · a colpo d'occhio","pages":[{"url":"https://finance.yahoo.com/","title":"Yahoo Finance"}]},
+    {"screen":0,"x":0.74,"y":0.3333,"w":0.26,"h":0.3333,"compact":true,"en":"Events · at a glance","it":"Eventi · a colpo d'occhio","pages":[{"url":"https://www.investing.com/economic-calendar/","title":"Economic calendar - Investing.com"}]},
+    {"screen":0,"x":0.74,"y":0,"w":0.26,"h":0.3333,"compact":true,"en":"Market map · at a glance","it":"Mercato · a colpo d'occhio","pages":[{"url":"https://finviz.com/map.ashx","title":"Market map - Finviz"}]},
+    {"screen":0,"x":0,"y":0,"w":0.26,"h":0.3333,"compact":true,"en":"Volatility · at a glance","it":"Volatilità · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/symbols/TVC-VIX/","title":"VIX - TradingView"}]},
+    {"screen":0,"x":0,"y":0.3333,"w":0.26,"h":0.3333,"compact":true,"en":"Dollar · at a glance","it":"Dollaro · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/symbols/TVC-DXY/","title":"Dollar index - TradingView"}]},
+    {"screen":0,"x":0,"y":0.6667,"w":0.26,"h":0.3333,"compact":true,"en":"Rates · at a glance","it":"Tassi · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/symbols/TVC-US10Y/","title":"US 10 year yield - TradingView"}]}
+   ]
+  },
+  {
+   "id": "dispatch-desk", "job": "dispatch",
+   "en": {"name":"Dispatch desk on a 49 inch","what":"The map in the middle, orders and messages at its sides. Traffic and weather at the far end, for a glance."},
+   "it": {"name":"Centrale operativa su 49 pollici","what":"La mappa in mezzo, ordini e messaggi ai lati. In fondo traffico e meteo, per un'occhiata."},
+   "screens": [{"left":0,"top":0,"width":5120,"height":1440,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0.28,"y":0,"w":0.36,"h":1,"en":"Map · in front","it":"Mappa · davanti","pages":[{"url":"https://www.google.com/maps","title":"Google Maps"}]},
+    {"screen":0,"x":0,"y":0,"w":0.28,"h":1,"en":"Orders · in front","it":"Ordini · davanti","pages":[{"url":"https://docs.google.com/spreadsheets/u/0/","title":"Google Sheets"}]},
+    {"screen":0,"x":0.64,"y":0,"w":0.16,"h":1,"compact":true,"en":"Messages · at a glance","it":"Messaggi · a colpo d'occhio","pages":[{"url":"https://web.whatsapp.com/","title":"WhatsApp"}]},
+    {"screen":0,"x":0.8,"y":0,"w":0.2,"h":0.5,"compact":true,"en":"Traffic · at a glance","it":"Traffico · a colpo d'occhio","pages":[{"url":"https://www.waze.com/live-map/","title":"Waze live map"}]},
+    {"screen":0,"x":0.8,"y":0.5,"w":0.2,"h":0.5,"compact":true,"en":"Weather · at a glance","it":"Meteo · a colpo d'occhio","pages":[{"url":"https://www.windy.com/","title":"Windy"}]}
+   ]
+  },
+  {
+   "id": "one-whole-page", "job": "research",
+   "en": {"name":"One whole page, notes below","what":"For an upright monitor: a whole A4 page without scrolling, and your notes right under it."},
+   "it": {"name":"Una pagina intera, note sotto","what":"Per un monitor in verticale. Vedi un A4 intero senza scorrere, con le note subito sotto."},
+   "screens": [{"left":0,"top":0,"width":1080,"height":1920,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":1,"h":0.7,"en":"The page · in front","it":"La pagina · davanti","pages":[{"url":"https://arxiv.org/","title":"arXiv"},{"url":"https://scholar.google.com/","title":"Google Scholar"}]},
+    {"screen":0,"x":0,"y":0.7,"w":1,"h":0.3,"en":"Notes · in front","it":"Note · davanti","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"}]}
+   ]
+  },
+  {
+   "id": "three-phones", "job": "social-media",
+   "en": {"name":"Three phones and the planner","what":"Three apps at real phone size, to check vertical posts. Below them the planner where you schedule."},
+   "it": {"name":"Tre telefoni e il piano dei post","what":"Tre app a misura di telefono, per controllare i post verticali. Sotto, dove li programmi."},
+   "screens": [{"left":0,"top":0,"width":1080,"height":1920,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0.42,"w":1,"h":0.58,"en":"Planner · in front","it":"Piano dei post · davanti","pages":[{"url":"https://publish.buffer.com/","title":"Buffer"},{"url":"https://www.canva.com/","title":"Canva"}]},
+    {"screen":0,"x":0,"y":0,"w":0.3333,"h":0.42,"compact":true,"en":"Instagram · at a glance","it":"Instagram · a colpo d'occhio","pages":[{"url":"https://www.instagram.com/","title":"Instagram"}]},
+    {"screen":0,"x":0.3333,"y":0,"w":0.3333,"h":0.42,"compact":true,"en":"TikTok · at a glance","it":"TikTok · a colpo d'occhio","pages":[{"url":"https://www.tiktok.com/","title":"TikTok"}]},
+    {"screen":0,"x":0.6667,"y":0,"w":0.3333,"h":0.42,"compact":true,"en":"Shorts · at a glance","it":"Shorts · a colpo d'occhio","pages":[{"url":"https://www.youtube.com/shorts/","title":"YouTube Shorts"}]}
+   ]
+  },
+  {
+   "id": "tv-four-tiles", "job": "every-day", "tv": true,
+   "en": {"name":"Four big tiles on the TV","what":"Readable from the sofa or across the office: today's calendar, time, weather and traffic."},
+   "it": {"name":"Quattro riquadri sulla TV","what":"Si legge dal divano o dall'altra parte dell'ufficio: agenda di oggi, ora, meteo e traffico."},
+   "screens": [{"left":0,"top":0,"width":1280,"height":720,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.5,"h":0.5,"compact":true,"en":"Today · in front","it":"Oggi · davanti","pages":[{"url":"https://calendar.google.com/calendar/u/0/r/day","title":"Google Calendar"}]},
+    {"screen":0,"x":0.5,"y":0,"w":0.5,"h":0.5,"compact":true,"en":"Time · at a glance","it":"Ora · a colpo d'occhio","pages":[{"url":"https://time.is/","title":"Time.is"}]},
+    {"screen":0,"x":0,"y":0.5,"w":0.5,"h":0.5,"compact":true,"en":"Weather · at a glance","it":"Meteo · a colpo d'occhio","pages":[{"url":"https://weather.com/","title":"The Weather Channel"}]},
+    {"screen":0,"x":0.5,"y":0.5,"w":0.5,"h":0.5,"compact":true,"en":"Traffic · at a glance","it":"Traffico · a colpo d'occhio","pages":[{"url":"https://www.waze.com/live-map/","title":"Waze live map"}]}
+   ]
+  },
+  {
+   "id": "tv-status-wall", "job": "it-on-call", "tv": true,
+   "en": {"name":"Status wall on the TV","what":"The status pages of six services you depend on. From across the room the colour is enough."},
+   "it": {"name":"Stato dei servizi sulla TV","what":"Le pagine di stato di sei servizi da cui dipendi. Da lontano ti basta il colore."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.3333,"h":0.5,"compact":true,"en":"GitHub · at a glance","it":"GitHub · a colpo d'occhio","pages":[{"url":"https://www.githubstatus.com/","title":"GitHub Status"}]},
+    {"screen":0,"x":0.3333,"y":0,"w":0.3333,"h":0.5,"compact":true,"en":"Cloudflare · at a glance","it":"Cloudflare · a colpo d'occhio","pages":[{"url":"https://www.cloudflarestatus.com/","title":"Cloudflare Status"}]},
+    {"screen":0,"x":0.6667,"y":0,"w":0.3333,"h":0.5,"compact":true,"en":"AWS · at a glance","it":"AWS · a colpo d'occhio","pages":[{"url":"https://health.aws.amazon.com/health/status","title":"AWS Health"}]},
+    {"screen":0,"x":0,"y":0.5,"w":0.3333,"h":0.5,"compact":true,"en":"Google Cloud · at a glance","it":"Google Cloud · a colpo d'occhio","pages":[{"url":"https://status.cloud.google.com/","title":"Google Cloud status"}]},
+    {"screen":0,"x":0.3333,"y":0.5,"w":0.3333,"h":0.5,"compact":true,"en":"OpenAI · at a glance","it":"OpenAI · a colpo d'occhio","pages":[{"url":"https://status.openai.com/","title":"OpenAI Status"}]},
+    {"screen":0,"x":0.6667,"y":0.5,"w":0.3333,"h":0.5,"compact":true,"en":"Slack · at a glance","it":"Slack · a colpo d'occhio","pages":[{"url":"https://slack-status.com/","title":"Slack Status"}]}
+   ]
+  },
+  {
+   "id": "bar-under-the-monitor", "job": "streaming",
+   "en": {"name":"The bar under the monitor","what":"For a long, low second screen. Chat, live panel, alerts and music in a row; the main monitor stays free."},
+   "it": {"name":"La barra sotto il monitor","what":"Per un secondo schermo basso e lungo. Chat, diretta, avvisi e musica in fila; il monitor resta libero."},
+   "screens": [{"left":0,"top":0,"width":2560,"height":720,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.22,"h":1,"compact":true,"en":"Chat · in front","it":"Chat · davanti","pages":[{"url":"https://www.twitch.tv/popout/twitch/chat","title":"Twitch chat"}]},
+    {"screen":0,"x":0.22,"y":0,"w":0.34,"h":1,"compact":true,"en":"Live panel · at a glance","it":"Diretta · a colpo d'occhio","pages":[{"url":"https://dashboard.twitch.tv/","title":"Twitch dashboard"}]},
+    {"screen":0,"x":0.56,"y":0,"w":0.22,"h":0.5,"compact":true,"en":"Alerts · at a glance","it":"Avvisi · a colpo d'occhio","pages":[{"url":"https://dashboard.streamelements.com/","title":"StreamElements"}]},
+    {"screen":0,"x":0.56,"y":0.5,"w":0.22,"h":0.5,"compact":true,"en":"Time · at a glance","it":"Ora · a colpo d'occhio","pages":[{"url":"https://time.is/","title":"Time.is"}]},
+    {"screen":0,"x":0.78,"y":0,"w":0.22,"h":1,"compact":true,"en":"Music · when needed","it":"Musica · quando serve","pages":[{"url":"https://open.spotify.com/","title":"Spotify"}]}
+   ]
+  },
+  {
+   "id": "daily-planning", "job": "every-day",
+   "en": {"name":"Half and half","what":"The simplest one: calendar on the left, mail and to-do list on the right."},
+   "it": {"name":"Metà e metà","what":"Il più semplice: calendario a sinistra, posta e cose da fare a destra."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.5,"h":1,"en":"Calendar · at a glance","it":"Calendario · un'occhiata","pages":[{"url":"https://calendar.google.com/","title":"Calendar"}]},
+    {"screen":0,"x":0.5,"y":0,"w":0.5,"h":1,"en":"Mail and tasks · in front","it":"Posta e attività · davanti","pages":[{"url":"https://mail.google.com/","title":"Inbox"},{"url":"https://todoist.com/app","title":"Tasks"}]}
+   ]
+  },
+  {
+   "id": "start-of-the-day", "job": "every-day",
+   "en": {"name":"Start of the day","what":"Claude Code in front, mail and calendar behind it, WhatsApp and Slack beside. Let it open by itself."},
+   "it": {"name":"Inizio giornata","what":"Davanti Claude Code, dietro posta e calendario, a fianco WhatsApp e Slack. Fallo aprire da solo."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.625,"h":1,"en":"Work, mail, calendar · in front","it":"Lavoro, posta, calendario · davanti","pages":[{"url":"https://claude.ai/code","title":"Claude Code"},{"url":"https://mail.google.com/","title":"Gmail"},{"url":"https://calendar.google.com/","title":"Google Calendar"}]},
+    {"screen":0,"x":0.625,"y":0,"w":0.375,"h":0.5,"compact":true,"en":"WhatsApp · at a glance","it":"WhatsApp · un'occhiata","pages":[{"url":"https://web.whatsapp.com/","title":"WhatsApp"}]},
+    {"screen":0,"x":0.625,"y":0.5,"w":0.375,"h":0.5,"compact":true,"en":"Team chat · at a glance","it":"Chat del team · un'occhiata","pages":[{"url":"https://app.slack.com/client","title":"Slack"}]}
+   ]
+  },
+  {
+   "id": "meeting-focus", "job": "video-meetings",
+   "en": {"name":"Call and notes","what":"The call takes two thirds, shared notes and agenda the rest."},
+   "it": {"name":"Chiamata e appunti","what":"La chiamata prende due terzi, appunti condivisi e agenda il resto."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.6667,"h":1,"en":"Call · in front","it":"Chiamata · davanti","pages":[{"url":"https://meet.google.com/","title":"Meet"}]},
+    {"screen":0,"x":0.6667,"y":0,"w":0.3333,"h":1,"en":"Notes and agenda · at a glance","it":"Appunti e agenda · un'occhiata","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Meeting notes"},{"url":"https://calendar.google.com/","title":"Agenda"}]}
+   ]
+  },
+  {
+   "id": "markets-eight-windows", "job": "trading",
+   "en": {"name":"Eight markets at once","what":"Four charts, a market map, prices, events and news in eight small windows on one screen."},
+   "it": {"name":"Otto mercati insieme","what":"Quattro grafici, mappa del mercato, quotazioni, eventi e notizie in otto finestre piccole."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.25,"h":0.5,"compact":true,"en":"S&P 500 · in front","it":"S&P 500 · davanti","pages":[{"url":"https://www.tradingview.com/chart/?symbol=SP%3ASPX","title":"S&P 500 - TradingView"}]},
+    {"screen":0,"x":0.25,"y":0,"w":0.25,"h":0.5,"compact":true,"en":"Nasdaq 100","it":"Nasdaq 100","pages":[{"url":"https://www.tradingview.com/chart/?symbol=NASDAQ%3ANDX","title":"Nasdaq 100 - TradingView"}]},
+    {"screen":0,"x":0.5,"y":0,"w":0.25,"h":0.5,"compact":true,"en":"Euro and dollar","it":"Euro e dollaro","pages":[{"url":"https://www.tradingview.com/chart/?symbol=FX%3AEURUSD","title":"EUR/USD - TradingView"}]},
+    {"screen":0,"x":0.75,"y":0,"w":0.25,"h":0.5,"compact":true,"en":"Bitcoin","it":"Bitcoin","pages":[{"url":"https://www.tradingview.com/chart/?symbol=BITSTAMP%3ABTCUSD","title":"Bitcoin - TradingView"}]},
+    {"screen":0,"x":0,"y":0.5,"w":0.25,"h":0.5,"compact":true,"en":"Market map","it":"Mappa del mercato","pages":[{"url":"https://finviz.com/map.ashx","title":"Market map - Finviz"}]},
+    {"screen":0,"x":0.25,"y":0.5,"w":0.25,"h":0.5,"compact":true,"en":"Prices","it":"Quotazioni","pages":[{"url":"https://finance.yahoo.com/","title":"Yahoo Finance"}]},
+    {"screen":0,"x":0.5,"y":0.5,"w":0.25,"h":0.5,"compact":true,"en":"Economic calendar","it":"Calendario economico","pages":[{"url":"https://www.investing.com/economic-calendar/","title":"Economic calendar - Investing.com"}]},
+    {"screen":0,"x":0.75,"y":0.5,"w":0.25,"h":0.5,"compact":true,"en":"News","it":"Notizie","pages":[{"url":"https://www.cnbc.com/markets/","title":"Markets - CNBC"}]}
+   ]
+  },
+  {
+   "id": "interview", "job": "recruiting",
+   "en": {"name":"Interview: face and CV","what":"The call fills the laptop, where the camera is. CV, questions and profile are on the monitor."},
+   "it": {"name":"Colloquio: volto e curriculum","what":"La chiamata riempie il portatile, dove c'è la webcam. Sul monitor curriculum, domande e profilo."},
+   "screens": [{"left":0,"top":0,"width":1536,"height":864,"primary":true}, {"left":1536,"top":-216,"width":1920,"height":1080}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":1,"h":1,"compact":true,"en":"Call · in front","it":"Chiamata · davanti","pages":[{"url":"https://zoom.us/join","title":"Zoom"}]},
+    {"screen":1,"x":0,"y":0,"w":0.46,"h":1,"en":"CV · at a glance","it":"Curriculum · a colpo d'occhio","pages":[{"url":"https://drive.google.com/drive/my-drive","title":"Google Drive"}]},
+    {"screen":1,"x":0.46,"y":0,"w":0.54,"h":0.6,"en":"Questions · at a glance","it":"Domande · a colpo d'occhio","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"}]},
+    {"screen":1,"x":0.46,"y":0.6,"w":0.54,"h":0.4,"compact":true,"en":"Profile · when needed","it":"Profilo · quando serve","pages":[{"url":"https://www.linkedin.com/","title":"LinkedIn"}]}
+   ]
+  },
+  {
+   "id": "class-and-projector", "job": "teaching",
+   "en": {"name":"What the class sees, what you see","what":"Only the slides reach the projector, with no tabs in sight. Plan, class list and timer stay with you."},
+   "it": {"name":"Cosa vede la classe, cosa vedi tu","what":"Al proiettore arrivano solo le slide, senza tab in vista. Scaletta, registro e timer restano a te."},
+   "screens": [{"left":0,"top":0,"width":1536,"height":864,"primary":true}, {"left":1536,"top":0,"width":1920,"height":1080}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.6,"h":1,"en":"Lesson plan · in front","it":"Scaletta · davanti","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"}]},
+    {"screen":1,"x":0,"y":0,"w":1,"h":1,"compact":true,"en":"Slides · for the class","it":"Slide · per la classe","pages":[{"url":"https://docs.google.com/presentation/u/0/","title":"Google Slides"}]},
+    {"screen":0,"x":0.6,"y":0,"w":0.4,"h":0.5,"compact":true,"en":"Class list · when needed","it":"Registro · quando serve","pages":[{"url":"https://classroom.google.com/","title":"Google Classroom"}]},
+    {"screen":0,"x":0.6,"y":0.5,"w":0.4,"h":0.5,"compact":true,"en":"Timer · at a glance","it":"Timer · a colpo d'occhio","pages":[{"url":"https://www.timeanddate.com/timer/","title":"Timer"}]}
+   ]
+  },
+  {
+   "id": "code-on-the-monitor", "job": "programming",
+   "en": {"name":"Code on the monitor","what":"Editor and AI on the large monitor. Reviews and team chat wait on the laptop, out of the way."},
+   "it": {"name":"Il codice sul monitor","what":"Editor e AI sul monitor grande. Revisioni e chat del team aspettano sul portatile, senza disturbare."},
+   "screens": [{"left":0,"top":0,"width":1536,"height":864,"primary":true}, {"left":1536,"top":-576,"width":2560,"height":1440}],
+   "windows": [
+    {"screen":1,"x":0,"y":0,"w":0.62,"h":1,"en":"Editor · in front","it":"Editor · davanti","pages":[{"url":"https://vscode.dev/","title":"VS Code"},{"url":"https://github.com/","title":"GitHub"}]},
+    {"screen":1,"x":0.62,"y":0,"w":0.38,"h":1,"en":"AI chat · when needed","it":"Chat AI · quando serve","pages":[{"url":"https://claude.ai/new","title":"Claude"},{"url":"https://devdocs.io/","title":"DevDocs"}]},
+    {"screen":0,"x":0,"y":0,"w":0.5,"h":1,"en":"Reviews · at a glance","it":"Revisioni · a colpo d'occhio","pages":[{"url":"https://github.com/pulls","title":"GitHub pull requests"}]},
+    {"screen":0,"x":0.5,"y":0,"w":0.5,"h":1,"compact":true,"en":"Team chat · at a glance","it":"Chat del team · a colpo d'occhio","pages":[{"url":"https://app.slack.com/client","title":"Slack"}]}
+   ]
+  },
+  {
+   "id": "read-there-type-here", "job": "accounting",
+   "en": {"name":"Read on one, type on the other","what":"Invoice and bank statement side by side on the monitor. The ledger fills the laptop, under your hands."},
+   "it": {"name":"Leggi di là, scrivi di qua","what":"Fattura ed estratto conto affiancati sul monitor. Il registro riempie il portatile, sotto le mani."},
+   "screens": [{"left":0,"top":0,"width":1536,"height":864,"primary":true}, {"left":-192,"top":-1080,"width":1920,"height":1080}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":1,"h":1,"en":"Ledger · in front","it":"Registro · davanti","pages":[{"url":"https://excel.cloud.microsoft/","title":"Excel"}]},
+    {"screen":1,"x":0,"y":0,"w":0.5,"h":1,"en":"Invoice · in front","it":"Fattura · davanti","pages":[{"url":"https://onedrive.live.com/","title":"OneDrive"}]},
+    {"screen":1,"x":0.5,"y":0,"w":0.5,"h":1,"en":"Statement · at a glance","it":"Estratto conto · a colpo d'occhio","pages":[{"url":"https://www.paypal.com/signin","title":"PayPal"}]}
+   ]
+  },
+  {
+   "id": "map-and-orders", "job": "dispatch",
+   "en": {"name":"Big map, orders at hand","what":"Map, arrivals and weather on the large monitor. Orders and messages on the laptop, where you type."},
+   "it": {"name":"Mappa grande, ordini a portata","what":"Mappa, arrivi e meteo sul monitor grande. Ordini e messaggi sul portatile, dove scrivi."},
+   "screens": [{"left":0,"top":0,"width":1470,"height":956,"primary":true}, {"left":-545,"top":-1440,"width":2560,"height":1440}],
+   "windows": [
+    {"screen":1,"x":0,"y":0,"w":0.68,"h":1,"en":"Map · in front","it":"Mappa · davanti","pages":[{"url":"https://www.google.com/maps","title":"Google Maps"}]},
+    {"screen":0,"x":0,"y":0,"w":0.5,"h":1,"en":"Orders · in front","it":"Ordini · davanti","pages":[{"url":"https://docs.google.com/spreadsheets/u/0/","title":"Google Sheets"}]},
+    {"screen":0,"x":0.5,"y":0,"w":0.5,"h":1,"compact":true,"en":"Messages · at a glance","it":"Messaggi · a colpo d'occhio","pages":[{"url":"https://web.whatsapp.com/","title":"WhatsApp"}]},
+    {"screen":1,"x":0.68,"y":0,"w":0.32,"h":0.5,"compact":true,"en":"Arrivals · at a glance","it":"Arrivi · a colpo d'occhio","pages":[{"url":"https://www.flightradar24.com/","title":"Flightradar24"}]},
+    {"screen":1,"x":0.68,"y":0.5,"w":0.32,"h":0.5,"compact":true,"en":"Weather · at a glance","it":"Meteo · a colpo d'occhio","pages":[{"url":"https://www.windy.com/","title":"Windy"}]}
+   ]
+  },
+  {
+   "id": "board-and-the-day", "job": "project-management",
+   "en": {"name":"Board here, the day there","what":"The board fills one monitor. Calendar, team chat and the timeline share the other."},
+   "it": {"name":"Bacheca di qua, giornata di là","what":"La bacheca riempie un monitor. Calendario, chat del team e scadenze si dividono l'altro."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}, {"left":1920,"top":0,"width":1920,"height":1080}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":1,"h":1,"en":"Board · in front","it":"Bacheca · davanti","pages":[{"url":"https://app.asana.com/","title":"Asana"}]},
+    {"screen":1,"x":0,"y":0,"w":0.6,"h":0.56,"en":"Calendar · at a glance","it":"Calendario · a colpo d'occhio","pages":[{"url":"https://calendar.google.com/","title":"Google Calendar"}]},
+    {"screen":1,"x":0,"y":0.56,"w":1,"h":0.44,"en":"Timeline · when needed","it":"Scadenze · quando serve","pages":[{"url":"https://docs.google.com/spreadsheets/u/0/","title":"Google Sheets"}]},
+    {"screen":1,"x":0.6,"y":0,"w":0.4,"h":0.56,"compact":true,"en":"Team chat · at a glance","it":"Chat del team · a colpo d'occhio","pages":[{"url":"https://app.slack.com/client","title":"Slack"}]}
+   ]
+  },
+  {
+   "id": "customer-on-two-monitors", "job": "customer-support",
+   "en": {"name":"The customer on two monitors","what":"You answer on one monitor. The other shows who is writing: record, payments, service status, team."},
+   "it": {"name":"Il cliente su due monitor","what":"Su un monitor rispondi. Sull'altro vedi chi ti scrive: anagrafica, pagamenti, stato del servizio, team."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}, {"left":1920,"top":0,"width":1920,"height":1080}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.64,"h":1,"en":"Conversation · in front","it":"Conversazione · davanti","pages":[{"url":"https://www.zendesk.com/login/","title":"Zendesk"}]},
+    {"screen":0,"x":0.64,"y":0,"w":0.36,"h":1,"en":"Answers · when needed","it":"Risposte · quando serve","pages":[{"url":"https://app.notion.com/","title":"Notion"}]},
+    {"screen":1,"x":0,"y":0,"w":0.5,"h":0.5,"en":"Customer · at a glance","it":"Cliente · a colpo d'occhio","pages":[{"url":"https://app.hubspot.com/login","title":"HubSpot"}]},
+    {"screen":1,"x":0.5,"y":0,"w":0.5,"h":0.5,"en":"Payments · at a glance","it":"Pagamenti · a colpo d'occhio","pages":[{"url":"https://dashboard.stripe.com/","title":"Stripe"}]},
+    {"screen":1,"x":0,"y":0.5,"w":0.5,"h":0.5,"compact":true,"en":"Service status · at a glance","it":"Stato servizio · a colpo d'occhio","pages":[{"url":"https://www.cloudflarestatus.com/","title":"Cloudflare Status"}]},
+    {"screen":1,"x":0.5,"y":0.5,"w":0.5,"h":0.5,"compact":true,"en":"Team chat · at a glance","it":"Chat del team · a colpo d'occhio","pages":[{"url":"https://app.slack.com/client","title":"Slack"}]}
+   ]
+  },
+  {
+   "id": "code-and-upright-docs", "job": "programming",
+   "en": {"name":"Code wide, docs upright","what":"Editor and task on the main monitor. Docs, reviews and AI one above the other on the upright one."},
+   "it": {"name":"Codice largo, testi in verticale","what":"Editor e attività sul monitor principale. Su quello verticale, in colonna, documentazione, revisioni e AI."},
+   "screens": [{"left":0,"top":0,"width":2560,"height":1440,"primary":true}, {"left":2560,"top":-560,"width":1440,"height":2560}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.64,"h":1,"en":"Editor · in front","it":"Editor · davanti","pages":[{"url":"https://vscode.dev/","title":"VS Code"},{"url":"https://github.com/","title":"GitHub"}]},
+    {"screen":0,"x":0.64,"y":0,"w":0.36,"h":1,"en":"Task · at a glance","it":"Attività · a colpo d'occhio","pages":[{"url":"https://github.com/issues","title":"GitHub issues"}]},
+    {"screen":1,"x":0,"y":0,"w":1,"h":0.4,"en":"Docs · when needed","it":"Documentazione · quando serve","pages":[{"url":"https://devdocs.io/","title":"DevDocs"},{"url":"https://developer.mozilla.org/","title":"MDN Web Docs"}]},
+    {"screen":1,"x":0,"y":0.4,"w":1,"h":0.35,"en":"Reviews · at a glance","it":"Revisioni · a colpo d'occhio","pages":[{"url":"https://github.com/pulls","title":"GitHub pull requests"}]},
+    {"screen":1,"x":0,"y":0.75,"w":1,"h":0.25,"compact":true,"en":"AI chat · when needed","it":"Chat AI · quando serve","pages":[{"url":"https://claude.ai/new","title":"Claude"}]}
+   ]
+  },
+  {
+   "id": "law-upright", "job": "law",
+   "en": {"name":"Law upright, draft in front","what":"Laws and rulings on the upright monitor, as on paper. Your draft in front, case file and notes beside it."},
+   "it": {"name":"Legge in verticale, atto davanti","what":"Leggi e sentenze sul monitor verticale, come su carta. Davanti il tuo atto, accanto fascicolo e note."},
+   "screens": [{"left":0,"top":0,"width":2560,"height":1440,"primary":true}, {"left":-1440,"top":-560,"width":1440,"height":2560}],
+   "windows": [
+    {"screen":0,"x":0.24,"y":0,"w":0.46,"h":1,"en":"Draft · in front","it":"Atto · davanti","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"}]},
+    {"screen":1,"x":0,"y":0,"w":1,"h":0.62,"en":"The law · at a glance","it":"La legge · a colpo d'occhio","pages":[{"url":"https://eur-lex.europa.eu/homepage.html","title":"EUR-Lex"}]},
+    {"screen":0,"x":0.7,"y":0,"w":0.3,"h":1,"en":"Case file · at a glance","it":"Fascicolo · a colpo d'occhio","pages":[{"url":"https://drive.google.com/drive/my-drive","title":"Google Drive"}]},
+    {"screen":1,"x":0,"y":0.62,"w":1,"h":0.38,"en":"Rulings · when needed","it":"Sentenze · quando serve","pages":[{"url":"https://infocuria.curia.europa.eu/","title":"InfoCuria"}]},
+    {"screen":0,"x":0,"y":0,"w":0.24,"h":1,"compact":true,"en":"Notes · at a glance","it":"Note · a colpo d'occhio","pages":[{"url":"https://keep.google.com/","title":"Google Keep"}]}
+   ]
+  },
+  {
+   "id": "trading-on-three-monitors", "job": "trading",
+   "en": {"name":"Trading on three monitors","what":"The chart you trade is alone in the centre. Four markets on the left, news and events on the right."},
+   "it": {"name":"Trading su tre monitor","what":"Al centro, da solo, il grafico su cui operi. A sinistra quattro mercati, a destra notizie ed eventi."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}, {"left":-1920,"top":0,"width":1920,"height":1080}, {"left":1920,"top":0,"width":1920,"height":1080}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":1,"h":1,"en":"Your chart · in front","it":"Il tuo grafico · davanti","pages":[{"url":"https://www.tradingview.com/chart/?symbol=SP%3ASPX","title":"S&P 500 - TradingView"}]},
+    {"screen":2,"x":0,"y":0,"w":0.5,"h":1,"en":"News · at a glance","it":"Notizie · a colpo d'occhio","pages":[{"url":"https://www.cnbc.com/markets/","title":"Markets - CNBC"}]},
+    {"screen":2,"x":0.5,"y":0,"w":0.5,"h":0.5,"compact":true,"en":"Events · at a glance","it":"Eventi · a colpo d'occhio","pages":[{"url":"https://www.investing.com/economic-calendar/","title":"Economic calendar - Investing.com"}]},
+    {"screen":2,"x":0.5,"y":0.5,"w":0.5,"h":0.5,"compact":true,"en":"Market map · at a glance","it":"Mercato · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/heatmap/stock/","title":"Stock heatmap - TradingView"}]},
+    {"screen":1,"x":0,"y":0,"w":0.5,"h":0.5,"compact":true,"en":"Nasdaq · at a glance","it":"Nasdaq · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/symbols/NASDAQ-NDX/","title":"Nasdaq 100 - TradingView"}]},
+    {"screen":1,"x":0.5,"y":0,"w":0.5,"h":0.5,"compact":true,"en":"Futures · at a glance","it":"Future · a colpo d'occhio","pages":[{"url":"https://finviz.com/futures/charts","title":"Futures charts - Finviz"}]},
+    {"screen":1,"x":0,"y":0.5,"w":0.5,"h":0.5,"compact":true,"en":"Dollar · at a glance","it":"Dollaro · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/symbols/TVC-DXY/","title":"Dollar index - TradingView"}]},
+    {"screen":1,"x":0.5,"y":0.5,"w":0.5,"h":0.5,"compact":true,"en":"Bitcoin · at a glance","it":"Bitcoin · a colpo d'occhio","pages":[{"url":"https://www.tradingview.com/symbols/BTCUSD/","title":"Bitcoin - TradingView"}]}
+   ]
+  },
+  {
+   "id": "news-desk", "job": "news",
+   "en": {"name":"News desk on three monitors","what":"The article in the centre. Three news sources on the left; live video, trends and posts on the right."},
+   "it": {"name":"Redazione su tre monitor","what":"L'articolo al centro. A sinistra tre fonti, a destra diretta video, tendenze e social."},
+   "screens": [{"left":0,"top":0,"width":1920,"height":1080,"primary":true}, {"left":-1920,"top":0,"width":1920,"height":1080}, {"left":1920,"top":0,"width":1920,"height":1080}],
+   "windows": [
+    {"screen":0,"x":0,"y":0,"w":0.62,"h":1,"en":"Article · in front","it":"Articolo · davanti","pages":[{"url":"https://docs.google.com/document/u/0/","title":"Google Docs"}]},
+    {"screen":0,"x":0.62,"y":0,"w":0.38,"h":1,"en":"Pictures · when needed","it":"Immagini · quando serve","pages":[{"url":"https://drive.google.com/drive/my-drive","title":"Google Drive"}]},
+    {"screen":1,"x":0,"y":0,"w":0.3333,"h":1,"en":"Reuters · at a glance","it":"Reuters · a colpo d'occhio","pages":[{"url":"https://www.reuters.com/","title":"Reuters"}]},
+    {"screen":1,"x":0.3333,"y":0,"w":0.3333,"h":1,"en":"AP · at a glance","it":"AP · a colpo d'occhio","pages":[{"url":"https://apnews.com/","title":"AP News"}]},
+    {"screen":1,"x":0.6667,"y":0,"w":0.3333,"h":1,"en":"BBC · at a glance","it":"BBC · a colpo d'occhio","pages":[{"url":"https://www.bbc.com/news","title":"BBC News"}]},
+    {"screen":2,"x":0,"y":0,"w":0.62,"h":0.64,"compact":true,"en":"Live video · at a glance","it":"Diretta video · a colpo d'occhio","pages":[{"url":"https://www.youtube.com/","title":"YouTube"}]},
+    {"screen":2,"x":0,"y":0.64,"w":0.62,"h":0.36,"compact":true,"en":"Trends · at a glance","it":"Tendenze · a colpo d'occhio","pages":[{"url":"https://trends.google.com/","title":"Google Trends"}]},
+    {"screen":2,"x":0.62,"y":0,"w":0.38,"h":1,"compact":true,"en":"Posts · at a glance","it":"Social · a colpo d'occhio","pages":[{"url":"https://x.com/","title":"X"}]}
+   ]
+  },
+  {
+   "id": "laptop-and-two-monitors", "job": "every-day",
+   "en": {"name":"Laptop and two monitors","what":"With Microsoft 365. Only your work in front, mail and calendar beside it, Teams on the laptop with the camera."},
+   "it": {"name":"Portatile e due monitor","what":"Con Microsoft 365. Davanti solo il lavoro, accanto posta e calendario, Teams sul portatile con la webcam."},
+   "screens": [{"left":0,"top":0,"width":1536,"height":864,"primary":true}, {"left":1536,"top":-216,"width":1920,"height":1080}, {"left":3456,"top":-216,"width":1920,"height":1080}],
+   "windows": [
+    {"screen":1,"x":0,"y":0,"w":1,"h":1,"en":"Your work · in front","it":"Il tuo lavoro · davanti","pages":[{"url":"https://excel.cloud.microsoft/","title":"Excel"},{"url":"https://onedrive.live.com/","title":"OneDrive"}]},
+    {"screen":2,"x":0,"y":0,"w":0.58,"h":1,"en":"Mail · at a glance","it":"Posta · a colpo d'occhio","pages":[{"url":"https://outlook.cloud.microsoft/mail/","title":"Outlook"}]},
+    {"screen":2,"x":0.58,"y":0,"w":0.42,"h":1,"en":"Calendar · at a glance","it":"Calendario · a colpo d'occhio","pages":[{"url":"https://outlook.cloud.microsoft/calendar/","title":"Outlook calendar"}]},
+    {"screen":0,"x":0,"y":0,"w":1,"h":1,"compact":true,"en":"Team and calls · at a glance","it":"Team e chiamate · a colpo d'occhio","pages":[{"url":"https://teams.cloud.microsoft/","title":"Microsoft Teams"}]}
    ]
   }
  ]

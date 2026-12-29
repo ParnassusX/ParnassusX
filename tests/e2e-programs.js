@@ -15,7 +15,7 @@ main('Other programs', async () => {
   const extension = extensionCopy({
     'lib/config.js': text => text.replace("programsUrl: ''", "programsUrl: 'https://example.com/SashPrograms.exe'"),
     'background/programs.js': text => text.replace("os !== 'win'", "os === 'none'"),
-    'manifest.json': (text) => { const { optional_permissions: extra, ...rest } = JSON.parse(text); return JSON.stringify({ ...rest, permissions: [...rest.permissions, ...extra] }); },
+    'manifest.json': (text) => { const { optional_permissions: asked, ...rest } = JSON.parse(text); return JSON.stringify({ ...rest, permissions: [...rest.permissions, 'nativeMessaging'] }); },
   });
   const profile = temporaryFolder('wlm-programs-');
   const file = path.join(profile, 'helper-state.json');

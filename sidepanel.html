@@ -32,8 +32,16 @@
     </section>
 
     <section id="panel-library" class="tab-panel stack" role="tabpanel" aria-labelledby="tab-library" hidden>
+      <form id="describe" class="card stack">
+        <label class="card-title" for="sentence">Write how you want your windows</label>
+        <div class="row">
+          <input id="sentence" type="text" maxlength="300" autocomplete="off" placeholder="WhatsApp small on the right, Gmail large on the left">
+          <button id="draw" class="btn btn-primary" type="submit"></button>
+        </div>
+        <div id="drawn" class="stack" role="status"></div>
+      </form>
       <div class="row">
-        <p class="muted grow">Ready-made layouts, drawn on your screens.</p>
+        <p class="muted grow">Or choose a ready-made one.</p>
         <select id="job" aria-label="Kind of work"></select>
       </div>
       <div id="library-list" class="stack"></div>
@@ -105,9 +113,9 @@
 
       <div class="card">
         <h2 class="card-title">Keyboard shortcuts</h2>
-        <p class="muted">Ctrl+Shift+1, 2 and 3 (Command on Mac) apply the layout assigned to each slot. Assign slots from a layout's menu.</p>
+        <p class="muted">Three shortcuts can apply a layout. Choose the keys in Chrome, and the layout from its menu. There are none to begin with: they would take the same keys away from your sites.</p>
         <ul id="slot-list" class="slot-list"></ul>
-        <button id="shortcuts" class="btn btn-block" type="button">Change key bindings in Chrome</button>
+        <button id="shortcuts" class="btn btn-block" type="button">Choose the keys in Chrome</button>
       </div>
 
       <div class="card stack">
@@ -129,13 +137,16 @@
   <script src="lib/i18n.js"></script>
   <script src="locales/it.js"></script>
   <script src="lib/pages.js"></script>
+  <script src="lib/sites.js"></script>
   <script src="lib/programs.js"></script>
   <script src="lib/layout.js"></script>
   <script src="lib/shapes.js"></script>
+  <script src="lib/describe.js"></script>
   <script src="lib/preview.js"></script>
   <script src="lib/ui.js"></script>
   <script src="sidepanel-screens.js"></script>
   <script src="sidepanel-programs.js"></script>
+  <script src="sidepanel-library.js"></script>
   <script src="sidepanel.js"></script>
 </body>
 </html>

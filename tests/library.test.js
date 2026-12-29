@@ -87,9 +87,9 @@ test('pages are on the web, and a window without tabs has just one', () => {
 
 test('each is recognised on the screens it was drawn for', () => {
   for (const template of templates) {
-    const { displays } = SHAPES.asDrawn(template);
-    const found = SHAPES.fit(template, displays);
-    assert.ok(found && found.same, template.id);
+    const found = SHAPES.fit(template, SHAPES.asDrawn(template).displays);
+    assert.ok(found, template.id);
+    assert.equal(found.same, !template.tv, `${template.id}: one for a television is never said to be made for this screen`);
   }
 });
 

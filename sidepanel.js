@@ -9,7 +9,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const changeBanner = document.getElementById('change-banner');
   const undoBanner = document.getElementById('undo-banner');
   const screensBanner = document.getElementById('screens-banner');
-  const libraryList = document.getElementById('library-list');
   const fitToggle = document.getElementById('fit');
   const lazyToggle = document.getElementById('lazy');
   const themeSelect = document.getElementById('theme');
@@ -18,6 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let presets = {};
   let slots = {};
   let shortcutNames = [];
+  let shortcutKeys = ['', '', '']; // as chosen in Chrome
   let currentSignature = null;
   let screensNow = null; // the set of screens connected now, as the Screens tab knows it
   let programsOffered = false; // other programs can be part of a layout: only on Windows
@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById(panels[tab.dataset.tab]).hidden = !active;
     }
     if (name === 'presets') renderPresets();
-    if (name === 'library') renderLibrary();
+    if (name === 'library') LibraryTab.render();
     if (name === 'screens') ScreensTab.render();
     if (name === 'settings') renderSlots();
   }
@@ -100,9 +100,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---- Presets ------------------------------------------------------------
   async function loadPresets() {
-    const [presetResponse, displayResponse, slotResponse, screensResponse, offered] = await Promise.all([
-      send({ action: 'getPresets' }), send({ action: 'getDisplays' }), send({ action: 'getShortcutSlots' }), send({ action: 'getScreens' }), ProgramsBox.isOffered(),
+    const [presetResponse, displayResponse, slotResponse, screensResponse, offered, keys] = await Promise.all([
+      send({ action: 'getPresets' }), send({ action: 'getDisplays' }), send({ action: 'getShortcutSlots' }), send({ action: 'getScreens' }), ProgramsBox.isOffered(), UI.shortcutKeys(),
     ]);
+    shortcutKeys = keys;
     programsOffered = offered;
     if (presetResponse.status === 'success') presets = presetResponse.presets;
     if (displayResponse.status === 'success') currentSignature = displayResponse.signature;
@@ -146,6 +147,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const entry = presets[name];
     const changed = !entry.reference && currentSignature && WLM.displaySignature(entry.displays) !== currentSignature;
     const slot = slotOf(name);
+    const keys = slot && shortcutKeys[slot - 1];
     const menuItem = (iconName, label, onclick, { disabled = false, danger = false, current = false } = {}) => h('button', {
       type: 'button', role: 'menuitem', class: danger ? 'danger' : '', disabled,
       'aria-current': current ? 'true' : null,
@@ -186,7 +188,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         h('div', { class: 'preset-name-row' },
           h('span', { class: 'preset-name', title: name, text: name }),
           linked ? h('span', { class: 'badge', title: t('It opens when these screens connect or Chrome starts.'), text: t('By itself') }) : null,
-          slot ? h('span', { class: 'badge', title: t('Ctrl+Shift+{n} (Command+Shift+{n} on Mac)', { n: slot }), text: t('Shortcut {n}', { n: slot }) }) : null),
+          keys ? h('span', { class: 'badge', text: keys }) : null),
         h('div', { class: 'preset-meta', text: summaryLine(entry) }),
         h('div', { class: 'preset-meta', text: t('Saved {date}', { date: formatDate(entry.savedAt) }) + (entry.updatedAt !== entry.savedAt ? ' · ' + t('updated {date}', { date: formatDate(entry.updatedAt) }) : '') }),
         changed ? h('div', { class: 'flag', text: t('Screens differ: will be scaled') }) : null,
@@ -330,7 +332,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function setSlot(index, name) {
     const response = await send({ action: 'setShortcutSlot', index, presetName: name });
-    toast(response.message, response.success ? 'success' : 'error');
+    const noKeys = response.success && name && !shortcutKeys[index - 1];
+    toast(response.message, response.success ? 'success' : 'error', noKeys ? { label: t('Choose its keys'), onClick: UI.openShortcutSettings } : null);
     loadPresets();
   }
 
@@ -338,100 +341,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const captureButton = document.getElementById('capture');
   captureButton.replaceChildren(icon('plus'), t('Capture'));
   captureButton.addEventListener('click', captureNew);
-
-  // ---- Library ------------------------------------------------------------
-  // Ready-made layouts, described as parts of a screen: see lib/shapes.js. The
-  // ones made for the screens connected now come first, drawn on them.
-  const jobSelect = document.getElementById('job');
-  let library = null;
-
-  async function loadLibrary() {
-    if (library) return library;
-    try {
-      library = await (await fetch('library/templates.json')).json();
-    } catch (error) {
-      toast(t('Could not load the library: {error}', { error: error.message }), 'error');
-      return { jobs: {}, templates: [] };
-    }
-    const inLanguage = texts => texts[I18N.language()] || texts.en;
-    library.templates = library.templates.map(template => ({ ...template, ...inLanguage(template) }));
-    jobSelect.replaceChildren(h('option', { value: '', text: t('All kinds of work') }),
-      ...Object.entries(library.jobs).map(([job, texts]) => h('option', { value: job, text: inLanguage(texts) })));
-    return library;
-  }
-
-  function screenName(screen) {
-    const form = WLM_SHAPES.formOf(screen);
-    if (form === 'tall') return t('Upright monitor');
-    if (form === 'wide') return t('Ultrawide');
-    if (form === 'very-wide') return t('Super ultrawide');
-    return [t('Laptop'), t('Monitor'), t('Large monitor')][WLM_SHAPES.sizeOf(screen)];
-  }
-
-  // "Laptop + 2 × Monitor"
-  function screenNames(screens) {
-    const names = screens.map(screenName);
-    return [...new Set(names)].map((name) => {
-      const n = names.filter(other => other === name).length;
-      return n > 1 ? `${n} × ${name}` : name;
-    }).join(' + ');
-  }
-
-  async function renderLibrary() {
-    const [{ templates }, { displays }] = await Promise.all([loadLibrary(), send({ action: 'getDisplays' })]);
-    const items = templates.filter(({ job }) => !jobSelect.value || job === jobSelect.value)
-      .map(template => ({ template, fit: WLM_SHAPES.fit(template, displays) }))
-      .sort((a, b) => (b.fit ? b.fit.score : 0) - (a.fit ? a.fit.score : 0));
-    const cards = list => h('div', { class: 'library-grid' }, ...list.map(item => libraryCard(item, displays)));
-    const mine = items.filter(({ fit }) => fit && fit.same);
-    const close = items.filter(({ fit }) => fit && !fit.same);
-    const others = items.filter(({ fit }) => !fit);
-    libraryList.replaceChildren(...[
-      h('h2', { class: 'card-title', text: t('For your screens: {screens}', { screens: screenNames(displays.map(({ bounds }) => bounds)) }) }),
-      mine.length ? cards(mine) : h('p', { class: 'muted', text: t('Nothing made exactly for these. The ones below adapt.') }),
-      close.length ? h('h2', { class: 'card-title', text: t('They adapt to your screens') }) : null,
-      close.length ? cards(close) : null,
-      others.length ? h('details', { class: 'library-others' }, h('summary', { text: t('For other screens ({n})', { n: others.length }) }), cards(others)) : null,
-    ].filter(Boolean));
-  }
-
-  function libraryCard({ template, fit }, displays) {
-    const { name, what } = template;
-    // Drawn where the windows would go: on the screens of whoever is looking.
-    const layout = fit ? { ...WLM_SHAPES.place(template, fit.displays), displays } : WLM_SHAPES.asDrawn(template);
-    const roomy = layout.windows.filter(win => win.width >= WLM_SHAPES.MIN_ORDINARY_PX);
-    return h('article', { class: 'library-card', 'data-id': template.id },
-      preview(layout, { width: 340, height: 116 }),
-      h('div', { class: 'row' }, h('h3', { class: 'grow', text: name }), h('span', { class: 'badge', text: screenNames(template.screens) })),
-      h('p', { text: what }),
-      h('div', { class: 'preset-actions' },
-        fit && roomy.length > 1
-          ? h('button', { class: 'btn', type: 'button', title: t('Puts the windows open now into this shape. No page opens or closes.'), 'aria-label': t('Arrange my windows like {name}', { name }),
-              onclick: () => arrangeLike(name, layout.windows) }, icon('library'), t('Arrange my windows'))
-          : null,
-        h('button', { class: 'btn', type: 'button', title: t('With its example pages. Change them as you like.'), 'aria-label': t('Add {name} to my layouts', { name }),
-          onclick: () => addFromLibrary(name, layout, !fit) }, icon('plus'), t('Add'))));
-  }
-
-  // The windows open now, in the shape of a ready-made layout.
-  async function arrangeLike(name, places) {
-    const response = await send({ action: 'useShape', name, places, keepWindowId: await currentWindowId() });
-    toast(response.message, response.success ? 'success' : 'error', response.success ? { label: t('Undo'), onClick: undoLastApply } : null);
-    refreshApplyBanner();
-  }
-
-  // elsewhere: made for screens that are not here, so it is scaled wherever it is used.
-  async function addFromLibrary(name, layoutData, elsewhere) {
-    const response = await send({ action: 'installPreset', presetName: name, layoutData, reference: elsewhere });
-    if (!response.success) return toast(response.message, 'error');
-    await loadPresets();
-    toast(t('Added "{name}".', { name: response.name }), 'success', {
-      label: t('View'),
-      onClick: () => { highlightName = response.name; selectTab('presets'); },
-    });
-  }
-
-  jobSelect.addEventListener('change', renderLibrary);
 
   // ---- Settings -----------------------------------------------------------
   function applyTheme(value) {
@@ -459,9 +368,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     chrome.storage.sync.set({ theme: themeSelect.value });
     applyTheme(themeSelect.value);
   });
-  document.getElementById('shortcuts').addEventListener('click', () => {
-    chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
-  });
+  document.getElementById('shortcuts').addEventListener('click', UI.openShortcutSettings);
 
   // Version, and how to reach whoever makes it. Links appear once lib/config.js
   // has an address to point to.
@@ -480,7 +387,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     slotList.replaceChildren();
     [1, 2, 3].forEach((index, i) => {
       slotList.append(h('li', {},
-        h('kbd', { text: t('Ctrl+Shift+{n}', { n: index }) }),
+        h('kbd', { text: shortcutKeys[i] || t('no keys') }),
         h('span', { text: shortcutNames[i] ? ` → ${shortcutNames[i]}` : ' → ' + t('no layout yet') })));
     });
   }
@@ -549,6 +456,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   UI.initMenus();
   ScreensTab.init({ layoutNames: () => WLM.sortPresetNames(presets) });
+  LibraryTab.init({
+    undo: undoLastApply,
+    moved: refreshApplyBanner,
+    added: async (name) => {
+      await loadPresets();
+      toast(t('Added "{name}".', { name }), 'success', { label: t('View'), onClick: () => { highlightName = name; selectTab('presets'); } });
+    },
+  });
   loadSettings();
   renderAbout();
   refreshApplyBanner();

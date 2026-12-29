@@ -110,7 +110,14 @@ main('Interface', async () => {
     await panel.locator('.preset[data-name="Charlie"] details.menu summary').click(); await wait(150);
     await panel.locator('.preset[data-name="Charlie"] .menu-panel [role=menuitem]:has-text("Shortcut 2")').click();
     await wait(700);
-    check('assigning a shortcut shows a badge on the card', (await panel.locator('.preset[data-name="Charlie"] .badge').textContent()) === 'Shortcut 2');
+    check('a shortcut without keys is not shown as one, and the keys can be chosen', await panel.locator('.preset[data-name="Charlie"] .badge').count() === 0 && (await panel.locator('#toast button').textContent()) === 'Choose its keys');
+    // What the user does on chrome://extensions/shortcuts.
+    const keysPage = await ctx.newPage();
+    await keysPage.goto('chrome://extensions/shortcuts');
+    await keysPage.evaluate(id => new Promise(resolve => chrome.developerPrivate.updateExtensionCommand({ extensionId: id, commandName: 'apply-preset-2', keybinding: 'Ctrl+Shift+9' }, resolve)), browser.id);
+    await keysPage.close();
+    await panel.reload(); await wait(700);
+    check('once chosen, the keys are on the card', (await panel.locator('.preset[data-name="Charlie"] .badge').textContent()) === 'Ctrl+Shift+9', await panel.locator('.preset .badge').allTextContents());
     const shortcutResult = await sw.evaluate(() => runShortcut(1));
     check('shortcut 2 applies the assigned preset, not the second alphabetical one',
       shortcutResult.success && /"Charlie"/.test(shortcutResult.message), shortcutResult);
@@ -154,7 +161,7 @@ main('Interface', async () => {
 
     // ---- Library add offers a View action ----
     await panel.click('#tab-library'); await wait(300);
-    await panel.locator('.library-card button').first().click(); await wait(700);
+    await panel.locator('.library-card[data-id] button:has-text("Add")').first().click(); await wait(700);
     const toastAction = await panel.locator('#toast .toast-action').count();
     check('library add shows a View action', toastAction === 1, toastAction);
     await panel.locator('#toast .toast-action').click(); await wait(300);

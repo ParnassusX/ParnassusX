@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function renderQuick() {
-    const [response, slotResponse] = await Promise.all([send({ action: 'getPresets' }), send({ action: 'getShortcutSlots' })]);
+    const [response, slotResponse, keys] = await Promise.all([send({ action: 'getPresets' }), send({ action: 'getShortcutSlots' }), UI.shortcutKeys()]);
     quick.replaceChildren();
     if (response.status !== 'success') {
       quick.append(h('p', { class: 'muted', text: response.message || t('Could not load layouts.') }));
@@ -107,13 +107,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const targets = WLM.shortcutTargets(response.presets, slotResponse.slots || {});
     for (const name of names) {
       const entry = response.presets[name];
-      const slot = targets.indexOf(name);
+      const shortcut = keys[targets.indexOf(name)];
       quick.append(h('div', { class: 'quick-item' },
         preview(entry),
         h('div', { class: 'quick-body' },
           h('div', { class: 'preset-name-row' },
             h('span', { class: 'preset-name', title: name, text: name }),
-            slot !== -1 ? h('span', { class: 'badge badge-key', title: t('Ctrl+Shift+{n} (Command+Shift+{n} on Mac)', { n: slot + 1 }) }, icon('keyboard'), String(slot + 1)) : null),
+            shortcut ? h('span', { class: 'badge' }, shortcut) : null),
           h('div', { class: 'preset-meta', text: WLM.compactSummary(entry) })),
         h('button', { class: 'btn btn-primary', type: 'button', onclick: () => apply(name), 'aria-label': t('Apply {name}', { name }) }, icon('apply'), t('Apply')),
       ));

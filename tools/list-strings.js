@@ -7,7 +7,7 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const SCRIPTS = ['background.js', 'background/windows.js', 'background/programs.js', 'background/screens.js', 'background/license.js', 'background/consent.js',
-  'popup.js', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-programs.js', 'welcome.js',
+  'popup.js', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-programs.js', 'sidepanel-library.js', 'welcome.js',
   'lib/ui.js', 'lib/layout.js', 'lib/preview.js', 'lib/screens.js', 'lib/pro.js'];
 const PAGES = ['popup.html', 'sidepanel.html', 'welcome.html'];
 
