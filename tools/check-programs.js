@@ -1,0 +1,178 @@
+// Sash Programs on a real Windows, with real programs: Notepad on a file, a folder, the
+// character map (its size is fixed) and another browser. First spoken to directly, then
+// through the extension in Chrome. Needs Playwright. It installs itself for this user
+// and removes itself at the end; it closes only the windows it has opened.
+//   node tools/check-programs.js
+const { spawn, spawnSync, execFileSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { check, wait, until, desk, extensionCopy, temporaryFolder, main } = require('../tests/harness.js');
+const { build } = require('./build-programs.js');
+const TRIAL = require('./trial.js');
+
+const HOME = path.join(process.env.LOCALAPPDATA || '', 'Sash');
+const EXE = path.join(HOME, 'SashPrograms.exe');
+const powershell = script => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8' }).trim();
+
+// One question, one process, as Chrome does.
+function ask(message) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(EXE, [`chrome-extension://${TRIAL.ID}/`, '--parent-window=0'], { stdio: ['pipe', 'pipe', 'inherit'] });
+    const chunks = [];
+    child.stdout.on('data', data => chunks.push(data));
+    child.on('error', reject);
+    child.on('close', () => {
+      const all = Buffer.concat(chunks);
+      if (all.length < 4) return reject(new Error('no answer'));
+      resolve(JSON.parse(all.subarray(4, 4 + all.readUInt32LE(0)).toString('utf8')));
+    });
+    const body = Buffer.from(JSON.stringify(message));
+    const length = Buffer.alloc(4);
+    length.writeUInt32LE(body.length);
+    child.stdin.end(Buffer.concat([length, body]));
+  });
+}
+
+const near = (win, place, sizeToo = true) => Boolean(win) && Math.abs(win.x - place.x) < 0.006 && Math.abs(win.y - place.y) < 0.006 && (!sizeToo || (Math.abs(win.w - place.w) < 0.006 && Math.abs(win.h - place.h) < 0.006));
+const brief = win => win && { name: win.name, kind: win.kind, title: win.title, x: win.x, y: win.y, w: win.w, h: win.h, state: win.state };
+
+main('Sash Programs on Windows', async () => {
+  if (process.platform !== 'win32') { console.log('Only on Windows.'); return; }
+  const folder = temporaryFolder('sash-folder-');
+  const note = path.join(folder, 'shopping-list.txt');
+  fs.writeFileSync(note, 'milk\r\n');
+  const opened = [];
+  const open = (command, args = []) => { const child = spawn(command, args, { detached: true, stdio: 'ignore' }); child.on('error', error => console.log(`${command}: ${error.message}`)); opened.push(child.pid); return child.pid; };
+  const closeFolder = () => powershell(`$s = New-Object -ComObject Shell.Application; $s.Windows() | Where-Object { $_.LocationURL -like '*${path.basename(folder)}*' } | ForEach-Object { $_.Quit() }`);
+  const close = name => spawnSync('taskkill', ['/f', '/im', name]);
+
+  const exe = build();
+  check('it compiles with the compiler that comes with Windows', fs.existsSync(exe), exe);
+  const installed = spawnSync(exe, ['/quiet']);
+  const registered = powershell("(Get-ItemProperty 'HKCU:\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.sash.programs').'(default)'");
+  check('it installs itself for this user, where Chrome looks for it', installed.status === 0 && fs.existsSync(EXE) && fs.existsSync(registered), { status: installed.status, registered });
+  check('and answers only the extension', JSON.parse(fs.readFileSync(registered, 'utf8')).allowed_origins.join() === `chrome-extension://${TRIAL.ID}/`);
+
+  try {
+    // ---- What is open ----
+    open('notepad.exe', [note]);
+    open('charmap.exe');
+    open('explorer.exe', [folder]);
+    const started = Date.now();
+    const hello = await ask({ do: 'hello' });
+    const took = Date.now() - started;
+    check('it answers in less than two seconds', hello.ok && took < 2000, { took, hello });
+    console.log(`  first answer after ${took} ms; monitors: ${JSON.stringify(hello.monitors)}`);
+    const list = async () => (await ask({ do: 'list' })).windows;
+    const find = (windows, what) => windows.find(what);
+    const isNote = win => /shopping-list/.test(win.title) && win.kind !== 'folder';
+    const isMap = win => /charmap|character map/i.test(`${win.name} ${win.title}`);
+    const isFolder = win => win.kind === 'folder' && win.title.includes(path.basename(folder));
+    const windows = await until(list, all => [isNote, isMap, isFolder].every(what => all.some(what)), 20000, 500);
+    console.log('  seen:', JSON.stringify(windows.map(brief)));
+    check('it sees Notepad, the character map and the folder', [isNote, isMap, isFolder].every(what => windows.some(what)), windows.map(brief));
+    check('and not the desktop or the taskbar', !windows.some(win => /Program Manager/.test(win.title)), windows.map(brief));
+
+    // ---- Chosen, moved, put back ----
+    const chosen = [isNote, isMap, isFolder].map(what => find(windows, what));
+    const { programs } = await ask({ do: 'choose', windows: chosen.map(win => win.window) });
+    const kept = JSON.parse(fs.readFileSync(path.join(HOME, 'programs.json'), 'utf8'));
+    check('what is chosen is written down on this computer, with the way to start it', programs.length === 3 && programs.every(({ id }) => kept[id] && kept[id].start), kept);
+    console.log('  kept:', JSON.stringify(kept));
+    check('Notepad comes back with its file', kept[chosen[0].id].with.includes('shopping-list.txt'), kept[chosen[0].id]);
+    const { monitor } = chosen[0];
+    const places = [
+      { id: chosen[0].id, monitor, x: 0, y: 0, w: 0.5, h: 0.6, state: 'normal' },
+      { id: chosen[1].id, monitor, x: 0.1, y: 0.4, w: 0.4, h: 0.5, state: 'normal' },
+      { id: chosen[2].id, monitor, x: 0.5, y: 0.1, w: 0.5, h: 0.9, state: 'normal' },
+    ];
+    const moved = await ask({ do: 'open', programs: places, raise: true });
+    let now = await list();
+    check('each goes exactly to its place', near(find(now, isNote), places[0]) && near(find(now, isFolder), places[2]), { moved: moved.programs, now: now.map(brief) });
+    check('one with a fixed size keeps it', near(find(now, isMap), places[1], false) && Math.abs(find(now, isMap).w - chosen[1].w) < 0.006, brief(find(now, isMap)));
+    const again = await ask({ do: 'open', programs: places });
+    check('a second time there is nothing to do', again.programs.every(({ result }) => result === 'there') && (await list()).length === now.length, again.programs);
+    const back = await ask({ do: 'put', windows: moved.programs.filter(({ before }) => before).map(({ before }) => before) });
+    now = await list();
+    check('and all can go back where they were', back.moved === 3 && near(find(now, isNote), chosen[0]) && near(find(now, isFolder), chosen[2]), { was: chosen.map(brief), now: now.map(brief) });
+
+    // ---- Maximized and minimized ----
+    await ask({ do: 'open', programs: [{ ...places[0], state: 'maximized' }] });
+    now = await until(list, all => find(all, isNote).state === 'maximized', 3000);
+    check('a maximized place maximizes', find(now, isNote).state === 'maximized', brief(find(now, isNote)));
+    const small = await ask({ do: 'open', programs: [places[0]] });
+    now = await list();
+    check('and an ordinary one takes it back', near(find(now, isNote), places[0]) && small.programs[0].before.state === 'maximized', { small: small.programs, now: brief(find(now, isNote)) });
+
+    // ---- Closed, then started again ----
+    close('notepad.exe'); close('charmap.exe'); closeFolder();
+    await until(list, all => ![isNote, isMap, isFolder].some(what => all.some(what)), 8000, 400);
+    const since = Date.now();
+    const reopened = await ask({ do: 'open', programs: places, raise: true, seconds: 30 });
+    now = await list();
+    console.log(`  started again in ${Date.now() - since} ms:`, JSON.stringify(reopened.programs));
+    check('closed ones are started, in place, with their file and their folder', reopened.programs.every(({ result }) => result === 'started') && near(find(now, isNote), places[0]) && near(find(now, isFolder), places[2]) && near(find(now, isMap), places[1], false), { reopened: reopened.programs, now: now.map(brief) });
+
+    // ---- What it refuses ----
+    const strange = await ask({ do: 'open', programs: [{ id: 'C:\\Windows\\System32\\calc.exe', monitor, x: 0, y: 0, w: 1, h: 1, start: 'calc.exe' }, { id: '0123456789abcdef', monitor, x: 0, y: 0, w: 1, h: 1 }] });
+    check('it starts nothing that was not chosen here', strange.programs.every(({ result }) => result === 'unknown'), strange.programs);
+    check('it does not know other requests', (await ask({ do: 'run', path: 'calc.exe' })).ok === false);
+
+    // ---- Another browser ----
+    const edge = ["$env:ProgramFiles (x86)", process.env['ProgramFiles(x86)']].map(base => path.join(base || '', 'Microsoft', 'Edge', 'Application', 'msedge.exe')).find(file => fs.existsSync(file));
+    if (edge) {
+      open(edge, ['--no-first-run', '--no-default-browser-check', 'https://example.com/']);
+      const isEdge = win => /edge/i.test(win.name);
+      now = await until(list, all => all.some(isEdge), 20000, 500);
+      check('another browser is a program like the others', now.some(isEdge), now.map(brief));
+      const one = find(now, isEdge);
+      if (one) {
+        await ask({ do: 'choose', windows: [one.window] });
+        const place = { id: one.id, monitor, x: 0.2, y: 0.05, w: 0.7, h: 0.9, state: 'normal' };
+        await ask({ do: 'open', programs: [place] });
+        now = await list();
+        check('and goes to its place', near(find(now, isEdge), place), brief(find(now, isEdge)));
+        console.log('  Edge is kept as', JSON.stringify(JSON.parse(fs.readFileSync(path.join(HOME, 'programs.json'), 'utf8'))[one.id]));
+      }
+    }
+
+    // ---- In Chrome ----
+    const extension = extensionCopy({
+      'lib/config.js': text => text.replace("programsUrl: ''", "programsUrl: 'https://example.com/SashPrograms.exe'"),
+      'manifest.json': (text) => { const { optional_permissions: extra, ...rest } = JSON.parse(text); return JSON.stringify({ ...rest, key: TRIAL.KEY, permissions: [...rest.permissions, 'nativeMessaging'] }); },
+    });
+    const d = await desk({ extension, headed: true });
+    try {
+      await d.make('/mail', [0, 0, 700, 600]);
+      await wait(800);
+      await d.ask({ action: 'saveCurrentLayout', presetName: 'Work' });
+      const state = await d.ask({ action: 'getProgramsState' });
+      check('the extension finds it', state.state === 'ready', state);
+      const seen = (await d.ask({ action: 'listPrograms' })).windows || [];
+      check('the extension sees the other programs and not its own windows', seen.some(isNote) && seen.some(isFolder) && !seen.some(win => /\/mail|Sash|popup/.test(win.title)), seen.map(({ name, title }) => `${name}: ${title}`));
+      const mine = seen.filter(win => isNote(win) || isFolder(win));
+      await d.ask({ action: 'choosePrograms', presetName: 'Work', windows: mine.map(({ window }) => window), keep: [] });
+      const layout = (await d.ask({ action: 'getPresets' })).presets.Work;
+      check('they are in the layout', (layout.programs || []).length === 2, layout.programs);
+      close('notepad.exe'); closeFolder();
+      await until(list, all => ![isNote, isFolder].some(what => all.some(what)), 8000, 400);
+      const applied = await d.ask({ action: 'applyPreset', presetName: 'Work' });
+      const done = await d.ask({ action: 'programsDone' });
+      now = await list();
+      check('applying the layout opens them where they were', done.success && near(find(now, isNote), places[0]) && near(find(now, isFolder), places[2]), { applied, done, now: now.map(brief) });
+      await ask({ do: 'open', programs: [{ ...places[0], x: 0.3, y: 0.3 }] });
+      await d.ask({ action: 'applyPreset', presetName: 'Work' }); await d.ask({ action: 'programsDone' });
+      const undone = await d.ask({ action: 'undoLastApply' });
+      now = await list();
+      check('Undo puts back the one that had been moved', near(find(now, isNote), { ...places[0], x: 0.3, y: 0.3 }), { undone, now: brief(find(now, isNote)) });
+    } finally { await d.close(); }
+  } finally {
+    close('notepad.exe'); close('charmap.exe'); close('msedge.exe'); closeFolder();
+    spawnSync(EXE, ['/remove', '/quiet']);
+    const gone = await until(() => fs.existsSync(HOME), exists => !exists, 15000, 500);
+    const key = spawnSync('reg', ['query', 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.sash.programs']);
+    check('removed, it leaves nothing behind', !gone && key.status !== 0, { left: fs.existsSync(HOME) ? fs.readdirSync(HOME) : [], key: key.status });
+    void os;
+  }
+});

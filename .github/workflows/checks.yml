@@ -11,8 +11,10 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
 
+# A commit message with [only programs] runs just that job.
 jobs:
   checks:
+    if: "!contains(github.event.head_commit.message, '[only ')"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -44,6 +46,7 @@ jobs:
   # simulated monitors need a Chrome without windows, and on Windows that one closes
   # as soon as an extension asks for the screens.
   windows:
+    if: "!contains(github.event.head_commit.message, '[only ')"
     runs-on: windows-2025
     timeout-minutes: 15
     defaults:
@@ -78,7 +81,34 @@ jobs:
           CHROME_BIN: ''
         run: node tools/live-check.js reopen; node tools/live-check.js eight
 
+  # The program for Windows that opens other programs, with real ones.
+  programs:
+    if: "!contains(github.event.head_commit.message, '[only ') || contains(github.event.head_commit.message, '[only programs]')"
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Get the code
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: A browser for the tests
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
+          npx playwright install chromium
+      - name: Notepad, a folder, another browser, moved and opened again
+        env:
+          CHROME_BIN: ''
+        run: node tools/check-programs.js
+
   website:
+    if: "!contains(github.event.head_commit.message, '[only ')"
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
