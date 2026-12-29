@@ -228,7 +228,7 @@
   "Only a window with a single page can be compact.": "Solo una finestra con una pagina sola può essere compatta.",
   "Only positions and short fingerprints of the open pages are kept, on this computer. No address, no title.": "Si conservano solo le posizioni e brevi impronte delle pagine aperte, su questo computer. Nessun indirizzo, nessun titolo.",
   "Open \"{name}\" at a set time": "Apri \"{name}\" a un orario fisso",
-  "Open \"{name}\" from elsewhere": "Apri \"{name}\" da altrove",
+  "Open \"{name}\" from elsewhere": "Apri \"{name}\" da altri programmi",
   "Open a layout: write its name": "Apri un layout: scrivi il nome",
   "Open a new copy": "Apri una nuova copia",
   "Open at a set time…": "Apri a un orario fisso…",

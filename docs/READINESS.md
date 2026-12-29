@@ -84,4 +84,5 @@ Prima ancora: pacchetto identico due volte, centomila backup ostili respinti, co
 - L'estensione da sola sposta solo le finestre del browser.
 - Due postazioni con schermi della stessa misura nello stesso punto si distinguono solo se il sistema dice il nome del monitor. Su Windows spesso non lo dice.
 - I gruppi di schede in un layout non si conservano, solo le loro schede.
+- Con più profili di Chrome, un link o un comando apre il layout nel profilo usato per ultimo.
 - Su Linux serve X11: con Wayland Chrome non dice dove sono le sue finestre.

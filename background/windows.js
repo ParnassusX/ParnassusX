@@ -363,7 +363,7 @@ async function followTabs(tabs, outOfSight) {
   while (left.length && Date.now() < end) {
     const busy = left.some(tab => !tab.complete);
     if (busy) for (const tab of left) tab.since = Date.now();
-    await pause(busy ? 300 : 600);
+    await pause(300);
     const windows = await movableWindows();
     const front = new Set(windows.filter(win => win.focused).map(win => win.id));
     const now = new Map(windows.flatMap(win => win.tabs).map(tab => [tab.id, tab]));
@@ -386,18 +386,15 @@ function stillArriving(tab, now, front) {
   if (!now || now.active || now.splitViewId > -1) tab.unload = false; // closed, or in view
   if (!now) return false;
   if (!WLM.sanitizeUrl(now.url)) return true; // no page yet
-  const inUse = now.active && front.has(now.windowId);
-  const settled = () => Date.now() - tab.since >= SETTLED_MS;
   if (tab.at !== now.url) {
     tab.went.add(now.url);
-    // Settled and only now in front: it is there that somebody has just clicked.
-    if (tab.complete && inUse && (settled() || !(WLM_PAGES.isInside(tab.asked, now.url) || WLM_PAGES.isSignIn(now.url)))) return false;
+    if (tab.complete && now.active && front.has(now.windowId) && !WLM_PAGES.isInside(tab.asked, now.url) && !WLM_PAGES.isSignIn(now.url)) return false;
     Object.assign(tab, { at: now.url, since: Date.now() });
     tab.seen.add(now.url);
   }
   tab.complete = tab.complete || now.status === 'complete';
   if (tab.unload) return !tab.complete && (!now.title || now.url.includes(now.title));
-  return !tab.complete || !inUse || !settled();
+  return !tab.complete || Date.now() - tab.since < SETTLED_MS;
 }
 
 async function noteArrivals(tabs) {

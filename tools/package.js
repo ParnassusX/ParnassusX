@@ -125,7 +125,9 @@ function build() {
   const files = shippedFiles().map(name => ({ name, data: contents(name) }));
   files.find(file => file.name === 'manifest.json').data = Buffer.from(JSON.stringify(shippedManifest(), null, 2) + '\n');
   const dist = path.join(root, 'dist');
-  fs.rmSync(dist, { recursive: true, force: true });
+  // An old package could be uploaded by mistake. The trial stays: Chrome may be using it.
+  fs.mkdirSync(dist, { recursive: true });
+  for (const name of fs.readdirSync(dist)) if (name !== 'prova') fs.rmSync(path.join(dist, name), { recursive: true, force: true });
   for (const { name, data } of files) {
     const target = path.join(dist, 'extension', name);
     fs.mkdirSync(path.dirname(target), { recursive: true });
