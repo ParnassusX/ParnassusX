@@ -96,9 +96,10 @@ jobs:
         if: always()
         run: node tools/check-library-links.js
 
-  # The ready-made layouts on the real sites. By hand only: sites change, and a
-  # site that is down must not stop anything.
+  # The ready-made layouts on the real sites. Only when the commit message asks for
+  # it: sites change, and one that is down must not stop anything.
   real-sites:
+    if: contains(github.event.head_commit.message, '[real sites]')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

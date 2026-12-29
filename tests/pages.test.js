@@ -31,6 +31,13 @@ test('mail, calendar and chat are one of each, but two accounts are two', () => 
   assert.equal(close('https://app.slack.com/client/T1/C1', 'https://app.slack.com/client/T2/C1'), OTHER);
 });
 
+test('a page that reloads itself with something in the query is still that page', () => {
+  assert.ok(PAGES.isStill('https://map.test/map.ashx', 'https://map.test/map.ashx?t=1798500'));
+  assert.ok(PAGES.isStill('https://a.test/x/', 'https://a.test/x#part'));
+  assert.equal(PAGES.isStill('https://video.test/watch?v=1', 'https://video.test/watch?v=2'), false);
+  assert.equal(PAGES.isStill('https://a.test/', 'https://a.test/other'), false);
+});
+
 test('where an address has led is remembered as hashes, replaced, and never grows without end', () => {
   let stored = PAGES.learn(undefined, 'https://todo.test/app', 'https://app.todo.test/app/today');
   assert.doesNotMatch(JSON.stringify(stored), /todo/, 'no address is stored');

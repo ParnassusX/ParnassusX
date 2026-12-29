@@ -30,9 +30,10 @@ main('Ready-made layouts on the real sites', async () => {
       await d.monitors.unplug(DESK.left); await d.settled(1); await wait(1300);
       await d.monitors.plug(DESK); await wait(7000);
       check(`${id}: docked again, still one of each`, (await open()).length === wanted.length, (await open()).map(t => t.url || t.pending));
+      const before = await open();
       const undone = await d.ask({ action: 'undoLastApply' });
       await wait(1000);
-      check(`${id}: Undo closes all of it`, (await open()).length === 0, { message: undone.message, left: (await open()).map(t => t.url || t.pending) });
+      check(`${id}: Undo closes all of it`, (await open()).length === 0, { message: undone.message, left: await open(), busy: before.filter(t => t.pending) });
     } finally { await d.close(); }
   }
 });

@@ -400,8 +400,8 @@ async function takeBack({ before, opened }) {
   for (const { id, url, seen = [] } of opened.tabs) {
     const tab = await chrome.tabs.get(id).catch(() => null);
     if (!tab) continue;
-    const here = WLM.urlKey(tab.pendingUrl || tab.url || url);
-    if (here === WLM.urlKey(url) || seen.includes(WLM_PAGES.hash(here)) || arriving.has(id)) await chrome.tabs.remove(id).catch(() => {});
+    const here = tab.pendingUrl || tab.url || url;
+    if (WLM_PAGES.isStill(url, here) || seen.includes(WLM_PAGES.hash(WLM.urlKey(here))) || arriving.has(id)) await chrome.tabs.remove(id).catch(() => {});
     else stay++;
   }
 
