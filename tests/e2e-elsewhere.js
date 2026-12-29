@@ -33,6 +33,11 @@ main('From elsewhere', async () => {
     await stray.locator('#names button:has-text("Evening")').click();
     await until(open, now => now.includes('/film'));
     check('and one click opens one of them', (await open()).includes('/film'));
+    await page.evaluate(url => chrome.tabs.create({ url }).then(() => {}), address('0badc0de'));
+    const foreign = await until(() => ctx.pages().find(p => p.url().endsWith('#0badc0de')), Boolean);
+    const said = await until(() => foreign.locator('#said').textContent(), text => !/Opening/.test(text));
+    check('an address made in another Chrome profile says so', /another Chrome profile/.test(said), said);
+    await foreign.close();
 
     // ---- A web page may not ----
     const web1 = ctx.pages().find(p => p.url().endsWith('/mine'));

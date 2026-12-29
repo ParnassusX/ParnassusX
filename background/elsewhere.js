@@ -13,12 +13,18 @@ async function settled() {
   await screenQueue;
 }
 
-// what: the code of a layout, or its name for who writes the address by hand.
+const CODE = /^[0-9a-f]{8}$/;
+
+// what: the code of a layout, or its name for who writes the address by hand. Chrome opens
+// an address in the profile used last, which may be another one, with its own layouts.
 // Nothing is ever closed: a link may be opened by a program, with nobody watching.
 async function openByLink(what) {
   await settled();
-  const { codes = {} } = await chrome.storage.local.get('codes');
-  return applyPreset(Object.prototype.hasOwnProperty.call(codes, what) ? codes[what] : what, { behavior: 'arrange' });
+  const { codes = {}, presets = {} } = await chrome.storage.local.get(['codes', 'presets']);
+  const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+  const name = has(codes, what) ? codes[what] : what;
+  if (!has(presets, name) && CODE.test(what)) return { success: false, message: t('This address is for a layout that is not here: deleted, or of another Chrome profile.') };
+  return applyPreset(name, { behavior: 'arrange' });
 }
 
 // The code of every layout. Letters and digits only: in a .bat file or in a scheduled task
@@ -30,7 +36,7 @@ function getLinks() {
     const known = new Map(Object.entries(codes).map(([code, name]) => [name, code]));
     for (const name of Object.keys(presets)) {
       if (known.has(name)) continue;
-      const code = crypto.randomUUID().replace(/-/g, '').slice(0, 8);
+      const code = crypto.randomUUID().slice(0, 8);
       codes[code] = name;
       known.set(name, code);
     }

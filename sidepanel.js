@@ -385,6 +385,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         h('p', { text: t('Its address opens it from a bookmark, a script or a scheduled task. Nothing is closed, and no website can use it.') }),
         line(t('Address'), address(link)),
         onWindows ? line(t('Command, for a shortcut or a scheduled task'), command(link)) : null,
+        h('p', { class: 'muted small', text: t('With more than one Chrome profile, it opens in the one used last.') }),
         h('p', { text: t('Do you use an AI assistant that can run commands on this computer? Give it the list of your layouts.') }),
         h('div', { class: 'row' }, copy(t('Copy for the assistant'), briefing)),
         h('p', { class: 'muted small', text: t('In the address bar: write sash, press Tab or Space, then the name.') }),

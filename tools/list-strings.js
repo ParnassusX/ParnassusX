@@ -4,12 +4,13 @@
 // scripts and from the static text and attributes of the HTML pages.
 const fs = require('fs');
 const path = require('path');
+const { shippedFiles } = require('./package.js');
 
 const root = path.resolve(__dirname, '..');
-const SCRIPTS = ['background.js', 'background/windows.js', 'background/programs.js', 'background/screens.js', 'background/license.js', 'background/consent.js',
-  'popup.js', 'sidepanel.js', 'sidepanel-screens.js', 'sidepanel-programs.js', 'sidepanel-library.js', 'welcome.js',
-  'lib/ui.js', 'lib/layout.js', 'lib/preview.js', 'lib/screens.js', 'lib/pro.js'];
-const PAGES = ['popup.html', 'sidepanel.html', 'welcome.html'];
+// Whatever ships, with what will ship once Sash Programs can be downloaded.
+const files = shippedFiles({ programsUrl: 'x' });
+const SCRIPTS = files.filter(file => file.endsWith('.js') && !file.startsWith('locales/'));
+const PAGES = files.filter(file => file.endsWith('.html'));
 
 function unescape(raw) {
   return raw.replace(/\\(["'\\])/g, '$1');

@@ -65,6 +65,11 @@ main('Italian', async () => {
       const left = await leftovers(panel);
       check(`side panel (${tab}): no translatable English text is left`, left.length === 0, left);
     }
+    const which = await openPage('open.html');
+    await until(() => which.locator('#names button').count(), Boolean);
+    const leftOpen = await leftovers(which);
+    check('the page that opens a layout is Italian too', leftOpen.length === 0 && /Quale layout/.test(await which.locator('#said').textContent()), leftOpen);
+    await which.close();
     const fit = await panel.evaluate(() => {
       const tabs = document.querySelector('.tabs');
       document.body.style.width = '340px';
@@ -111,7 +116,7 @@ main('Italian', async () => {
     await welcome.click('#agree'); await until(() => welcome.locator('#automatic').isVisible(), Boolean);
     const welcomeText = await welcome.evaluate(visibleStrings);
     check('welcome page headline is Italian', welcomeText.includes("Le finestre tornano dov'erano."), welcomeText.slice(0, 5));
-    check('who has one screen is told where to start', await welcome.locator('#one-screen').isVisible() && /un solo schermo/.test(await welcome.locator('#one-screen').innerText()));
+    check('who has one screen is told where to start', await until(() => welcome.locator('#one-screen').isVisible(), Boolean) && /un solo schermo/.test(await welcome.locator('#one-screen').innerText()));
     const leftWelcome = await leftovers(welcome);
     check('welcome page: no translatable English text is left', leftWelcome.length === 0, leftWelcome);
     check('the document language is set', (await welcome.evaluate(() => document.documentElement.lang)) === 'it');

@@ -61,7 +61,6 @@ p { margin: 0; }
 
 /* ---- Motion ---- */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 @keyframes snap { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .card, .preset, .quick-item, .banner, .empty { animation: rise 260ms var(--ease-out) both; }
@@ -69,7 +68,7 @@ p { margin: 0; }
 .preset:nth-child(3), .quick-item:nth-child(3) { animation-delay: 80ms; }
 .preset:nth-child(n+4), .quick-item:nth-child(n+4) { animation-delay: 110ms; }
 .tab-panel:not([hidden]) { animation: fade 180ms ease both; }
-.toast { animation: drop 200ms var(--ease-out) both; }
+.toast { animation: rise 200ms var(--ease-out) both; }
 dialog[open] { animation: rise 180ms var(--ease-out) both; }
 dialog::backdrop { animation: fade 180ms ease both; }
 
@@ -134,7 +133,7 @@ input[type="text"]:focus, input[type="search"]:focus, input[type="time"]:focus {
 .stack { display: flex; flex-direction: column; gap: 8px; }
 
 .toast {
-  position: fixed; left: 12px; right: 12px; top: 12px;
+  position: fixed; left: 12px; right: 12px; bottom: 12px; /* the top has the tabs and Undo */
   display: flex; align-items: center; gap: 10px;
   padding: 10px 12px; border-radius: 10px; font-weight: 550;
   box-shadow: var(--shadow-lift); z-index: 10;
