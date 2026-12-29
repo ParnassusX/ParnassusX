@@ -272,7 +272,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function choosePrograms(name) {
-    if (await ProgramsBox.choose(name, presets[name])) loadPresets();
+    if (presets[name] && await ProgramsBox.choose(name, presets[name])) loadPresets();
   }
 
   async function undoLastApply() {
@@ -467,5 +467,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   loadSettings();
   renderAbout();
   refreshApplyBanner();
-  loadPresets().then(openRequestedTab);
+  await loadPresets();
+  openRequestedTab();
+  // Back from the restart that follows Chrome's permission: see background/programs.js.
+  const goOnWith = new URLSearchParams(location.search).get('programs');
+  if (goOnWith) choosePrograms(goOnWith);
 });

@@ -131,7 +131,7 @@ async function applyPreset(presetName, { keepWindowId, behavior, raise, gentle, 
     raise,
   });
   if (!result.success) return result;
-  if (layout.programs) startPrograms(layout, presetName, { fit: settings.fitToScreens });
+  if (layout.programs) startPrograms(layout, presetName, { fit: settings.fitToScreens, raise: !gentle });
 
   claimWindows(presetName, result.filled).catch(() => {}); // not waited for: this may run inside its queue
   updatePresetStore(p => WLM.markUsed(p, presetName, Date.now())).catch(() => {});
@@ -309,6 +309,8 @@ function dispatch(request) {
       return arrangeOpen(Array.isArray(request.places) ? request.places.slice(0, 40) : [], { name: String(request.name || '').slice(0, 100), keepWindowId: request.keepWindowId });
     case 'getProgramsState':
       return programsState();
+    case 'programsAllowed':
+      return programsAllowed(String(request.presetName || ''));
     case 'listPrograms':
       return openPrograms().then(windows => ({ windows }));
     case 'choosePrograms':

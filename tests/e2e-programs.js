@@ -2,48 +2,17 @@
 // stands in for the program for Windows, so the monitors can be simulated; the real
 // one is tried by tools/check-programs.js.
 //   node tests/e2e-programs.js    (headless: needs no display; not on Windows)
-const fs = require('fs');
-const path = require('path');
 const { check, wait, until, desk, extensionCopy, temporaryFolder, main } = require('./harness.js');
-
-const WHATSAPP = '00000000000000aa';
-const SLACK = '00000000000000bb';
-const NOTES = '00000000000000cc';
+const { standIn, OFFERED, WHATSAPP, SLACK, NOTES } = require('./fake/programs.js');
 
 main('Other programs', async () => {
   // The permission is given from the start: Chrome's own question cannot be clicked.
   const extension = extensionCopy({
-    'lib/config.js': text => text.replace("programsUrl: ''", "programsUrl: 'https://example.com/SashPrograms.exe'"),
-    'background/programs.js': text => text.replace("os !== 'win'", "os === 'none'"),
+    ...OFFERED,
     'manifest.json': (text) => { const { optional_permissions: asked, ...rest } = JSON.parse(text); return JSON.stringify({ ...rest, permissions: [...rest.permissions, 'nativeMessaging'] }); },
   });
   const profile = temporaryFolder('wlm-programs-');
-  const file = path.join(profile, 'helper-state.json');
-  const helper = {
-    read: () => JSON.parse(fs.readFileSync(file, 'utf8')),
-    write: change => fs.writeFileSync(file, JSON.stringify({ ...helper.read(), ...change })),
-    asked: what => helper.read().asked.filter(message => message.do === what),
-    window: id => helper.read().windows.find(win => win.id === id),
-  };
-  // In real pixels: a laptop at 100% and a monitor on its right, like the harness's desk.
-  fs.writeFileSync(file, JSON.stringify({
-    asked: [], known: {}, results: {},
-    monitors: [
-      { name: 'D1', primary: true, scale: 1, left: 0, top: 0, width: 1920, height: 1080 },
-      { name: 'D2', primary: false, scale: 2, left: 1920, top: 0, width: 5120, height: 2880 },
-    ],
-    windows: [
-      { window: '101', id: WHATSAPP, name: 'WhatsApp', kind: 'app', title: 'WhatsApp', monitor: 'D2', x: 0.75, y: 0, w: 0.25, h: 1, state: 'normal' },
-      { window: '102', id: SLACK, name: 'Slack', kind: 'program', title: 'general', monitor: 'D1', x: 0, y: 0, w: 1, h: 1, state: 'maximized' },
-    ],
-  }));
-  const install = (id) => {
-    const folder = path.join(profile, 'NativeMessagingHosts');
-    fs.mkdirSync(folder, { recursive: true });
-    const starter = path.join(profile, 'helper.sh');
-    fs.writeFileSync(starter, `#!/bin/sh\nexec "${process.execPath}" "${path.join(__dirname, 'fake', 'programs-helper.js')}" "${file}"\n`, { mode: 0o755 });
-    fs.writeFileSync(path.join(folder, 'com.sash.programs.json'), JSON.stringify({ name: 'com.sash.programs', description: 'test', path: starter, type: 'stdio', allowed_origins: [`chrome-extension://${id}/`] }));
-  };
+  const helper = standIn(profile);
 
   const d = await desk({ extension, profile });
   try {
@@ -61,13 +30,14 @@ main('Other programs', async () => {
     const steps = await dialog.innerText();
     check('without the program the steps are shown, with what it sees', /sees which programs have a window/.test(steps) && /nothing leaves this computer/.test(steps), steps);
     check('the download points where the configuration says', await dialog.locator('#programs-download').getAttribute('href') === 'https://example.com/SashPrograms.exe');
-    install(d.id);
+    helper.install(d.id);
     await until(() => dialog.locator('.program-list').count(), n => n === 1, 10000);
-    check('once it is installed the list comes by itself', await dialog.locator('.program-list .choice').count() === 2, await dialog.innerText());
+    check('once it is installed the list comes by itself', await dialog.locator('.program-list .choice').count() === 3, await dialog.innerText());
 
     // ---- Choosing ----
     const listed = await dialog.innerText();
     check('programs are listed with their window, without those of this browser', /WhatsApp/.test(listed) && /Slack/.test(listed) && !/mail/.test(listed), listed);
+    check('one that Windows does not let anybody move cannot be chosen', await dialog.locator('.choice', { hasText: 'Registry Editor' }).locator('input').isDisabled());
     await dialog.locator('.choice', { hasText: 'WhatsApp' }).locator('input').check();
     await dialog.locator('#programs-save').click();
     await until(() => dialog.count(), n => n === 0);

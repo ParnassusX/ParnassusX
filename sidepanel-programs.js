@@ -18,9 +18,11 @@ const ProgramsBox = (() => {
 
   const cancel = close => h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => close(false), text: t('Cancel') });
 
-  // What it does and what it sees, said before anything is asked. Then two steps; the
-  // second ends by itself when the program answers.
-  function turnOn() {
+  // What it does and what it sees, said before anything is asked. Then two steps. After
+  // the first the extension starts again and comes back here (background/programs.js);
+  // the second ends by itself when the program answers.
+  const PATIENCE_MS = 60000;
+  function turnOn(name) {
     return open(t('Other programs in a layout'), async (body, close, isOpen) => {
       const allow = h('button', { class: 'btn btn-primary', type: 'button', id: 'programs-allow', text: t('Allow Chrome to talk to it') });
       const download = h('a', { class: 'btn', id: 'programs-download', href: WLM_CONFIG.programsUrl, target: '_blank', rel: 'noreferrer' }, icon('download'), t('Download Sash Programs'));
@@ -32,14 +34,19 @@ const ProgramsBox = (() => {
         h('p', { class: 'muted small', text: t('Then open the file. Windows may say that it does not know it: More info, then Run anyway.') }),
         waiting,
         h('div', { class: 'dialog-actions' }, cancel(close)));
+      const since = Date.now();
       const show = async () => {
         const { state } = await send({ action: 'getProgramsState' });
         if (state === 'ready') return close(true);
         allow.disabled = state !== 'ask';
         allow.textContent = state === 'ask' ? t('Allow Chrome to talk to it') : t('Allowed');
-        waiting.textContent = state === 'missing' ? t('Waiting for Sash Programs…') : '';
+        waiting.textContent = state !== 'missing' ? ''
+          : Date.now() - since < PATIENCE_MS ? t('Waiting for Sash Programs…')
+            : t('Still nothing. If Windows did not let you open the file, Smart App Control is on: it blocks programs it does not know, and there is no exception for one.');
       };
-      allow.addEventListener('click', async () => { await chrome.permissions.request({ permissions: ['nativeMessaging'] }).catch(() => false); show(); });
+      allow.addEventListener('click', async () => {
+        if (await chrome.permissions.request({ permissions: ['nativeMessaging'] }).catch(() => false)) send({ action: 'programsAllowed', presetName: name });
+      });
       while (isOpen()) { await show(); await new Promise(resolve => setTimeout(resolve, 1500)); }
     });
   }
@@ -57,8 +64,8 @@ const ProgramsBox = (() => {
       });
       for (const win of mine) rows.push({ win, checked: true, detail: t('not open now') });
       const boxes = rows.map(({ win, checked, detail }) => {
-        const box = h('input', { type: 'checkbox', checked, value: win.window || win.id });
-        return { win, box, row: h('label', { class: 'choice' }, box, h('span', {}, h('strong', { text: win.name }), h('small', { text: detail }))) };
+        const box = h('input', { type: 'checkbox', checked: checked && !win.refused, disabled: win.refused, value: win.window || win.id });
+        return { win, box, row: h('label', { class: 'choice' }, box, h('span', {}, h('strong', { text: win.name }), h('small', { text: win.refused ? t('runs as administrator, so it cannot be moved') : detail }))) };
       });
       const save = h('button', { class: 'btn btn-primary', type: 'button', id: 'programs-save', text: t('Save') });
       save.addEventListener('click', async () => {
@@ -79,7 +86,7 @@ const ProgramsBox = (() => {
   // Returns whether something has changed.
   async function choose(name, entry) {
     const { state } = await send({ action: 'getProgramsState' });
-    if (state !== 'ready' && !await turnOn()) return false;
+    if (state !== 'ready' && !await turnOn(name)) return false;
     return list(name, entry);
   }
 

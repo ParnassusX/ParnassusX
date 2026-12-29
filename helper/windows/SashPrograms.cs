@@ -103,7 +103,6 @@ static class Host {
         case "choose": return Reply("programs", Desk.Choose(message.List("windows")));
         case "open": return Reply("programs", Desk.Open(message.Items("programs"), message.Flag("raise"), message.Number("seconds", 40)));
         case "put": return Reply("moved", Desk.PutBack(message.Items("windows")));
-        case "forget": return Reply("left", Catalogue.Keep(message.List("keep")));
         default: return Failure("unknown request");
       }
     } catch (Exception error) {
@@ -216,6 +215,23 @@ class Window {
   public IntPtr Handle;
   public string Title;
   public How How; // how to start its program, null when nobody can tell
+  public bool Away; // on another virtual desktop
+  public List<string> Behind; // folders in its other tabs
+}
+
+// Windows hides what is on another virtual desktop and what it keeps ready for later in
+// the same way. Only the first is a window for the user, and only this can tell.
+static class Desktops {
+  static IVirtualDesktopManager manager;
+  public static bool IsOnAnother(IntPtr window) {
+    if (Native.Cloaked(window) != Native.DWM_CLOAKED_SHELL) return false;
+    try {
+      if (manager == null) manager = (IVirtualDesktopManager)new VirtualDesktopManager();
+      int here;
+      Guid desktop;
+      return manager.IsWindowOnCurrentVirtualDesktop(window, out here) == 0 && here == 0 && manager.GetWindowDesktopId(window, out desktop) == 0 && desktop != Guid.Empty;
+    } catch (COMException) { return false; }
+  }
 }
 
 static class Windows {
@@ -227,17 +243,17 @@ static class Windows {
   public static List<Window> Open(bool elsewhere, bool withFolders) {
     var found = new List<Window>();
     uint me = (uint)Process.GetCurrentProcess().Id;
-    var folders = withFolders ? Folders.Open() : new Dictionary<IntPtr, string>();
+    var folders = withFolders ? Folders.Open() : new Dictionary<IntPtr, List<string>>();
     Native.EnumWindows((handle, data) => {
       if (!Native.IsWindowVisible(handle)) return true;
       int style = Native.GetWindowLong(handle, Native.GWL_EXSTYLE);
       bool wanted = (style & Native.WS_EX_APPWINDOW) != 0;
-      if (!wanted && ((style & (Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE)) != 0 || Native.GetWindow(handle, Native.GW_OWNER) != IntPtr.Zero)) return true;
-      int cloaked = Native.Cloaked(handle);
-      if (cloaked != 0 && !(elsewhere && cloaked == Native.DWM_CLOAKED_SHELL)) return true;
+      if (!wanted && ((style & (Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE)) != 0 || BelongsToAnother(handle))) return true;
+      bool away = Native.Cloaked(handle) != 0;
+      if (away && !(elsewhere && Desktops.IsOnAnother(handle))) return true;
       if (!elsewhere && Native.IsIconic(handle)) return true;
       string kind = Native.ClassOf(handle);
-      if (kind == "Progman" || kind == "WorkerW" || kind == "Shell_TrayWnd" || kind == "Shell_SecondaryTrayWnd") return true;
+      if (NotWindows.Contains(kind)) return true;
       string title = Native.TitleOf(handle);
       if (title.Length == 0) return true;
 
@@ -245,16 +261,32 @@ static class Windows {
       Native.GetWindowThreadProcessId(handle, out process);
       if (kind == "ApplicationFrameWindow") process = Native.ProcessInside(handle, process);
       if (process == me) return true;
-      string folder;
-      folders.TryGetValue(handle, out folder);
-      // What a window belongs to does not change, and finding out takes time.
+      // What a window belongs to does not change, and finding out takes time. A folder
+      // window can show several, one for each tab.
+      List<string> here;
       How how;
       string which = handle + " " + process;
-      if (folder != null || !Known.TryGetValue(which, out how)) how = Known[which] = How.Of(handle, process, title, folder);
-      found.Add(new Window { Handle = handle, Title = title, How = how });
+      if (folders.TryGetValue(handle, out here)) how = How.Folder(here[0]);
+      else if (!Known.TryGetValue(which, out how)) how = Known[which] = How.Of(handle, process, title);
+      found.Add(new Window { Handle = handle, Title = title, How = how, Away = away, Behind = here == null ? new List<string>() : here.Skip(1).Select(path => How.Folder(path).Id).ToList() });
       return true;
     }, IntPtr.Zero);
     return found;
+  }
+
+  static readonly string[] NotWindows = { "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow" };
+
+  // A dialog belongs to the window it covers. Older programs give every window an owner
+  // that nobody can see: that one does not count.
+  static bool BelongsToAnother(IntPtr handle) {
+    IntPtr owner = Native.GetWindow(handle, Native.GW_OWNER);
+    Rect area;
+    return owner != IntPtr.Zero && Native.IsWindowVisible(owner) && Native.GetWindowRect(owner, out area) && area.Width > 0 && area.Height > 0;
+  }
+
+  // Windows lets nobody move the window of a program that runs as administrator.
+  public static bool CanMove(IntPtr handle) {
+    return Native.SetWindowPos(handle, IntPtr.Zero, 0, 0, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOMOVE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE) || Marshal.GetLastWin32Error() != Native.ERROR_ACCESS_DENIED;
   }
 
   public static Place PlaceOf(IntPtr handle) {
@@ -325,8 +357,12 @@ class How {
     Id = id; Name = saved.Text("name"); Kind = saved.Text("kind"); Start = saved.Text("start"); With = saved.Text("with");
   }
 
-  public static How Of(IntPtr window, uint process, string title, string folder) {
-    if (folder != null) return new How("folder", folder, title, folder, "");
+  public static How Folder(string path) {
+    string name = Path.GetFileName(path.TrimEnd('\\'));
+    return new How("folder", path, name.Length > 0 ? name : path, path, "");
+  }
+
+  public static How Of(IntPtr window, uint process, string title) {
     string path = Native.PathOf(process);
 
     // Programs that show several things in one say themselves how to open each again:
@@ -339,9 +375,13 @@ class How {
       return new How("command", named, NameOf(path, called, title), start, with);
     }
 
-    // Programs from the Microsoft Store: their folder changes at every update.
-    string app = Native.AppOf(process);
-    if (app != null) return new How("app", app, Native.AppName(app) ?? NameOf(path, null, title), app, "");
+    // Programs from the Microsoft Store, whose folder changes at every update, and those
+    // that say which entry of the Start menu they are: LibreOffice Calc and Writer are one
+    // program, and only that name tells them apart.
+    foreach (string app in new[] { Native.AppOf(process), named }) {
+      string listed = app == null ? null : Native.AppName(app);
+      if (listed != null) return new How("app", app, listed, app, "");
+    }
 
     if (path == null) return null;
     if (path.Equals(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), StringComparison.OrdinalIgnoreCase)) return null; // Explorer, but not at a folder
@@ -354,40 +394,45 @@ class How {
   static readonly Regex VersionFolder = new Regex(@"\\(app-)?\d+(\.\d+)+\\", RegexOptions.IgnoreCase);
   static string Lasting(string path) { return VersionFolder.Replace(path, @"\*\"); }
 
-  // Where the program is now: the same place, the starter that knows the version, or the
-  // newest of the folders beside the one that is gone.
-  static string Locate(string path) {
+  // Where the program is now, and what to give it. The folder of the version before stays
+  // for a while after an update, so the newest one counts, or the starter that knows it:
+  // Discord's own icon runs "Update.exe --processStart Discord.exe".
+  static void Locate(ref string path, ref string with) {
     Match version = VersionFolder.Match(path);
-    if (version.Success) {
-      string home = path.Substring(0, version.Index), rest = path.Substring(version.Index + version.Length);
-      string starter = Path.Combine(home, rest);
-      if (File.Exists(starter)) return starter;
-      if (!File.Exists(path) && Directory.Exists(home)) {
-        return Directory.GetDirectories(home).OrderByDescending(Directory.GetLastWriteTimeUtc)
-          .Where(dir => VersionFolder.IsMatch(dir + "\\")).Select(dir => Path.Combine(dir, rest)).FirstOrDefault(File.Exists) ?? path;
-      }
+    if (!version.Success) return;
+    string home = path.Substring(0, version.Index), rest = path.Substring(version.Index + version.Length);
+    string starter = Path.Combine(home, rest), updater = Path.Combine(home, "Update.exe");
+    if (File.Exists(starter)) { path = starter; return; }
+    if (File.Exists(updater) && version.Value.StartsWith("\\app-", StringComparison.OrdinalIgnoreCase)) {
+      with = "--processStart \"" + rest + "\"" + (with.Length > 0 ? " --process-start-args \"" + with.Replace("\"", "\\\"") + "\"" : "");
+      path = updater;
+      return;
     }
-    return path;
+    if (!Directory.Exists(home)) return;
+    path = Directory.GetDirectories(home).OrderByDescending(Directory.GetLastWriteTimeUtc)
+      .Where(dir => VersionFolder.IsMatch(dir + "\\")).Select(dir => Path.Combine(dir, rest)).FirstOrDefault(File.Exists) ?? path;
   }
 
-  // Programs that mean nothing without what they were given.
+  // Programs that mean nothing without the file they run.
   static readonly string[] Runners = { "java.exe", "javaw.exe", "python.exe", "pythonw.exe", "mmc.exe", "mshta.exe", "wscript.exe" };
 
-  // A program is started again as if from the menu. What it was started with only counts
-  // when it says what is in the window: a document that the title names. The rest is often
-  // there for once only, like "start hidden".
+  // A program is started again as if from the menu. Of what it was started with only a
+  // file counts: the document that the title names, or what a runner runs. The rest is
+  // often there for once only, like "start hidden", or is a secret.
   static string WhatItWasGiven(string path, uint process, string title) {
     string command = Native.CommandLineOf(process);
     if (string.IsNullOrEmpty(command)) return "";
     string start, with;
     Split(command, out start, out with);
-    if (Runners.Contains(Path.GetFileName(path).ToLowerInvariant())) return with;
+    bool runner = Runners.Contains(Path.GetFileName(path).ToLowerInvariant());
+    string before = "";
     foreach (Match word in Regex.Matches(with, "\"([^\"]+)\"|(\\S+)")) {
       string value = word.Groups[1].Success ? word.Groups[1].Value : word.Groups[2].Value;
-      if (value.Length < 4 || value.StartsWith("-") || value.StartsWith("/") || !Path.IsPathRooted(value)) continue;
-      if (!File.Exists(value) && !Directory.Exists(value)) continue;
-      string name = Path.GetFileNameWithoutExtension(value.TrimEnd('\\'));
+      bool there = value.Length > 3 && !value.StartsWith("-") && !value.StartsWith("/") && value.IndexOfAny(Path.GetInvalidPathChars()) < 0 && Path.IsPathRooted(value) && (File.Exists(value) || Directory.Exists(value));
+      if (there && runner) return (before == "-jar" ? "-jar " : "") + "\"" + value + "\"";
+      string name = there ? Path.GetFileNameWithoutExtension(value.TrimEnd('\\')) : "";
       if (name.Length > 0 && title.IndexOf(name, StringComparison.CurrentCultureIgnoreCase) >= 0) return "\"" + value + "\"";
+      before = value;
     }
     return "";
   }
@@ -418,8 +463,9 @@ class How {
   // process, nor on Chrome.
   public void Launch() {
     if (Kind == "app") { Native.OpenApp(Start); return; }
-    string file = Kind == "program" ? Locate(Start) : Start;
-    var start = new ProcessStartInfo(file, With) { UseShellExecute = true, ErrorDialog = false };
+    string file = Start, with = With;
+    if (Kind == "program") Locate(ref file, ref with);
+    var start = new ProcessStartInfo(file, with) { UseShellExecute = true, ErrorDialog = false };
     if (Kind == "folder") start = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "\"" + Start + "\"") { UseShellExecute = true };
     else if (Path.IsPathRooted(file)) start.WorkingDirectory = Path.GetDirectoryName(file);
     using (Process.Start(start)) { }
@@ -430,10 +476,10 @@ class How {
   }
 }
 
-// The folders open in Explorer, by window.
+// The folders open in Explorer, by window: one for each of its tabs.
 static class Folders {
-  public static Dictionary<IntPtr, string> Open() {
-    var found = new Dictionary<IntPtr, string>();
+  public static Dictionary<IntPtr, List<string>> Open() {
+    var found = new Dictionary<IntPtr, List<string>>();
     object shell = null, windows = null;
     try {
       shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
@@ -447,7 +493,8 @@ static class Folders {
           Uri uri;
           if (string.IsNullOrEmpty(address) || !Uri.TryCreate(address, UriKind.Absolute, out uri) || !uri.IsFile) continue;
           var handle = new IntPtr(Convert.ToInt64(Call(window, "HWND", BindingFlags.GetProperty)));
-          if (!found.ContainsKey(handle)) found[handle] = uri.LocalPath; // the first of its tabs
+          if (!found.ContainsKey(handle)) found[handle] = new List<string>();
+          found[handle].Add(uri.LocalPath);
         } catch (TargetInvocationException) { // a window that is closing
         } finally { Marshal.ReleaseComObject(window); }
       }
@@ -500,16 +547,6 @@ static class Catalogue {
     return Alone(() => Read()).Where(entry => entry.Value is IDictionary<string, object>)
       .ToDictionary(entry => entry.Key, entry => new How(new Message((IDictionary<string, object>)entry.Value), entry.Key));
   }
-
-  // Forgets what no layout uses any more. Returns how many are left.
-  public static int Keep(List<string> ids) {
-    return Alone(() => {
-      var all = Read();
-      foreach (string id in all.Keys.Except(ids).ToList()) all.Remove(id);
-      Write(all);
-      return all.Count;
-    });
-  }
 }
 
 // ---- What the extension can ask --------------------------------------------------------
@@ -521,6 +558,7 @@ static class Desk {
   static IDictionary<string, object> Describe(Window window) {
     var about = new Dictionary<string, object> { { "window", Text(window.Handle) }, { "id", window.How.Id }, { "name", window.How.Name }, { "kind", window.How.Kind }, { "title", window.Title } };
     Windows.PlaceOf(window.Handle).Describe(about);
+    if (!Windows.CanMove(window.Handle)) about["refused"] = true;
     return about;
   }
 
@@ -533,6 +571,24 @@ static class Desk {
     var chosen = Windows.Open(false, true).Where(window => window.How != null && handles.Contains(window.Handle)).ToList();
     Catalogue.Add(chosen.Select(window => window.How));
     return chosen.Select(Describe).ToList();
+  }
+
+  // Two at the same time would move the same windows against each other. The newest one
+  // counts: whoever was at work hears about it and stops.
+  sealed class Turn : IDisposable {
+    readonly EventWaitHandle stop = new EventWaitHandle(false, EventResetMode.ManualReset, @"Local\SashProgramsStop");
+    readonly Mutex busy = new Mutex(false, @"Local\SashProgramsBusy");
+    public Turn() {
+      stop.Set();
+      try { busy.WaitOne(10000); } catch (AbandonedMutexException) { }
+      stop.Reset();
+    }
+    public bool IsOver { get { return stop.WaitOne(0); } }
+    public void Dispose() {
+      try { busy.ReleaseMutex(); } catch (ApplicationException) { }
+      busy.Dispose();
+      stop.Dispose();
+    }
   }
 
   // One program of the layout: the window it has, or is waiting for.
@@ -548,66 +604,100 @@ static class Desk {
   }
 
   // Puts the windows that are open in place, and starts the programs that have none.
-  // Then stays a little: a program often shows a first window and closes it, or goes
-  // back by itself to where it was the last time.
+  // Then stays a little: a program often shows a splash first, or goes back by itself to
+  // where it was the last time.
   public static object Open(List<Message> programs, bool raise, double seconds) {
-    var known = Catalogue.All();
-    var monitors = Screens.All();
-    var wanted = programs.Select(program => new Wanted { Id = program.Text("id"), Place = Place.From(program) }).ToList();
-    var ways = wanted.Where(one => known.ContainsKey(one.Id)).Select(one => known[one.Id].Kind).ToList();
-    var open = Windows.Open(true, ways.Contains("folder")).Where(window => window.How != null).ToList();
-    var before = new HashSet<IntPtr>(open.Select(window => window.Handle));
-    var taken = new HashSet<IntPtr>();
-    Func<Wanted, Monitor> monitorFor = one => monitors.FirstOrDefault(monitor => monitor.Name == one.Place.Monitor) ?? monitors.First(monitor => monitor.Primary);
+    using (var turn = new Turn()) {
+      var known = Catalogue.All();
+      var wanted = programs.Select(program => new Wanted { Id = program.Text("id"), Place = Place.From(program) }).ToList();
+      bool folders = wanted.Any(one => known.ContainsKey(one.Id) && known[one.Id].Kind == "folder");
+      Func<List<Window>> look = () => Windows.Open(true, folders).Where(window => window.How != null).ToList();
+      // Read again every time: while programs start, a monitor can come or go.
+      Func<Wanted, string> put = one => {
+        var monitors = Screens.All();
+        return Windows.Put(one.Window, one.Place, monitors.FirstOrDefault(monitor => monitor.Name == one.Place.Monitor) ?? monitors.First(monitor => monitor.Primary));
+      };
 
-    foreach (Wanted one in wanted) {
-      if (!known.TryGetValue(one.Id, out one.How)) { one.Result = "unknown"; continue; }
-      // Of several windows of the same program, the one that has to move least.
-      Window window = open.Where(candidate => candidate.How.Id == one.Id && !taken.Contains(candidate.Handle)).OrderBy(candidate => Distance(Windows.PlaceOf(candidate.Handle), one.Place)).FirstOrDefault();
-      if (window == null) continue;
-      taken.Add(window.Handle);
-      one.Window = window.Handle;
-      one.Before = Remember(window.Handle);
-      one.Result = Windows.Put(window.Handle, one.Place, monitorFor(one));
-    }
-
-    // One at a time, so that a slow computer is not overwhelmed.
-    var waiting = wanted.Where(one => one.Result == "").ToList();
-    var toStart = new Queue<Wanted>(waiting);
-    DateTime end = DateTime.UtcNow.AddSeconds(Math.Max(1, Math.Min(120, seconds))), next = DateTime.UtcNow;
-    while (waiting.Count > 0 && DateTime.UtcNow < end) {
-      if (toStart.Count > 0 && DateTime.UtcNow >= next) {
-        Wanted one = toStart.Dequeue();
-        try { one.How.Launch(); one.Result = "slow"; } catch (Exception error) { Trace.WriteLine(error); one.Result = "failed"; waiting.Remove(one); }
-        // Many programs only ever have one window: if that is already somewhere else, no other comes.
-        one.Until = open.Any(window => window.How.Id == one.Id) ? DateTime.UtcNow.AddSeconds(8) : end;
-        next = DateTime.UtcNow.AddMilliseconds(700);
-      }
-      Thread.Sleep(200);
-      var now = Windows.Open(true, waiting.Any(one => one.How.Kind == "folder")).Where(window => window.How != null).ToList();
-      foreach (Wanted one in waiting.Where(one => one.Result == "slow" || one.Result == "started").ToList()) {
-        if (one.Window != IntPtr.Zero && !Native.IsWindow(one.Window)) { taken.Remove(one.Window); one.Window = IntPtr.Zero; one.Result = "slow"; }
-        if (one.Window == IntPtr.Zero) {
-          // A new window, or one that was hidden: programs that live near the clock only show themselves.
-          Window window = now.Where(candidate => candidate.How.Id == one.Id && !taken.Contains(candidate.Handle)).OrderBy(candidate => before.Contains(candidate.Handle)).FirstOrDefault();
-          if (window == null) { if (DateTime.UtcNow > one.Until) waiting.Remove(one); continue; }
-          one.Window = window.Handle;
-          taken.Add(window.Handle);
-          one.Result = Windows.Put(window.Handle, one.Place, monitorFor(one)) == "refused" ? "refused" : "started";
-          one.Since = DateTime.UtcNow;
-        } else if (one.Again < 3 && Windows.Put(one.Window, one.Place, monitorFor(one)) == "moved") {
-          one.Again++; // it had gone back to where it was the last time
+      var open = look();
+      var before = new HashSet<IntPtr>(open.Select(window => window.Handle));
+      var taken = new HashSet<IntPtr>();
+      foreach (Wanted one in wanted) {
+        if (!known.TryGetValue(one.Id, out one.How)) { one.Result = "unknown"; continue; }
+        // Of several windows of the same program, the one that has to move least.
+        Window window = open.Where(candidate => candidate.How.Id == one.Id && !taken.Contains(candidate.Handle)).OrderBy(candidate => Distance(Windows.PlaceOf(candidate.Handle), one.Place)).FirstOrDefault();
+        if (window == null) {
+          if (open.Any(candidate => candidate.Behind.Contains(one.Id))) one.Result = "there"; // a folder in a tab of another window
+          continue;
         }
-        if (one.Result == "refused" || DateTime.UtcNow - one.Since > TimeSpan.FromSeconds(3)) waiting.Remove(one);
+        taken.Add(window.Handle);
+        one.Window = window.Handle;
+        one.Before = Remember(window.Handle);
+        one.Result = put(one);
+        if (window.Away && one.Result != "refused") one.Result = "away";
+      }
+
+      // One at a time, so that a slow computer is not overwhelmed. Just after the sign-in
+      // Windows is starting programs too: they get a chance to come by themselves.
+      var waiting = wanted.Where(one => one.Result == "").ToList();
+      var toStart = new Queue<Wanted>(waiting);
+      DateTime now = DateTime.UtcNow, end = now.AddSeconds(Math.Max(1, Math.Min(120, seconds))), next = SignedInJustNow() ? now.AddSeconds(15) : now;
+      while (waiting.Count > 0 && now < end && !turn.IsOver) {
+        if (toStart.Count > 0 && now >= next) {
+          Wanted one = toStart.Dequeue();
+          if (one.Window == IntPtr.Zero) {
+            try { one.How.Launch(); } catch (Exception error) { Trace.WriteLine(error); one.Result = "failed"; waiting.Remove(one); }
+            // Many programs only ever have one window: if that is already somewhere else, no other comes.
+            one.Until = open.Any(window => window.How.Id == one.Id) ? now.AddSeconds(8) : end;
+            next = now.AddMilliseconds(700);
+          }
+        }
+        Thread.Sleep(200);
+        now = DateTime.UtcNow;
+        var windows = look();
+        foreach (Wanted one in waiting.ToList()) Follow(one, windows, before, taken, put, now, waiting);
+      }
+      if (raise && !turn.IsOver) foreach (Wanted one in wanted.Where(one => one.Window != IntPtr.Zero)) Native.BringForward(one.Window);
+      return wanted.Select(one => {
+        var about = new Dictionary<string, object> { { "id", one.Id }, { "result", one.Result == "" ? "slow" : one.Result } };
+        if (one.How != null) about["name"] = one.How.Name;
+        if (one.Before != null) about["before"] = one.Before;
+        return about;
+      }).ToList();
+    }
+  }
+
+  // Looks after one program that has been started. Its first window is not always the
+  // right one: a window that cannot be resized may be a splash, or a sign-in. It is put
+  // in place, but another one of the program takes over when it comes.
+  static void Follow(Wanted one, List<Window> windows, HashSet<IntPtr> before, HashSet<IntPtr> taken, Func<Wanted, string> put, DateTime now, List<Wanted> waiting) {
+    if (one.Window != IntPtr.Zero && !Native.IsWindowVisible(one.Window)) { taken.Remove(one.Window); one.Window = IntPtr.Zero; one.Result = ""; }
+    if (one.Window == IntPtr.Zero || !Native.IsResizable(one.Window)) {
+      // A new window, or one that was hidden: programs that live near the clock only show themselves.
+      Window window = windows.Where(candidate => candidate.How.Id == one.Id && !taken.Contains(candidate.Handle) && (one.Window == IntPtr.Zero || Native.IsResizable(candidate.Handle)))
+        .OrderByDescending(candidate => Native.IsResizable(candidate.Handle)).ThenBy(candidate => before.Contains(candidate.Handle)).FirstOrDefault();
+      if (window != null) {
+        one.Window = window.Handle;
+        taken.Add(window.Handle);
+        one.Result = put(one) == "refused" ? "refused" : "started";
+        one.Since = now;
+        if (one.Result == "refused") waiting.Remove(one);
+        return;
+      }
+      if (one.Window == IntPtr.Zero) {
+        if (windows.Any(candidate => candidate.Behind.Contains(one.Id))) { one.Result = "started"; waiting.Remove(one); } // a folder that came as a tab
+        else if (one.Until != DateTime.MinValue && now > one.Until) waiting.Remove(one);
+        return;
       }
     }
-    if (raise) foreach (Wanted one in wanted.Where(one => one.Window != IntPtr.Zero)) Native.BringForward(one.Window);
-    return wanted.Select(one => {
-      var about = new Dictionary<string, object> { { "id", one.Id }, { "result", one.Result == "" ? "slow" : one.Result } };
-      if (one.How != null) about["name"] = one.How.Name;
-      if (one.Before != null) about["before"] = one.Before;
-      return about;
-    }).ToList();
+    // The user has taken it: leave it there.
+    if (Native.IsBeingMoved(one.Window)) { waiting.Remove(one); return; }
+    if (one.Again < 3 && put(one) == "moved") one.Again++;
+    if (now - one.Since > TimeSpan.FromSeconds(Native.IsResizable(one.Window) ? 6 : 15)) waiting.Remove(one);
+  }
+
+  static bool SignedInJustNow() {
+    try { return Process.GetProcessesByName("explorer").Select(shell => DateTime.Now - shell.StartTime).DefaultIfEmpty(TimeSpan.MaxValue).Max() < TimeSpan.FromSeconds(90); }
+    catch (Exception error) { Trace.WriteLine(error); return false; } // it may not be ours to ask
   }
 
   static double Distance(Place a, Place b) {
@@ -658,7 +748,14 @@ static class Setup {
   public static int Run(string[] args) {
     bool quiet = args.Contains("/quiet"), remove = args.Contains("/remove");
     if (remove && !quiet && !Ask(Say("Remove Sash Programs from this computer? The extension stays.", "Rimuovere Sash Programs da questo computer? L'estensione resta."))) return 0;
-    if (remove) Remove(); else Install();
+    if (args.Contains("/finish")) { Finish(); return 0; }
+    try {
+      if (remove) Remove(); else Install();
+    } catch (Exception error) {
+      if (quiet) throw;
+      Tell(Say("It did not work: ", "Non è riuscito: ") + error.Message);
+      return 1;
+    }
     if (!quiet) Tell(remove ? Say("Removed.", "Rimosso.") : Say("Ready. Go back to Sash in Chrome.", "Pronto. Torna a Sash in Chrome."));
     return 0;
   }
@@ -667,7 +764,14 @@ static class Setup {
     Directory.CreateDirectory(Home);
     string here = Assembly.GetExecutingAssembly().Location;
     // Its bytes, not the file: a copy would carry the mark of what comes from the internet.
-    if (!here.Equals(Installed, StringComparison.OrdinalIgnoreCase)) File.WriteAllBytes(Installed, File.ReadAllBytes(here));
+    if (!here.Equals(Installed, StringComparison.OrdinalIgnoreCase)) {
+      // One that is at work cannot be overwritten, but it can step aside.
+      string old = Installed + ".old";
+      if (File.Exists(old)) File.Delete(old);
+      if (File.Exists(Installed)) File.Move(Installed, old);
+      File.WriteAllBytes(Installed, File.ReadAllBytes(here));
+      try { File.Delete(old); } catch (UnauthorizedAccessException) { } // the next time
+    }
     string manifest = Path.Combine(Home, HostName + ".json");
     File.WriteAllText(manifest, Json.Write(new Dictionary<string, object> {
       { "name", HostName }, { "description", "Sash Programs" }, { "path", Installed }, { "type", "stdio" },
@@ -693,9 +797,21 @@ static class Setup {
     foreach (string browser in Browsers) Registry.CurrentUser.DeleteSubKeyTree(@"Software\" + browser + @"\NativeMessagingHosts\" + HostName, false);
     Registry.CurrentUser.DeleteSubKeyTree(Listed, false);
     foreach (string name in new[] { "programs.json", "programs.json.new", HostName + ".json" }) File.Delete(Path.Combine(Home, name));
-    // A program cannot delete itself while it runs: a moment later somebody else does.
-    if (File.Exists(Installed)) {
-      Process.Start(new ProcessStartInfo("cmd.exe", "/d /c ping -n 3 127.0.0.1 >nul & del \"" + Installed + "\" & rmdir \"" + Home + "\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() });
+    // A program cannot delete itself while it runs: a copy of it does, from the folder for
+    // temporary files.
+    if (!Directory.Exists(Home)) return;
+    string copy = Path.Combine(Path.GetTempPath(), "SashPrograms-remove.exe");
+    File.WriteAllBytes(copy, File.ReadAllBytes(Assembly.GetExecutingAssembly().Location));
+    using (Process.Start(new ProcessStartInfo(copy, "/finish") { UseShellExecute = false, WorkingDirectory = Path.GetTempPath() })) { }
+  }
+
+  static void Finish() {
+    for (int i = 0; i < 40 && Directory.Exists(Home); i++) {
+      Thread.Sleep(250);
+      try {
+        foreach (string file in Directory.GetFiles(Home, "SashPrograms.exe*")) File.Delete(file);
+        Directory.Delete(Home); // only if nothing else is in it
+      } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
   }
 
@@ -733,6 +849,13 @@ struct Placement {
   public Rect Normal;
 }
 
+[StructLayout(LayoutKind.Sequential)]
+struct ThreadInfo {
+  public int Size, Flags;
+  public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+  public Rect CaretArea;
+}
+
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 struct PropertyKey {
   public Guid Group;
@@ -762,6 +885,16 @@ interface IApplicationActivationManager {
 [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
 class ApplicationActivationManager { }
 
+[ComImport, Guid("A5CD92FF-29BE-454C-8D04-D82879FB3F1B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IVirtualDesktopManager {
+  [PreserveSig] int IsWindowOnCurrentVirtualDesktop(IntPtr window, out int current);
+  [PreserveSig] int GetWindowDesktopId(IntPtr window, out Guid desktop);
+  [PreserveSig] int MoveWindowToDesktop(IntPtr window, ref Guid desktop);
+}
+
+[ComImport, Guid("AA509086-5CA9-4C25-8F95-589D3C07B48A")]
+class VirtualDesktopManager { }
+
 [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IShellItem {
   void BindToHandler(IntPtr context, ref Guid handler, ref Guid type, out IntPtr result);
@@ -770,7 +903,7 @@ interface IShellItem {
 }
 
 static class Native {
-  public const int GWL_STYLE = -16, GWL_EXSTYLE = -20, WS_THICKFRAME = 0x40000, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, WS_EX_NOACTIVATE = 0x8000000;
+  public const int GWL_STYLE = -16, GWL_EXSTYLE = -20, WS_THICKFRAME = 0x40000, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, WS_EX_NOACTIVATE = 0x8000000, WS_EX_TOPMOST = 8;
   public const int GW_OWNER = 4, DWM_CLOAKED_SHELL = 2, ERROR_ACCESS_DENIED = 5;
   public const int SW_MAXIMIZE = 3, SW_SHOWNOACTIVATE = 4, SW_SHOWMINNOACTIVE = 7, SW_RESTORE = 9;
   public const uint SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_ASYNCWINDOWPOS = 0x4000;
@@ -794,6 +927,7 @@ static class Native {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int InternalGetWindowText(IntPtr window, StringBuilder text, int size);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect area);
+  [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref ThreadInfo info);
   [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr window, ref Placement placement);
   [DllImport("user32.dll", SetLastError = true)] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint how);
   [DllImport("user32.dll", SetLastError = true)] public static extern bool ShowWindowAsync(IntPtr window, int how);
@@ -933,8 +1067,19 @@ static class Native {
     } finally { Marshal.ReleaseComObject(manager); }
   }
 
-  // In front of the others, without taking the keyboard away from anybody.
+  public static bool IsResizable(IntPtr window) { return (GetWindowLong(window, GWL_STYLE) & WS_THICKFRAME) != 0; }
+
+  // Is the user dragging it, or changing its size, right now?
+  public static bool IsBeingMoved(IntPtr window) {
+    uint process;
+    var info = new ThreadInfo { Size = Marshal.SizeOf(typeof(ThreadInfo)) };
+    return GetGUIThreadInfo(GetWindowThreadProcessId(window, out process), ref info) && (info.Flags & 2) != 0;
+  }
+
+  // In front of the others, without taking the keyboard away from anybody. One that the
+  // user keeps always in front is there already.
   public static void BringForward(IntPtr window) {
+    if ((GetWindowLong(window, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0) return;
     const uint how = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
     SetWindowPos(window, new IntPtr(-1), 0, 0, 0, 0, how);
     SetWindowPos(window, new IntPtr(-2), 0, 0, 0, 0, how);

@@ -71,6 +71,7 @@ main('Sash Programs on Windows', async () => {
     const isFolder = win => win.kind === 'folder' && win.title.includes(path.basename(folder));
     const windows = await until(list, all => [isNote, isMap, isFolder].every(what => all.some(what)), 20000, 500);
     console.log('  seen:', JSON.stringify(windows.map(brief)));
+    check('a folder is called by its name', (find(windows, isFolder) || {}).name === path.basename(folder), brief(find(windows, isFolder)));
     check('it sees Notepad, the character map and the folder', [isNote, isMap, isFolder].every(what => windows.some(what)), windows.map(brief));
     check('and not the desktop or the taskbar', !windows.some(win => /Program Manager/.test(win.title)), windows.map(brief));
 
@@ -113,6 +114,30 @@ main('Sash Programs on Windows', async () => {
     now = await list();
     console.log(`  started again in ${Date.now() - since} ms:`, JSON.stringify(reopened.programs));
     check('closed ones are started, in place, with their file and their folder', reopened.programs.every(({ result }) => result === 'started') && near(find(now, isNote), places[0]) && near(find(now, isFolder), places[2]) && near(find(now, isMap), places[1], false), { reopened: reopened.programs, now: now.map(brief) });
+
+    // ---- A program from the Microsoft Store, twice ----
+    // The window of Terminal is the one GitHub's own agent runs in: it is moved, never closed.
+    const isTerminal = win => win.kind === 'app' && /terminal/i.test(win.name);
+    const terminal = find(await list(), isTerminal);
+    if (terminal) {
+      await ask({ do: 'choose', windows: [terminal.window] });
+      const two = [0, 0.5].map(x => ({ id: terminal.id, monitor, x, y: 0, w: 0.5, h: 0.5, state: 'normal' }));
+      const both = await ask({ do: 'open', programs: two, seconds: 25 });
+      now = (await list()).filter(isTerminal);
+      console.log(`  Terminal is kept as ${JSON.stringify(JSON.parse(fs.readFileSync(path.join(HOME, 'programs.json'), 'utf8'))[terminal.id])}:`, JSON.stringify(both.programs), JSON.stringify(now.map(brief)));
+      check('a program from the Microsoft Store is started too, and a second window of it', now.length === 2 && both.programs.map(({ result }) => result).sort().join() === 'moved,started', both.programs);
+      check('and both are in place', two.every(place => now.some(win => near(win, place, false))), now.map(brief));
+    }
+
+    // ---- Two layouts one after the other ----
+    close('charmap.exe');
+    await until(list, all => !all.some(isMap), 5000, 300);
+    const slow = ask({ do: 'open', programs: [{ ...places[1], x: 0 }], seconds: 30 });
+    await wait(900);
+    const quick = await ask({ do: 'open', programs: [{ ...places[1], x: 0.3 }], seconds: 30 });
+    await slow;
+    now = await list();
+    check('the second layout counts, and the program is opened once', now.filter(isMap).length === 1 && near(find(now, isMap), { ...places[1], x: 0.3 }, false), { quick: quick.programs, now: now.filter(isMap).map(brief) });
 
     // ---- What it refuses ----
     const strange = await ask({ do: 'open', programs: [{ id: 'C:\\Windows\\System32\\calc.exe', monitor, x: 0, y: 0, w: 1, h: 1, start: 'calc.exe' }, { id: '0123456789abcdef', monitor, x: 0, y: 0, w: 1, h: 1 }] });

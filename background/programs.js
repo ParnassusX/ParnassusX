@@ -24,6 +24,20 @@ async function programsState() {
   return askHelper({ do: 'hello' }).then(({ version }) => ({ state: 'ready', version }), error => ({ state: 'missing', why: error.message }));
 }
 
+// Chrome lets the extension talk to the program only from its next start on: whatever
+// is running when the user says yes never gets the means to. So the extension starts
+// again at once, and goes on where the user was in a small window, because the side
+// panel closes with it.
+async function programsAllowed(presetName) {
+  await chrome.storage.local.set({ goOnWithPrograms: { presetName, at: Date.now() } });
+  chrome.runtime.reload();
+}
+chrome.storage.local.get('goOnWithPrograms').then(async ({ goOnWithPrograms: waiting }) => {
+  if (!waiting) return;
+  await chrome.storage.local.remove('goOnWithPrograms');
+  if (Date.now() - waiting.at < 60000) await chrome.windows.create({ url: `sidepanel.html?programs=${encodeURIComponent(waiting.presetName)}`, type: 'popup', width: 440, height: 720 });
+});
+
 // The windows of other programs that are open now, in Chrome's measures.
 async function openPrograms() {
   const [displays, { monitors, windows }] = await Promise.all([chrome.system.display.getInfo(), askHelper({ do: 'list' })]);
@@ -33,7 +47,7 @@ async function openPrograms() {
   }));
   return WLM_PROGRAMS.others(windows.flatMap((win) => {
     const place = WLM_PROGRAMS.toChrome(win, displays, monitorOf);
-    return place ? [{ ...place, window: win.window, id: win.id, name: win.name, title: win.title, kind: win.kind }] : [];
+    return place ? [{ ...place, window: win.window, id: win.id, name: win.name, title: win.title, kind: win.kind, refused: win.refused === true }] : [];
   }), own);
 }
 
@@ -44,7 +58,7 @@ async function choosePrograms(presetName, windows, keep) {
   if (!existing) return { success: false, message: t('Layout "{name}" not found.', { name: presetName }) };
   const places = new Map((await openPrograms()).map(win => [win.window, win]));
   const { programs } = await askHelper({ do: 'choose', windows });
-  const chosen = programs.filter(({ window }) => places.has(window)).map(({ window, id, name }) => ({ ...places.get(window), id, name }));
+  const chosen = programs.filter(({ window, refused }) => places.has(window) && !refused).map(({ window, id, name }) => ({ ...places.get(window), id, name }));
   const absent = (existing.programs || []).filter(({ id }) => keep.includes(id) && !chosen.some(program => program.id === id));
   const result = await updatePresetStore((presets, now) =>
     undoable(t('Changed the programs of "{name}"', { name: presetName }), WLM.setPrograms(presets, presetName, [...chosen, ...absent], now)));
@@ -67,16 +81,17 @@ async function programsWhereTheyAre(programs) {
 // need many seconds, so nobody waits for them but whoever asks with programsDone().
 let programsRun = { done: Promise.resolve(null), undone: false };
 
-function startPrograms(layout, name, { fit }) {
+// raise: bring them forward. Not when the layout opens by itself: somebody may be working.
+function startPrograms(layout, name, { fit, raise }) {
   const run = { undone: false };
   run.done = (async () => {
     const displays = await chrome.system.display.getInfo();
     const { monitors } = await askHelper({ do: 'hello' });
     const monitorOf = WLM_PROGRAMS.pairScreens(displays, monitors);
     const wanted = layout.programs.map(program => ({ id: program.id, ...WLM_PROGRAMS.toHelper(WLM.planPlacement(program, displays, layout.displays, { fit }), displays, monitorOf) }));
-    const { programs } = await askHelper({ do: 'open', programs: wanted, raise: true });
+    const { programs } = await askHelper({ do: 'open', programs: wanted, raise });
     const results = programs.map(({ id, result, before }) => ({ name: layout.programs.find(program => program.id === id).name, result, before }));
-    const before = results.filter(({ result }) => result === 'moved').map(result => result.before);
+    const before = results.filter(({ result }) => result === 'moved' || result === 'away').map(result => result.before);
     if (run.undone) await askHelper({ do: 'put', windows: before });
     else await rememberPrograms(name, { before, started: results.filter(({ result }) => result === 'started').map(result => result.name) });
     return results;
@@ -109,6 +124,7 @@ async function putProgramsBack({ programs }) {
 const PROBLEMS = {
   refused: name => t('{name} runs as administrator: Windows does not let others move it.', { name }),
   unknown: name => t('{name} is not known on this computer: choose it again.', { name }),
+  away: name => t('{name} is on another Windows desktop.', { name }),
   slow: name => t('{name} has not shown its window yet.', { name }),
   failed: name => t('{name} could not be started.', { name }),
   helper: name => t('{name} was not opened: Sash Programs does not answer.', { name }),
