@@ -374,7 +374,7 @@ kbd {
 .btn-division { padding: 5px; }
 .division .part { fill: none; stroke: currentColor; stroke-width: 1.4; }
 .division .part.first { fill: var(--accent); stroke: var(--accent); }
-.library-others summary { cursor: pointer; font-weight: 600; padding: 8px 2px; }
+.library-others > summary { cursor: pointer; font-weight: 600; padding: 8px 2px; }
 #library-list > h2:not(:first-child) { margin-top: 10px; }
 
 /* ---- Tab list inside a preset card ---- */

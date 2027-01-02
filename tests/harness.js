@@ -177,6 +177,22 @@ async function desk(options = {}) {
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+// Everything that changes from now on, with the time, for what fails only now and then:
+//   const stop = film(look); ...; console.log(await stop());
+function film(look, every = 150) {
+  const from = Date.now();
+  const frames = [];
+  let on = true;
+  const done = (async () => {
+    for (let last; on; await wait(every)) {
+      const now = JSON.stringify(await look().catch(error => error.message));
+      if (now !== last) frames.push(`+${Date.now() - from} ${now}`);
+      last = now;
+    }
+  })();
+  return async () => { on = false; await done; return frames; };
+}
+
 // Plain pages; the title is the path, unless a title is given for it.
 async function pages(titles = {}) {
   const server = http.createServer((req, res) => {
@@ -203,4 +219,4 @@ function main(name, test) {
   });
 }
 
-module.exports = { temporaryFolder, EXT_DIR, REPO, SHOTS: process.env.SCREENSHOT_DIR, LAPTOP, DESK, wait, until, check, same, start, desk, pages, extensionCopy, main };
+module.exports = { temporaryFolder, EXT_DIR, REPO, SHOTS: process.env.SCREENSHOT_DIR, LAPTOP, DESK, wait, until, film, check, same, start, desk, pages, extensionCopy, main };

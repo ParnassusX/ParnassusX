@@ -11,7 +11,8 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
 
-# A commit message with [only programs] runs just that job.
+# A commit message with [only programs] runs just that job. [only again sites] runs the
+# suite tests/e2e-sites.js forty-eight times, twelve at once: for what fails now and then.
 jobs:
   checks:
     if: "!contains(github.event.head_commit.message, '[only ')"
@@ -41,6 +42,34 @@ jobs:
           EXTENSION_DIR: dist/extension
           CHROME_BIN: '' # GitHub sets it to its own Chrome, which refuses unpacked extensions
         run: node tests/run-e2e.js
+
+  again:
+    if: contains(github.event.head_commit.message, '[only again ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Get the code
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: A browser for the tests
+        run: |
+          npm run -s package
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: One suite, many times
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+          EXTENSION_DIR: dist/extension
+          CHROME_BIN: ''
+          AT_ONCE: 12
+        run: |
+          suite=$(sed -n 's/.*\[only again \([a-z]*\)\].*/\1/p' <<< "$MESSAGE" | head -n 1)
+          node tests/run-e2e.js $(for i in $(seq 48); do echo "$suite"; done)
 
   # Most people who need this are on Windows. Real windows there, on one screen: the
   # simulated monitors need a Chrome without windows, and on Windows that one closes

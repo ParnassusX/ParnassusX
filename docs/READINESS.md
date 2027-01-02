@@ -43,7 +43,7 @@ Quindici agenti: nove a cercare, sei a smentire i primi. Due hanno letto il codi
 | Tutti i percorsi in Chrome vero, con monitor simulati | GitHub, Linux | vedi l'ultima esecuzione in Actions |
 | Consenso, siti lenti, layout, interfaccia, Chrome chiuso e riaperto, otto finestre all'avvio in 5,5 secondi | GitHub, Windows vero | tutte riuscite |
 | Tasti veri: barra degli indirizzi, riga di comando, Ctrl+Maiusc+T, permesso di Chrome | GitHub, Linux con uno schermo | 13 su 13 |
-| Altri programmi: Blocco note con il suo file, una cartella, Edge, un'app del Microsoft Store | GitHub, Windows vero | 29 su 29 |
+| Altri programmi: Blocco note con il suo file, una cartella, Edge, un'app del Microsoft Store | GitHub, Windows vero | 29 su 29. Sul PC Windows 11 parte e vede i due schermi, non è installato |
 | Il comando per aprire un layout da un collegamento, da un file .bat, da un assistente | GitHub, Windows vero | 2 su 2 |
 | I 110 indirizzi dei layout pronti, sui siti veri senza accesso: applicati due volte, monitor staccato e riattaccato, Annulla | GitHub, Linux | 57 su 57, niente aperto due volte |
 | Rimettere a posto le finestre con un monitor vero | PC Windows 11 | 11 su 11, versione 0.9 |

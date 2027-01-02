@@ -19,7 +19,8 @@ const GUIDE = `${CONFIG.brand}, la prova sul tuo computer
    - In Chrome apri chrome://extensions e accendi "Modalità sviluppatore", in alto a destra.
    - Premi "Carica estensione non pacchettizzata" e scegli la cartella "estensione", qui accanto.
    - Premi "Accetto, inizia" nella pagina che si apre.
-   Finché non applichi un layout non si sposta niente. "Annulla" rimette tutto com'era.
+   Subito non si sposta niente. Le finestre si muovono quando applichi un layout o dividi lo
+   schermo, e quando ricolleghi un monitor tornano dov'erano. "Annulla" rimette tutto com'era.
 
 2. I PROGRAMMI DEL PC (solo Windows, se vuoi)
    - Apri SashPrograms.exe, qui accanto. Si installa solo per il tuo utente e te lo dice.

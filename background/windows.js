@@ -9,8 +9,9 @@
 const LAZY_TAB_THRESHOLD = 10;
 const FOLLOW_MS = 60000;   // how long the tabs of a layout are followed at most
 // A page that has not moved on for this long has arrived. Teams sends to its login page,
-// Maps adds where you are and Shorts picks a video some seconds after they look ready.
-const SETTLED_MS = 10000;
+// Maps adds where you are and Shorts picks a video some seconds after they look ready; on a
+// slow computer IATE took more than ten.
+const SETTLED_MS = 20000;
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Browser windows, pop-ups and installed web apps. In a layout the last two are

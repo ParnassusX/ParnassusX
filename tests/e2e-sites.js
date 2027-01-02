@@ -3,7 +3,7 @@
 // close them, and a tab left for later must not lose its page.
 //   node tests/e2e-sites.js    (headless: needs no display)
 const http = require('http');
-const { DESK, check, wait, until, desk, main } = require('./harness.js');
+const { DESK, check, wait, until, film, desk, main } = require('./harness.js');
 
 // With HEADED=1 there is only the screen of the computer, and it may be small.
 const MONITORS = process.env.HEADED !== '1';
@@ -24,10 +24,10 @@ async function sites() {
     if (site === 'late') return page(`setTimeout(() => { location = '${at('login', '/authorize?state=')}' + Math.random(); }, 6000)`);
     // As Outlook does: straight to the login page, which loads itself again when it seemed to be done.
     if (site === 'office') return send(at('login', '/oauth2/authorize?nonce=' + Math.random()));
-    if (site === 'login' && req.url.startsWith('/oauth2/') && !req.url.includes('reload')) return page("setTimeout(() => { location = '/oauth2/authorize?reload=true&nonce=' + Math.random(); }, 12500)");
+    if (site === 'login' && req.url.startsWith('/oauth2/') && !req.url.includes('reload')) return page("setTimeout(() => { location = '/oauth2/authorize?reload=true&nonce=' + Math.random(); }, 22500)");
     // On a computer that is busy with the other pages, one that is complete moves on much later.
     if (site === 'busy') return setTimeout(page, 9000);
-    if (site === 'terms') return page("setTimeout(() => history.replaceState({}, '', '/home'), 12500)");
+    if (site === 'terms') return page("setTimeout(() => history.replaceState({}, '', '/home'), 22500)");
     if (site === 'never') return undefined;
     return page();
   });
@@ -78,7 +78,7 @@ main('Real sites', async () => {
 
     await d.ask({ action: 'savePreset', presetName: 'Later', layoutData: { displays: [], windows: [win(at('office'), 0, 0), win(at('terms'), 1, 0), win(at('busy'), 0, 1)] } });
     await d.ask({ action: 'applyPreset', presetName: 'Later' });
-    await until(async () => show(await open()), urls => urls.includes('terms/home') && urls.some(url => url.includes('reload=')), 20000);
+    await until(async () => show(await open()), urls => urls.includes('terms/home') && urls.some(url => url.includes('reload=')), 35000);
     await wait(1000);
     const later = await d.ask({ action: 'applyPreset', presetName: 'Later' });
     await wait(600);
@@ -94,7 +94,7 @@ main('Real sites', async () => {
     await settled(LANDED);
     // In the window in front, as people do. Straight away: it must not look like the
     // site's doing. On a real screen other browsers may be taking the front: later there.
-    if (!MONITORS) await wait(11000);
+    if (!MONITORS) await wait(21000);
     const go = async (from, to) => { const { tab, window } = await windowOf(from); await d.page.evaluate(([id, win, url]) => chrome.windows.update(win, { focused: true }).then(() => chrome.tabs.update(id, { url })), [tab, window, to]); await until(async () => (await open()).includes(to), Boolean); await wait(500); };
     await go(at('chat', '/client'), at('chat', '/client/T1/lunch'));
     await go(at('docs', '/document/d/A/edit'), at('docs', '/document/d/C/edit'));
@@ -121,11 +121,15 @@ main('Real sites', async () => {
     // ---- Chrome is closed and started again, with the windows it had ----
     const { userData } = d;
     await wait(1200);
+    const evening = show(await open());
     await d.ctx.close();
     d = await desk({ profile: userData, args: ['--restore-last-session'] });
+    const stop = film(() => d.page.evaluate(() => chrome.tabs.query({ windowType: 'normal' }).then(ts => ts.map(t => `${t.windowId}/${t.id} ${t.url || '-'} ${t.pendingUrl || ''} ${t.status}`))));
     await until(async () => (await open()).length, n => n >= 4, 12000);
     await wait(8000); // Chrome is opening its windows, then the layout has its turn
-    check('the next morning, no second one either', JSON.stringify(show(await open())) === JSON.stringify(working), { before: working, after: show(await open()) });
+    const morning = show(await open());
+    const seen = await stop();
+    check('the next morning, no second one either', JSON.stringify(morning) === JSON.stringify(working), { working, evening, morning, film: show(seen) });
 
     // ---- What was closed does come back ----
     const chat = await windowOf(at('chat', '/client/T1/lunch'));
