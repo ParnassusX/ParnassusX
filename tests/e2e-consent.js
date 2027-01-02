@@ -47,8 +47,9 @@ main('First run', async () => {
     const called = async () => { const page = await d.openPage('sidepanel.html', 400, 800); await page.locator('#agree, #capture').first().waitFor(); const words = await page.evaluate(() => `${I18N.browser()}: ${document.getElementById('auto-hint').textContent}`); await page.close(); return words; };
     const chrome = await called();
     const vivaldi = await startPage();
-    const other = await called();
-    check('Vivaldi is called by its name', /^(Chrome|Edge|Brave): .*(Chrome|Edge|Brave)/.test(chrome) && /^Vivaldi: .*Vivaldi/.test(other) && !/Chrome/.test(other), { chrome, other });
+    const then = await called();
+    if (!process.env.BROWSER) check('Vivaldi is called by its name', /^Chrome: .* Chrome/.test(chrome) && /^Vivaldi: .* Vivaldi/.test(then) && !/Chrome/.test(then), { chrome, then });
+    else check('the texts have the name of the browser', chrome.split(': ')[0].toLowerCase() === process.env.BROWSER && then === chrome && !/Chrome/.test(chrome), { chrome, then });
     await vivaldi.close();
     check('nothing at all has been stored', same(await stored(), {}), await stored());
     check('the icon says that something is waiting', await d.badge() === '!', await d.badge());
@@ -93,7 +94,7 @@ main('First run', async () => {
     d = await desk({ profile: userData, agreed: false });
     await wait(1000);
     check('after a restart nobody is asked again', await d.page.locator('#name').isVisible() && await d.page.locator('.notice').count() === 0 && (await stored()).consent.at === after.consent.at);
-    check('and Vivaldi is still Vivaldi, without its start page', await d.page.evaluate(() => I18N.browser()) === 'Vivaldi', await stored());
+    if (!process.env.BROWSER) check('and Vivaldi is still Vivaldi, without its start page', await d.page.evaluate(() => I18N.browser()) === 'Vivaldi', await stored());
     // This Chrome has not reopened its windows, and nobody has pinned the icon that says so.
     const [says] = await until(welcomePages, list => list.length > 0);
     if (process.env.BROWSER !== 'brave') check('the first time Chrome starts without its windows, a page says it', Boolean(says) && await until(() => says.locator('#missing').isVisible(), Boolean) && await says.locator('.notice').count() === 0, { missing: (await d.ask({ action: 'getScreens' })).missing, pages: d.ctx.pages().map(p => p.url()) });
