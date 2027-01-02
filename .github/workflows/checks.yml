@@ -165,6 +165,50 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; EXTENSION_DIR=dist/extension node tests/e2e-display.js; code=\$?; node tests/e2e-permission.js && exit \$code"
 
+  # The other browsers made from Chromium, each from its maker, on a screen.
+  browsers:
+    if: "!contains(github.event.head_commit.message, '[only ') || contains(github.event.head_commit.message, '[only browsers]')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [edge, brave, opera, vivaldi]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - name: Get the code
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: The browser, a display, a window manager
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          from() { curl -fsSL "$1" | sudo gpg --dearmor -o /usr/share/keyrings/other.gpg; echo "deb [signed-by=/usr/share/keyrings/other.gpg] $2" | sudo tee /etc/apt/sources.list.d/other.list; }
+          case "$BROWSER" in
+            edge) package=microsoft-edge-stable ;;
+            brave) package=brave-browser; sudo curl -fsSLo /usr/share/keyrings/other.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+              echo "deb [signed-by=/usr/share/keyrings/other.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main" | sudo tee /etc/apt/sources.list.d/other.list ;;
+            opera) package=opera-stable; from https://deb.opera.com/archive.key "https://deb.opera.com/opera-stable/ stable non-free" ;;
+            vivaldi) package=vivaldi-stable; from https://repo.vivaldi.com/archive/linux_signing_key.pub "https://repo.vivaldi.com/archive/deb/ stable main" ;;
+          esac
+          sudo apt-get update -q && sudo -E apt-get install -y -q xvfb openbox "$package"
+          for file in /opt/microsoft/msedge/msedge /opt/brave.com/brave/brave /usr/lib/x86_64-linux-gnu/opera/opera /opt/vivaldi/vivaldi-bin; do
+            case "$file" in *"$BROWSER"*) if [ -x "$file" ]; then echo "CHROME_BIN=$file" >> "$GITHUB_ENV"; "$file" --version || true; fi ;; esac
+          done
+          npm run -s package
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
+      - name: What is there
+        run: EXTENSION_DIR=dist/extension HEADED=1 xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tools/check-browser.js"
+      - name: The flows that need one screen
+        if: always()
+        run: EXTENSION_DIR=dist/extension HEADED=1 AT_ONCE=1 xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tests/run-e2e.js consent layouts reopen ui safety"
+
   # The program for Windows that opens other programs, with real ones.
   programs:
     if: "!contains(github.event.head_commit.message, '[only ') || contains(github.event.head_commit.message, '[only programs]')"

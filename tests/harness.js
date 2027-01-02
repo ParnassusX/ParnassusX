@@ -66,6 +66,7 @@ async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = process
   const ctx = await chromium.launchPersistentContext(userData, {
     headless: false, executablePath: process.env.CHROME_BIN || undefined, viewport: null, locale, env,
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--no-first-run',
+      ...(process.env.BROWSER ? ['--disable-features=DisableLoadExtensionCommandLineSwitch'] : []), // refused by some, as by Chrome
       // The new headless mode is the whole browser without a visible window, and
       // the only one that can simulate monitors.
       ...(headed ? [] : ['--headless=new', `--screen-info=${screens.map(s => `{${s.left},${s.top} ${s.width}x${s.height}${s.ratio ? ` devicePixelRatio=${s.ratio}` : ''}}`).join('')}`]),
