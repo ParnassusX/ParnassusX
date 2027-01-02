@@ -153,6 +153,7 @@ main('Sash in this browser', async () => {
     // ---- Windows go where they are told ----
     const PLACES = { '/mail': [20, 30, 700, 460], '/docs': [160, 130, 700, 460], '/news': [300, 230, 700, 460] }; // Opera's are at least 676 wide
     const all = () => ev(`return (await chrome.windows.getAll({ populate: true })).map(w => ({ id: w.id, type: w.type, state: w.state, box: [w.left, w.top, w.width, w.height], tabs: w.tabs.map(t => t.url || t.pendingUrl).filter(u => u.startsWith('${web.base}')).map(u => u.slice(${web.base.length})) })).filter(w => w.tabs.length)`);
+    const everything = () => ev('return JSON.stringify((await chrome.windows.getAll({ populate: true })).map(w => [w.type, ...w.tabs.map(t => t.url || t.pendingUrl)]))');
     const near = (a, b) => a.every((side, i) => Math.abs(side - b[i]) <= 12);
     for (const [at, [left, top, width, height]] of Object.entries(PLACES)) await ev(`await chrome.windows.create({ url: '${web.base + at}', left: ${left}, top: ${top}, width: ${width}, height: ${height} });`);
     await wait(2500);
@@ -183,7 +184,9 @@ main('Sash in this browser', async () => {
     const address = await ev("const { links } = await answer({ action: 'getLinks' }); return chrome.runtime.getURL(`open.html#${links[0].code}`);");
     await ev(`const [tab] = await chrome.tabs.query({ url: '${web.base}/mail' }); await chrome.windows.remove(tab.windowId);`);
     spawn(executable, [`--user-data-dir=${profile}`, ...LINUX, address], { stdio: 'ignore' });
-    check('the address of a layout opens it from outside', home(await until(all, home, 15000, 500)), await all());
+    const outside = home(await until(all, home, 15000, 500));
+    check('the address of a layout opens it from outside', outside, await all());
+    if (!outside) console.log('  instead:', await everything(), JSON.stringify((await b.targets()).filter(({ url }) => url.includes('open.html'))), address);
     if (process.platform === 'win32') { // the command in the panel is: start "" <name> <address>
       const name = await ev("return { Edge: 'msedge' }[I18N.browser()] || I18N.browser().toLowerCase();");
       const known = ['HKCU', 'HKLM'].filter(root => spawnSync('reg', ['query', `${root}\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\${name}.exe`]).status === 0);
@@ -219,8 +222,7 @@ main('Sash in this browser', async () => {
 
     // ---- Closed one at a time, and the browser started again ----
     await ev("for (const win of await chrome.windows.getAll({ populate: true })) if (win.type === 'popup') await chrome.windows.remove(win.id);");
-    for (const at of ['/mail', '/docs']) { await ev(`const [tab] = await chrome.tabs.query({ url: '${web.base + at}' }); await chrome.windows.remove(tab.windowId);`); await wait(1400); }
-    const everything = () => ev('return JSON.stringify((await chrome.windows.getAll({ populate: true })).map(w => [w.type, ...w.tabs.map(t => t.url || t.pendingUrl)]))');
+    for (const at of ['/mail', '/docs']) { await ev(`const [tab] = await chrome.tabs.query({ url: '${web.base + at}' }); if (tab) await chrome.windows.remove(tab.windowId);`); await wait(1400); }
     console.log('  left open:', await everything());
     await b.close();
     b = await open(executable, profile, extension); // as it is when new: some reopen the last time by themselves

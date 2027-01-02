@@ -235,13 +235,24 @@ static class Desktops {
 }
 
 static class Windows {
+  // What a window belongs to does not change, and finding out takes time. But a browser
+  // shows its window a moment before it says of which profile it is: a new one is asked again.
   static readonly Dictionary<string, How> Known = new Dictionary<string, How>();
+  static readonly Dictionary<string, DateTime> AskUntil = new Dictionary<string, DateTime>();
+  static How WhatIs(IntPtr handle, uint process, string title, bool isNew) {
+    string which = handle + " " + process;
+    How how;
+    if (!Known.TryGetValue(which, out how)) AskUntil[which] = isNew ? DateTime.UtcNow.AddSeconds(10) : DateTime.MinValue;
+    else if ((how != null && how.Kind == "command") || DateTime.UtcNow > AskUntil[which]) return how;
+    return Known[which] = How.Of(handle, process, title);
+  }
 
   // What people call a window: what Alt+Tab shows. Not the pieces of the desktop, not
   // the ones that a packaged program keeps ready out of sight.
   // elsewhere: also those minimized or on another virtual desktop.
   public static List<Window> Open(bool elsewhere, bool withFolders) {
     var found = new List<Window>();
+    bool again = Known.Count > 0; // at the first look nothing is new
     uint me = (uint)Process.GetCurrentProcess().Id;
     var folders = withFolders ? Folders.Open() : new Dictionary<IntPtr, List<string>>();
     Native.EnumWindows((handle, data) => {
@@ -261,13 +272,8 @@ static class Windows {
       Native.GetWindowThreadProcessId(handle, out process);
       if (kind == "ApplicationFrameWindow") process = Native.ProcessInside(handle, process);
       if (process == me) return true;
-      // What a window belongs to does not change, and finding out takes time. A folder
-      // window can show several, one for each tab.
-      List<string> here;
-      How how;
-      string which = handle + " " + process;
-      if (folders.TryGetValue(handle, out here)) how = How.Folder(here[0]);
-      else if (!Known.TryGetValue(which, out how)) how = Known[which] = How.Of(handle, process, title);
+      List<string> here; // a folder window can show several, one for each tab
+      How how = folders.TryGetValue(handle, out here) ? How.Folder(here[0]) : WhatIs(handle, process, title, again);
       found.Add(new Window { Handle = handle, Title = title, How = how, Away = away, Behind = here == null ? new List<string>() : here.Skip(1).Select(path => How.Folder(path).Id).ToList() });
       return true;
     }, IntPtr.Zero);
