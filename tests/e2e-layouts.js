@@ -68,7 +68,7 @@ main('Layouts', async () => {
     check('undo last apply succeeds', undone.status === 'success', undone);
     await wait(500);
     const afterUndo = await allUrls();
-    check('undo brings the closed window back and closes what was opened', afterUndo.some(u => u && u.endsWith('/spare')) && !afterUndo.some(u => u && u.endsWith('/a')), afterUndo);
+    check('undo brings the closed window back and closes what was opened', afterUndo.some(u => u && u.endsWith('/spare')) && !afterUndo.some(u => u && u.endsWith('/a')), { afterUndo, said: undone.message, applied: applied.message });
     check('undo clears the remembered session', (await send(panel, { action: 'getLastSession' })).session === null);
 
     // ---- Versions: update then restore previous ----

@@ -203,11 +203,11 @@ jobs:
           done
           npm run -s package
           npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
-      - name: What is there
-        timeout-minutes: 3
-        run: EXTENSION_DIR=dist/extension HEADED=1 xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tools/check-browser.js"
-      - name: The flows that need one screen
-        if: always()
+      - name: The main things, through the browser's own pipe
+        timeout-minutes: 4
+        run: EXTENSION_DIR=dist/extension xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tools/check-browser.js"
+      - name: Every flow that needs one screen, where the usual tool works
+        if: always() && (matrix.browser == 'edge' || matrix.browser == 'brave')
         timeout-minutes: 8
         run: EXTENSION_DIR=dist/extension HEADED=1 AT_ONCE=1 xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tests/run-e2e.js consent layouts reopen ui safety"
 

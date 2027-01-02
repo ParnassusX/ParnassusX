@@ -86,7 +86,7 @@ main('First run', async () => {
     check('after a restart nobody is asked again', await d.page.locator('#name').isVisible() && await d.page.locator('.notice').count() === 0 && (await stored()).consent.at === after.consent.at);
     // This Chrome has not reopened its windows, and nobody has pinned the icon that says so.
     const [says] = await until(welcomePages, list => list.length > 0);
-    check('the first time Chrome starts without its windows, a page says it', Boolean(says) && await until(() => says.locator('#missing').isVisible(), Boolean) && await says.locator('.notice').count() === 0, says && await says.locator('main').innerText());
+    check('the first time Chrome starts without its windows, a page says it', Boolean(says) && await until(() => says.locator('#missing').isVisible(), Boolean) && await says.locator('.notice').count() === 0, { missing: (await d.ask({ action: 'getScreens' })).missing, pages: d.ctx.pages().map(p => p.url()) });
     check('no page reported an error', d.errors.length === 0, d.errors);
   } finally { await d.close(); }
 });
