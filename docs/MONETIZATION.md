@@ -19,6 +19,8 @@
 | [WindowAnchor](https://github.com/marvintrvl/WindowAnchor) | 70, 26 stelle | per Windows: programmi, cartelle e pagine, un posto per ogni gruppo di schermi | il pezzo per Chrome nello store è fermo a una versione vecchia |
 | [PersistentWindows](https://github.com/kangyu-california/PersistentWindows) | 2.200 stelle | per Windows: rimette a posto le finestre di tutti i programmi | non sa quale finestra di Chrome è quale |
 
+**In che cosa Fusuma è un'altra idea.** Chiede di costruire il suo mondo: postazioni con un nome, un pulsante a fine giornata, il tempo cronometrato, liste di cose da fare, temi animati. Sash non chiede un metodo: impara da come le finestre stanno già. È la differenza da dire per prima, e vale anche se un giorno faranno le stesse cose.
+
 Nessuna delle loro pagine promette tutto quello che fa Sash insieme: un posto per ogni postazione, da sola, anche dopo aver chiuso Chrome, spostando ciò che è aperto invece di riaprirlo. Ma **nessuno di questi è stato provato fianco a fianco**, quindi sul sito non va scritto "solo Sash".
 
 ## Dove sono davvero gli utenti

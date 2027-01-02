@@ -44,12 +44,12 @@ Aggiunto il 2 gennaio. I browser veri, ognuno scaricato da chi lo fa, sulle macc
 | Edge | sì | sì, più i percorsi a uno schermo |
 | Brave | sì | sì, più i percorsi a uno schermo |
 | Opera | sì | non provato: su quelle macchine si chiude da solo appena aperto |
-| Vivaldi | sì, VIVALDI | sì |
+| Vivaldi | sì, ma 2 volte su circa 15 al riavvio ha dimenticato una pagina da solo | sì |
 | Ognuno insieme a Chrome, sullo stesso schermo | sì | sì |
 | Safari, Firefox | no | no |
 
 - **Due browser, o due profili.** Un'estensione vede solo le finestre del suo browser e del suo profilo: si installa Sash in ognuno, e ciascuna pensa alle sue.
-- **Un clic per tutti, su Windows.** Con Sash Programs un layout può anche avviare gli altri. Provati quattro profili insieme, due di Chrome e due di Edge: PROFILI
+- **Un clic per tutti, su Windows.** Con Sash Programs un layout può anche avviare gli altri. Provati quattro profili insieme, due di Chrome e due di Edge: chiusi tutti, un comando li riapre in dieci secondi, ognuno con il suo profilo e nel suo angolo. Nell'elenco si chiamano "Work - Chrome", "Private - Edge". Sash Programs non è ancora pubblicato.
 - **Opera** non stringe una finestra sotto i 676 pixel, Chrome sotto i 500: su uno schermo piccolo Sash propone metà e quarti, non terzi.
 - **Safari e Firefox no.** Secondo [Mozilla](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Browser_support_for_JavaScript_APIs) lì un'estensione non viene avvisata quando una finestra si sposta (`windows.onBoundsChanged`) e non sa quali schermi ci sono (`system.display`). Sash è fatta di queste due cose.
 
@@ -81,7 +81,7 @@ Quindici agenti: nove a cercare, sei a smentire i primi. Due hanno letto il codi
 | Tutti i percorsi in Chrome vero, con monitor simulati | GitHub, Linux | vedi l'ultima esecuzione in Actions |
 | Consenso, siti lenti, layout, interfaccia, Chrome chiuso e riaperto, otto finestre all'avvio in 5,5 secondi | GitHub, Windows vero | tutte riuscite |
 | Tasti veri: barra degli indirizzi, riga di comando, Ctrl+Maiusc+T, permesso di Chrome | GitHub, Linux con uno schermo | 18 su 18 |
-| Altri programmi: Blocco note con il suo file, una cartella, Edge, un'app del Microsoft Store | GitHub, Windows vero | 29 su 29. Sul PC Windows 11 parte e vede i due schermi, non è installato |
+| Altri programmi: Blocco note con il suo file, una cartella, quattro profili di due browser, un'app del Microsoft Store | GitHub, Windows vero | 32 su 32. Sul PC Windows 11 parte e vede i due schermi, non è installato |
 | Il comando per aprire un layout da un collegamento, da un file .bat, da un assistente | GitHub, Windows vero | 2 su 2 |
 | I 110 indirizzi dei layout pronti, sui siti veri senza accesso: applicati due volte, monitor staccato e riattaccato, Annulla | GitHub, Linux | 57 su 57, niente aperto due volte |
 | Rimettere a posto le finestre con un monitor vero | PC Windows 11 | 11 su 11, versione 0.9 |

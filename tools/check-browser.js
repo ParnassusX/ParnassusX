@@ -183,7 +183,7 @@ main('Sash in this browser', async () => {
     // ---- From outside: a shortcut on the desktop, a script, an assistant ----
     const address = await ev("const { links } = await answer({ action: 'getLinks' }); return chrome.runtime.getURL(`open.html#${links[0].code}`);");
     await ev(`const [tab] = await chrome.tabs.query({ url: '${web.base}/mail' }); await chrome.windows.remove(tab.windowId);`);
-    spawn(executable, [`--user-data-dir=${profile}`, ...LINUX, address], { stdio: 'ignore' });
+    spawn(executable, [`--user-data-dir=${profile}`, ...LINUX, '--no-first-run', address], { stdio: 'ignore' }); // a Vivaldi never used would show its welcome instead
     const outside = home(await until(all, home, 15000, 500));
     check('the address of a layout opens it from outside', outside, await all());
     if (!outside) console.log('  instead:', await everything(), JSON.stringify((await b.targets()).filter(({ url }) => url.includes('open.html'))), address);
