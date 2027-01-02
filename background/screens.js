@@ -107,6 +107,7 @@ function captureSoon() {
 }
 
 async function capture() {
+  await begun; // on a slow computer Chrome has not yet said which windows it has: a start must not pass for everyday work
   if (settleTimer) return;
   if (await screenMode() === 'off') { firstSeen.clear(); return; } // layouts look there too: never an old address
   await inScreenQueue(async () => {
@@ -615,7 +616,7 @@ chrome.runtime.onStartup.addListener(() => {});
 // its windows they are compared with the memory, even if the screens are the
 // same. Otherwise, if the worker was stopped between a change of screens and the
 // put-back, the flag it left says there is still work to do.
-readScreens().then(async (screens) => {
+const begun = readScreens().then(async (screens) => {
   const { memory, state, newSession } = screens;
   if (newSession && memory.current) {
     await noteFirst().catch(() => {});
@@ -628,4 +629,4 @@ readScreens().then(async (screens) => {
   if (settleTimer) return;
   if (newSession && memory.current) settleSoon(STARTUP_SETTLE_MS);
   else if (state.changed) settleSoon();
-});
+}).catch((error) => console.error('At the start:', error));

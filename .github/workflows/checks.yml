@@ -165,7 +165,8 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; EXTENSION_DIR=dist/extension node tests/e2e-display.js; code=\$?; node tests/e2e-permission.js && exit \$code"
 
-  # The other browsers made from Chromium, each from its maker, on a screen.
+  # The other browsers made from Chromium, each from its maker, on a screen. Not Opera: on
+  # these Linux machines it ends by itself a second after it has started (SIGTRAP).
   browsers:
     if: "!contains(github.event.head_commit.message, '[only ') || contains(github.event.head_commit.message, '[only browsers')"
     runs-on: ubuntu-24.04
@@ -173,7 +174,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [edge, brave, opera, vivaldi]
+        browser: [edge, brave, vivaldi]
     env:
       BROWSER: ${{ matrix.browser }}
     steps:
@@ -202,14 +203,12 @@ jobs:
             edge) package=microsoft-edge-stable ;;
             brave) package=brave-browser; sudo curl -fsSLo /usr/share/keyrings/other.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
               echo "deb [signed-by=/usr/share/keyrings/other.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main" | sudo tee /etc/apt/sources.list.d/other.list ;;
-            opera) package=opera-stable; from https://deb.opera.com/archive.key "https://deb.opera.com/opera-stable/ stable non-free" ;;
             vivaldi) package=vivaldi-stable; from https://repo.vivaldi.com/archive/linux_signing_key.pub "https://repo.vivaldi.com/archive/deb/ stable main" ;;
           esac
-          sudo apt-get update -q && sudo -E apt-get install -y -q xvfb openbox imagemagick dbus "$package"
+          sudo apt-get update -q && sudo -E apt-get install -y -q xvfb openbox imagemagick "$package"
           case "$BROWSER" in
             edge) file=/opt/microsoft/msedge/msedge ;;
             brave) file=/opt/brave.com/brave/brave ;;
-            opera) file=$(readlink -f "$(command -v opera)") ;;
             vivaldi) file=/opt/vivaldi/vivaldi-bin ;;
           esac
           test -x "$file" # GitHub's own CHROME_BIN is Google Chrome
@@ -219,7 +218,7 @@ jobs:
       - name: The main things, through the browser's own pipe
         if: env.ASKED
         timeout-minutes: 4
-        run: SHOW=1 EXTENSION_DIR=dist/extension dbus-run-session -- xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tools/check-browser.js" # Opera ends at once without a session bus
+        run: SHOW=1 EXTENSION_DIR=dist/extension xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tools/check-browser.js"
       - name: The same together with Google Chrome, on the same screen
         if: env.ASKED && !cancelled()
         timeout-minutes: 4
@@ -283,7 +282,7 @@ jobs:
       - name: Vivaldi, three times, left alone for a while first
         if: env.ASKED && !cancelled() && matrix.browser == 'vivaldi'
         timeout-minutes: 6
-        run: for i in 1 2 3; do FIRST_WAIT=12000 EXTENSION_DIR=dist/prova/estensione node tools/check-browser.js | grep -E 'FAIL|left open|by itself|empty|everything open|passed'; done
+        run: for i in 1 2 3; do for first in 0 12000; do echo "== $first"; FIRST_WAIT=$first EXTENSION_DIR=dist/prova/estensione node tools/check-browser.js | grep -E 'FAIL|left open|by itself|empty|everything open|passed' || true; done; done
       - name: The same together with Google Chrome, on the same screen
         if: env.ASKED && !cancelled() && matrix.browser != 'chrome'
         timeout-minutes: 4

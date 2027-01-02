@@ -8,7 +8,7 @@
 // Chrome may have been started by this very link: then its windows of the last time are
 // still coming back, and the layout would open their pages a second time.
 async function settled() {
-  await pause(300); // the timer of a browser that has just started may not be there yet
+  await begun; // the timer of a browser that has just started may not be there yet
   while (settleTimer) await pause(200);
   await screenQueue;
 }

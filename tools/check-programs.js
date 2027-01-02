@@ -1,8 +1,9 @@
 // Sash Programs on a real Windows, with real programs: Notepad on a file, a folder, the
 // character map (its size is fixed) and another browser. First spoken to directly, then
 // through the extension in Chrome. Needs Playwright. It installs itself for this user
-// and removes itself at the end; it closes only the windows it has opened.
-//   node tools/check-programs.js
+// and removes itself at the end. It also closes every Edge, Chrome and Notepad there is:
+// only for a machine that nobody is using, as GitHub's are.
+//   GITHUB_ACTIONS=true node tools/check-programs.js
 const { spawn, spawnSync, execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -38,7 +39,7 @@ const near = (win, place, sizeToo = true) => Boolean(win) && Math.abs(win.x - pl
 const brief = win => win && { name: win.name, kind: win.kind, title: win.title, x: win.x, y: win.y, w: win.w, h: win.h, state: win.state };
 
 main('Sash Programs on Windows', async () => {
-  if (process.platform !== 'win32') { console.log('Only on Windows.'); return; }
+  if (process.platform !== 'win32' || !process.env.GITHUB_ACTIONS) { console.log('Only on a Windows that nobody is using: it closes the browsers that are open.'); return; }
   const folder = temporaryFolder('sash-folder-');
   const note = path.join(folder, 'shopping-list.txt');
   fs.writeFileSync(note, 'milk\r\n');
@@ -169,10 +170,19 @@ main('Sash Programs on Windows', async () => {
     const isPerson = win => /^(microsoft edge|google chrome)/i.test(win.name);
     close('msedge.exe'); close('chrome.exe');
     await until(list, all => !all.some(isPerson), 10000, 500);
+    for (const home of ['Microsoft\\Edge', 'Google\\Chrome'].map(name => path.join(process.env.LOCALAPPDATA, name, 'User Data'))) { // as on a computer where both are in use
+      const [known, used] = ['Local State', 'First Run'].map(name => path.join(home, name));
+      fs.mkdirSync(path.join(home, 'Profile 1'), { recursive: true });
+      const state = fs.existsSync(known) ? JSON.parse(fs.readFileSync(known, 'utf8')) : {};
+      const names = { ...((state.profile || {}).info_cache || {}), 'Profile 1': { name: 'Private' } };
+      fs.writeFileSync(known, JSON.stringify({ ...state, profile: { ...state.profile, info_cache: { Default: { name: 'Work' }, ...names }, profiles_created: 2 } }));
+      if (!fs.existsSync(path.join(home, 'Profile 1', 'Preferences'))) fs.writeFileSync(path.join(home, 'Profile 1', 'Preferences'), JSON.stringify({ profile: { name: 'Private' } }));
+      fs.writeFileSync(used, '');
+    }
     for (const [i, [file, profile]] of people.entries()) { open(file, [`--profile-directory=${profile}`, '--new-window', '--no-first-run', '--no-default-browser-check', `https://example.com/?${i}`]); await wait(3000); }
     const persons = async () => (await list()).filter(isPerson);
     const met = await until(persons, all => new Set(all.map(({ id }) => id)).size === people.length, 25000, 700);
-    check('two profiles of two browsers are four different programs', people.length === 4 && new Set(met.map(({ id }) => id)).size === 4, met.map(win => ({ id: win.id, ...brief(win) })));
+    check('two profiles of two browsers are four different programs', people.length === 4 && new Set(met.map(({ id }) => id)).size === 4, { people, met: (await list()).map(win => ({ id: win.id, ...brief(win) })) });
     await ask({ do: 'choose', windows: met.map(({ window }) => window) });
     const corners = [[0, 0], [0.5, 0], [0, 0.45], [0.5, 0.45]];
     const wanted = [...new Map(met.map(win => [win.id, win])).keys()].map((id, i) => ({ id, monitor, x: corners[i][0], y: corners[i][1], w: 0.5, h: 0.45, state: 'normal' }));

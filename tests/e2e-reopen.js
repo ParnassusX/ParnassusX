@@ -2,11 +2,30 @@
 // it is not set to: Sash opens them from Chrome's own list, once each, in their places. The
 // extension has the permission from the start here: Chrome's question is in e2e-permission.js.
 //   node tests/e2e-reopen.js    (headless: needs no display. HEADED=1: real windows, one screen)
-const { LAPTOP, DESK, check, wait, until, same, desk, withClosedList, main } = require('./harness.js');
+const { LAPTOP, DESK, check, wait, until, same, desk, extensionCopy, withClosedList, main } = require('./harness.js');
 
 const MONITORS = process.env.HEADED !== '1';
 
+// In the first seconds of a slow computer Chrome takes long to say which windows it has. What
+// happens meanwhile must not pass for everyday work: the start is still to be looked at.
+async function slowly() {
+  const extension = extensionCopy({
+    'background.js': text => `{ const until = Date.now() + 5000; const list = chrome.windows.getAll.bind(chrome.windows); chrome.windows.getAll = async (...what) => { if (Date.now() < until) await new Promise(r => setTimeout(r, 1200)); return list(...what); }; }\n${text}`,
+  }, withClosedList());
+  const first = await desk({ extension });
+  const { base } = first.web;
+  await first.page.evaluate(urls => Promise.all(urls.map((url, i) => chrome.windows.create({ url, left: 20 + 90 * i, top: 30, width: 560, height: 400 }))).then(() => {}), ['/mail', '/docs', '/news'].map(path => base + path));
+  await wait(7000);
+  for (const path of ['/mail', '/docs']) { await first.page.evaluate(async (url) => { const [tab] = await chrome.tabs.query({ url }); await chrome.windows.remove(tab.windowId); }, base + path); await wait(1300); }
+  await first.ctx.close();
+  const then = await desk({ extension, profile: first.userData, args: ['--restore-last-session'] });
+  const gone = await until(() => then.ask({ action: 'getScreens' }).then(s => s.missing), Boolean, 15000);
+  check('on a slow computer too, the missing ones are missed', Boolean(gone) && gone.count === 2, gone);
+  await then.close(); first.web.close();
+}
+
 main('Windows opened again', async () => {
+  await slowly();
   const extension = withClosedList();
   let d = await desk({ extension });
   const { userData } = d;
