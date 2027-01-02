@@ -214,7 +214,7 @@ jobs:
       - name: The same together with Google Chrome, on the same screen
         if: always()
         timeout-minutes: 4
-        run: EXTENSION_DIR=dist/extension xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; BROWSER=chrome CHROME_BIN=/opt/google/chrome/chrome node tools/check-browser.js > chrome.txt & node tools/check-browser.js > other.txt; code=\$?; wait %1; second=\$?; grep -hE 'PASS|FAIL|failed|calls itself' other.txt chrome.txt; exit \$((code + second))"
+        run: EXTENSION_DIR=dist/extension xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; BROWSER=chrome CHROME_BIN=/opt/google/chrome/chrome node tools/check-browser.js > chrome.txt & chrome=\$!; node tools/check-browser.js > other.txt; code=\$?; wait \$chrome; second=\$?; grep -hE 'PASS|FAIL|failed|calls itself' other.txt chrome.txt; exit \$((code + second))"
       - name: Every flow that needs one screen, where the usual tool works
         if: always() && (matrix.browser == 'edge' || matrix.browser == 'brave')
         timeout-minutes: 8
