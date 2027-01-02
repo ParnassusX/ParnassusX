@@ -59,15 +59,16 @@ async function open(executable, profile, extension, more = []) {
   let socket = null;
   if (PORT) {
     const way = await until(() => fetch(`http://127.0.0.1:${PORT}/json/version`).then(answer => answer.json()).catch(() => null), Boolean, 25000);
-    if (!way) {
-      console.log(`  does not answer on the port; ended: ${child.gone || 'no'}; it says:\n${fs.readFileSync(says, 'utf8').split('\n').slice(-40).join('\n')}`);
+    socket = way && new WebSocket(way.webSocketDebuggerUrl);
+    const speaks = way && await new Promise((resolve) => { socket.addEventListener('open', () => resolve(true)); socket.addEventListener('error', () => resolve(false)); setTimeout(resolve, 8000, false); });
+    if (!speaks) {
+      console.log(`  does not answer on the port; it is ${JSON.stringify(way)}; ended: ${child.gone || 'no'}; it says:\n${fs.readFileSync(says, 'utf8').split('\n').slice(-40).join('\n')}`);
       if (process.env.SHOW) showScreen();
       child.kill('SIGKILL');
       throw new Error('the browser does not answer');
     }
-    socket = new WebSocket(way.webSocketDebuggerUrl);
     socket.addEventListener('message', ({ data }) => heard(data));
-    await new Promise(resolve => socket.addEventListener('open', resolve));
+    socket.addEventListener('close', () => console.log(`  the port has closed; ended: ${child.gone || 'no'}`));
   }
   const send = (method, params = {}, sessionId) => new Promise((resolve) => {
     const id = ++last;
@@ -115,7 +116,7 @@ async function sash(b, extension) {
 
 // What the browser itself writes in the settings page that says what opens at the start.
 async function startupWords(b) {
-  const page = (await b.targets()).find(({ type, url }) => type === 'page' && /:\/\/settings/.test(url));
+  const page = (await b.targets()).find(({ url }) => /:\/\/settings/.test(url)); // to Edge it is not a page
   return page ? b.run(page, `
     const words = [];
     const walk = node => { for (const child of node.childNodes) {
@@ -148,7 +149,7 @@ main('Sash in this browser', async () => {
     check('settings are kept', await ev("await chrome.storage.sync.set({ probe: 1 }); const { probe } = await chrome.storage.sync.get('probe'); await chrome.storage.sync.remove('probe'); return probe === 1;"));
 
     // ---- Windows go where they are told ----
-    const PLACES = { '/mail': [20, 30, 640, 460], '/docs': [190, 130, 640, 460], '/news': [360, 230, 640, 460] };
+    const PLACES = { '/mail': [20, 30, 700, 460], '/docs': [160, 130, 700, 460], '/news': [300, 230, 700, 460] }; // Opera's are at least 676 wide
     const all = () => ev(`return (await chrome.windows.getAll({ populate: true })).map(w => ({ id: w.id, type: w.type, state: w.state, box: [w.left, w.top, w.width, w.height], tabs: w.tabs.map(t => t.url || t.pendingUrl).filter(u => u.startsWith('${web.base}')).map(u => u.slice(${web.base.length})) })).filter(w => w.tabs.length)`);
     const near = (a, b) => a.every((side, i) => Math.abs(side - b[i]) <= 12);
     for (const [at, [left, top, width, height]] of Object.entries(PLACES)) await ev(`await chrome.windows.create({ url: '${web.base + at}', left: ${left}, top: ${top}, width: ${width}, height: ${height} });`);
@@ -198,16 +199,23 @@ main('Sash in this browser', async () => {
       console.log('  it sees', JSON.stringify((programs.seen || []).map(({ name, title }) => `${name}: ${title}`)));
     }
 
+    // Edge on Windows lets an extension from a folder start again only in developer mode.
+    await b.send('Target.createTarget', { url: 'chrome://extensions' }); await wait(1500);
+    const manager = (await b.targets()).find(({ url }) => /^\w+:\/\/extensions\/?$/.test(url));
+    if (manager) await b.run(manager, 'await chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true });').catch(error => console.log('  no developer mode:', error.message.split('\n')[0]));
+
     // ---- Closed one at a time, and the browser started again ----
     await ev("for (const win of await chrome.windows.getAll({ populate: true })) if (win.type === 'popup') await chrome.windows.remove(win.id);");
     for (const at of ['/mail', '/docs']) { await ev(`const [tab] = await chrome.tabs.query({ url: '${web.base + at}' }); await chrome.windows.remove(tab.windowId);`); await wait(1400); }
+    const everything = () => ev('return JSON.stringify((await chrome.windows.getAll({ populate: true })).map(w => [w.type, ...w.tabs.map(t => t.url || t.pendingUrl)]))');
+    console.log('  left open:', await everything());
     await b.close();
-    b = await open(executable, profile, extension, ['--restore-last-session']);
+    b = await open(executable, profile, extension); // as it is when new: some reopen the last time by themselves
     worker = await sash(b, extension);
     const missing = await until(() => ev('return (await getScreens()).missing'), Boolean, 15000);
     const back = await all();
-    console.log('  after the start', JSON.stringify(back.map(({ tabs }) => tabs)), 'missing', JSON.stringify(missing));
-    console.log('  everything open:', await ev('return JSON.stringify((await chrome.windows.getAll({ populate: true })).map(w => [w.type, ...w.tabs.map(t => t.url || t.pendingUrl)]))'));
+    console.log(`  ${back.length ? 'it reopens the last time by itself' : 'it starts empty'}:`, JSON.stringify(back.map(({ tabs }) => tabs)), 'missing', JSON.stringify(missing));
+    console.log('  everything open:', await everything());
     const reopened = missing ? await ev('return (await reopenWindows()).message') : null; await wait(2500);
     check('the missing windows come back, in place', home(await all()), { reopened, now: await all() });
     if (process.env.SHOW) { // the same words in Italian
