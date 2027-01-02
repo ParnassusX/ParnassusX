@@ -49,7 +49,7 @@ const LINUX = process.platform === 'linux' ? ['--no-sandbox', '--password-store=
 async function open(executable, profile, extension, more = []) {
   const way = PORT ? [`--remote-debugging-port=${PORT}`, '--remote-allow-origins=*'] : ['--remote-debugging-pipe', '--enable-unsafe-extension-debugging'];
   const says = path.join(profile, 'says.txt');
-  const child = spawn(executable, [`--user-data-dir=${profile}`, ...way, `--load-extension=${extension}`, ...LINUX, '--no-first-run', '--no-default-browser-check', ...more], { stdio: ['ignore', fs.openSync(says, 'a'), fs.openSync(says, 'a'), 'pipe', 'pipe'] });
+  const child = spawn(executable, [`--user-data-dir=${profile}`, ...way, `--load-extension=${extension}`, ...LINUX, '--no-first-run', '--no-default-browser-check', ...more], { stdio: ['ignore', fs.openSync(says, 'a'), fs.openSync(says, 'a'), 'pipe', 'pipe'], env: { ...process.env, ...(more.includes('--lang=it') ? { LANGUAGE: 'it' } : {}) } });
   child.on('exit', (code, signal) => { child.gone = `${code} ${signal || ''}`; });
   for (const stream of child.stdio.slice(3)) stream.on('error', () => {}); // it has gone
   const waiting = new Map();
@@ -113,6 +113,21 @@ async function sash(b, extension) {
   return worker;
 }
 
+// What the browser itself writes in the settings page that says what opens at the start.
+async function startupWords(b) {
+  const page = (await b.targets()).find(({ type, url }) => type === 'page' && /:\/\/settings/.test(url));
+  return page ? b.run(page, `
+    const words = [];
+    const walk = node => { for (const child of node.childNodes) {
+      if (child.nodeType === 3 && child.nodeValue.trim()) words.push(child.nodeValue.trim());
+      if (child.nodeType !== 1 || /^(STYLE|SCRIPT|TEMPLATE)$/.test(child.tagName)) continue;
+      if (child.shadowRoot) walk(child.shadowRoot);
+      walk(child);
+    } };
+    walk(document.body);
+    return [...new Set(words)].filter(text => text.length < 120 && /start|session|left off|tabs|avvi|sessione|interrotto|schede/i.test(text)).slice(0, 25).join(' | ');`).catch(error => error.message) : 'no settings page';
+}
+
 const USED = ['windows.create', 'windows.onBoundsChanged', 'tabs.move', 'tabs.discard', 'system.display.getInfo', 'storage.sync.get', 'storage.session.get', 'alarms.create', 'commands.getAll', 'omnibox.setDefaultSuggestion', 'permissions.request', 'action.openPopup', 'sidePanel.open', 'sessions.restore'];
 
 main('Sash in this browser', async () => {
@@ -174,6 +189,7 @@ main('Sash in this browser', async () => {
       showScreen();
     }
     for (const url of ['chrome://settings/onStartup', 'chrome://extensions/shortcuts']) { await ev(`await chrome.tabs.create({ url: '${url}' });`); await wait(2000); console.log(`  ${url} ->`, await ev("const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); return `${tab.url} ${tab.title}`")); }
+    console.log('  its words:', await startupWords(b));
 
     // ---- The other programs of the computer ----
     if (process.platform === 'win32' && await ev('return Boolean(WLM_CONFIG.programsUrl)')) {
@@ -194,5 +210,11 @@ main('Sash in this browser', async () => {
     console.log('  everything open:', await ev('return JSON.stringify((await chrome.windows.getAll({ populate: true })).map(w => [w.type, ...w.tabs.map(t => t.url || t.pendingUrl)]))'));
     const reopened = missing ? await ev('return (await reopenWindows()).message') : null; await wait(2500);
     check('the missing windows come back, in place', home(await all()), { reopened, now: await all() });
+    if (process.env.SHOW) { // the same words in Italian
+      await b.close();
+      b = await open(executable, temporaryFolder('wlm-italian-'), extension, ['--lang=it']);
+      await wait(3000); await b.send('Target.createTarget', { url: 'chrome://settings/onStartup' }); await wait(3000);
+      console.log('  in Italian:', await startupWords(b));
+    }
   } finally { await b.close(); web.close(); }
 });
