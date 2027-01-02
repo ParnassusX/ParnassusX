@@ -4,6 +4,7 @@
 //   node tests/e2e-sites.js    (headless: needs no display)
 const http = require('http');
 const { DESK, check, wait, until, film, desk, main } = require('./harness.js');
+const { historyOf } = require('./session-file.js');
 
 // With HEADED=1 there is only the screen of the computer, and it may be small.
 const MONITORS = process.env.HEADED !== '1';
@@ -123,13 +124,14 @@ main('Real sites', async () => {
     await wait(1200);
     const evening = show(await open());
     await d.ctx.close();
+    const written = historyOf(userData, '//chat.');
     d = await desk({ profile: userData, args: ['--restore-last-session'] });
     const stop = film(() => d.page.evaluate(() => chrome.tabs.query({ windowType: 'normal' }).then(ts => ts.map(t => `${t.windowId}/${t.id} ${t.url || '-'} ${t.pendingUrl || ''} ${t.status}`))));
     await until(async () => (await open()).length, n => n >= 4, 12000);
     await wait(8000); // Chrome is opening its windows, then the layout has its turn
     const morning = show(await open());
     const seen = await stop();
-    check('the next morning, no second one either', JSON.stringify(morning) === JSON.stringify(working), { working, evening, morning, film: show(seen) });
+    check('the next morning, no second one either', JSON.stringify(morning) === JSON.stringify(working), { working, evening, morning, film: show(seen), written: show(written) });
 
     // ---- What was closed does come back ----
     const chat = await windowOf(at('chat', '/client/T1/lunch'));
