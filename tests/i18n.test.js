@@ -39,6 +39,15 @@ test('t() formats placeholders, falls back to English and never throws on a miss
   I18N.select('en');
 });
 
+test('what is said of Chrome is said of the browser in use, never of what the user has written', () => {
+  const is = (...names) => I18N.nameOf(names.map(brand => ({ brand })));
+  assert.deepEqual([is('Not=A?Brand', 'Chromium', 'Microsoft Edge'), is('Brave', 'Chromium'), is('Opera GX'), is('Google Chrome'), is('toString'), I18N.nameOf(undefined)],
+    ['Edge', 'Brave', 'Opera', 'Chrome', 'Chrome', 'Chrome']);
+  I18N.call('Brave');
+  assert.equal(I18N.t('Chrome did not reopen {windows}', { windows: 'my Chrome notes' }), 'Brave did not reopen my Chrome notes');
+  I18N.call('Chrome');
+});
+
 test('counts are inflected per language', () => {
   I18N.select('it');
   assert.equal(I18N.count(1, 'window'), '1 finestra');

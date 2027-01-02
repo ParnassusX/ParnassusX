@@ -220,6 +220,55 @@ jobs:
         timeout-minutes: 8
         run: EXTENSION_DIR=dist/extension HEADED=1 AT_ONCE=1 xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tests/run-e2e.js consent layouts reopen ui safety"
 
+  # The same browsers on Windows, with Sash Programs. Only when the commit message has
+  # [only browsers] or [all browsers]: they come from somebody else's shelf.
+  browsers-windows:
+    if: contains(github.event.head_commit.message, 'browsers]')
+    runs-on: windows-2025
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, edge, brave, opera, vivaldi]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Get the code
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: The browser
+        timeout-minutes: 7
+        run: |
+          case "$BROWSER" in chrome|edge) ;; *) choco install "$BROWSER" -y --no-progress --ignore-checksums | tail -n 15 ;; esac
+          for folder in "$PROGRAMFILES" "$(printenv 'ProgramFiles(x86)')" "$LOCALAPPDATA" "$LOCALAPPDATA/Programs"; do
+            for name in Google/Chrome/Application/chrome.exe Microsoft/Edge/Application/msedge.exe BraveSoftware/Brave-Browser/Application/brave.exe Opera/opera.exe Vivaldi/Application/vivaldi.exe; do
+              case "$(basename "$name" .exe)" in "$BROWSER"|"ms$BROWSER") if test -f "$folder/$name"; then file="$folder/$name"; fi ;; esac
+            done
+          done
+          echo "found: $file"
+          echo "CHROME_BIN=$(cygpath -w "$file")" >> "$GITHUB_ENV"
+          node tools/trial-build.js
+          MSYS_NO_PATHCONV=1 dist/prova/SashPrograms.exe /quiet
+      - name: The main things, and the programs of the computer
+        timeout-minutes: 4
+        run: SHOW=1 EXTENSION_DIR=dist/prova/estensione node tools/check-browser.js
+      - name: The same together with Google Chrome, on the same screen
+        if: matrix.browser != 'chrome' && always()
+        timeout-minutes: 4
+        run: |
+          export EXTENSION_DIR=dist/prova/estensione
+          BROWSER=chrome CHROME_BIN='C:\Program Files\Google\Chrome\Application\chrome.exe' node tools/check-browser.js > chrome.txt & chrome=$!
+          node tools/check-browser.js > other.txt; code=$?; wait $chrome; second=$?
+          grep -hE 'PASS|FAIL|failed|calls itself' other.txt chrome.txt; exit $((code + second))
+
   # The program for Windows that opens other programs, with real ones.
   programs:
     if: "!contains(github.event.head_commit.message, '[only ') || contains(github.event.head_commit.message, '[only programs]')"

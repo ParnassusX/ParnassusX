@@ -252,9 +252,18 @@ async function runShortcut(index) {
 
 const chosenWindows = ({ windows }) => (Array.isArray(windows) ? windows.filter(Number.isInteger).slice(0, 200) : null);
 
+// Vivaldi says that it is Chrome, but its own pages have addresses that Chrome does not have.
+async function browserName() {
+  const { browser } = await chrome.storage.local.get('browser');
+  const vivaldi = browser || (I18N.browser() === 'Chrome' && (await chrome.tabs.query({})).some(tab => /^(chrome|vivaldi):\/\/vivaldi-webui\//.test(tab.url || '')));
+  if (vivaldi) I18N.call('Vivaldi');
+  if (vivaldi && !browser && await hasConsent()) await chrome.storage.local.set({ browser: 'Vivaldi' });
+  return I18N.browser();
+}
+
 // Before the user has agreed to what is remembered, everything else is refused.
 async function answer(request) {
-  if (request.action === 'getConsent') return { agreed: await hasConsent() };
+  if (request.action === 'getConsent') return { agreed: await hasConsent(), browser: await browserName() };
   if (request.action === 'agree') return agree();
   if (!await hasConsent()) return { success: false, message: t('Click the {brand} icon and agree to what it remembers first.', { brand: WLM_CONFIG.brand }) };
   return dispatch(request);

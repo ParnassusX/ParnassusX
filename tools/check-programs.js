@@ -7,7 +7,7 @@ const { spawn, spawnSync, execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { check, wait, until, desk, extensionCopy, temporaryFolder, main } = require('../tests/harness.js');
+const { check, wait, until, desk, allowing, temporaryFolder, main } = require('../tests/harness.js');
 const { build, OUT } = require('./trial-build.js'); // what people will install to try it
 const TRIAL = require('./trial.js');
 
@@ -163,12 +163,33 @@ main('Sash Programs on Windows', async () => {
       }
     }
 
+    // ---- Work and private in two browsers: four profiles, each in its place ----
+    const google = path.join(process.env.ProgramFiles || '', 'Google', 'Chrome', 'Application', 'chrome.exe');
+    const people = [edge, google].filter(file => file && fs.existsSync(file)).flatMap(file => ['Default', 'Profile 1'].map(profile => [file, profile]));
+    const isPerson = win => /^(microsoft edge|google chrome)/i.test(win.name);
+    close('msedge.exe'); close('chrome.exe');
+    await until(list, all => !all.some(isPerson), 10000, 500);
+    for (const [i, [file, profile]] of people.entries()) { open(file, [`--profile-directory=${profile}`, '--new-window', '--no-first-run', '--no-default-browser-check', `https://example.com/?${i}`]); await wait(3000); }
+    const persons = async () => (await list()).filter(isPerson);
+    const met = await until(persons, all => new Set(all.map(({ id }) => id)).size === people.length, 25000, 700);
+    check('two profiles of two browsers are four different programs', people.length === 4 && new Set(met.map(({ id }) => id)).size === 4, met.map(win => ({ id: win.id, ...brief(win) })));
+    await ask({ do: 'choose', windows: met.map(({ window }) => window) });
+    const corners = [[0, 0], [0.5, 0], [0, 0.45], [0.5, 0.45]];
+    const wanted = [...new Map(met.map(win => [win.id, win])).keys()].map((id, i) => ({ id, monitor, x: corners[i][0], y: corners[i][1], w: 0.5, h: 0.45, state: 'normal' }));
+    await ask({ do: 'open', programs: wanted });
+    const together = all => wanted.every(place => near(all.find(win => win.id === place.id), place));
+    check('each goes to its own corner', together(await until(persons, together, 6000, 500)), (await persons()).map(win => ({ id: win.id, ...brief(win) })));
+    close('msedge.exe'); close('chrome.exe');
+    await until(persons, all => all.length === 0, 10000, 500);
+    const began = Date.now();
+    const four = await ask({ do: 'open', programs: wanted });
+    console.log(`  four profiles started in ${Date.now() - began} ms:`, JSON.stringify(four.programs.map(({ name, result }) => [name, result])));
+    console.log('  kept as', JSON.stringify(wanted.map(({ id }) => JSON.parse(fs.readFileSync(path.join(HOME, 'programs.json'), 'utf8'))[id])));
+    check('closed, all four are started again, each with its profile and in its corner', together(await until(persons, together, 25000, 700)), (await persons()).map(win => ({ id: win.id, ...brief(win) })));
+    close('msedge.exe'); close('chrome.exe');
+
     // ---- In Chrome ----
-    const extension = extensionCopy({
-      // Chrome's question cannot be answered here: tests/e2e-permission.js does that.
-      'manifest.json': (text) => { const { optional_permissions: extra, ...rest } = JSON.parse(text); return JSON.stringify({ ...rest, permissions: [...rest.permissions, ...extra] }); },
-    }, path.join(OUT, 'estensione'));
-    const d = await desk({ extension, headed: true });
+    const d = await desk({ extension: allowing(['sessions', 'nativeMessaging'], path.join(OUT, 'estensione')), headed: true });
     try {
       await d.make('/mail', [0, 0, 700, 600]);
       await wait(800);

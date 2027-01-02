@@ -1,12 +1,13 @@
 // Sash in another browser made from Chromium, Opera and Vivaldi included, which the usual
-// tool cannot drive. It talks to the browser through its debugging pipe, and to Sash through
-// its own functions: windows go where they are told, a layout opens and is undone, windows
-// are put back, and after a start those that are missing come back.
+// tool cannot drive. It talks to the browser through its debugging pipe (to Opera through a
+// port), and to Sash through its own functions: windows go where they are told, a layout
+// opens and is undone, windows are put back, and after a start those that are missing come
+// back. On Windows, with Sash Programs installed, also whether the browser lets them talk.
 //   CHROME_BIN=/path/to/browser [BROWSER=opera] node tools/check-browser.js      (needs a screen)
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { check, wait, until, pages, temporaryFolder, withClosedList, main } = require('../tests/harness.js');
+const { check, wait, until, pages, temporaryFolder, allowing, main } = require('../tests/harness.js');
 
 // ---- The words of its own settings, from its language files -------------------------------
 
@@ -30,22 +31,42 @@ function showWords(browser) {
   for (const [id, text] of english) if (/^(continue where you left off|on start-?up|.*\b(previous|last) session\b.*|e&?xit|close (microsoft edge|opera|vivaldi)|read your browsing history.*|when .* starts)$/i.test(text.trim()) && text.length < 90) console.log(`  word ${id} | ${text} | ${italian.get(id)}`);
 }
 
+// ---- The screen, small enough for a log ----------------------------------------------------
+
+function showScreen() {
+  const [command, ...args] = process.platform === 'win32' ? ['powershell.exe', '-NoProfile', '-Command', `Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+    $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; $m = New-Object IO.MemoryStream
+    [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); [Convert]::ToBase64String($m.ToArray())`]
+    : ['sh', '-c', 'import -window root -resize 1000x -quality 40 jpg:- | base64 -w0'];
+  console.log(`SCREEN ${spawnSync(command, args, { maxBuffer: 1e7, encoding: 'utf8' }).stdout.trim()}`);
+}
+
 // ---- The browser, through its pipe --------------------------------------------------------
 
+const PORT = process.env.BROWSER === 'opera' ? 9555 : null; // it does not answer on the pipe
+const LINUX = process.platform === 'linux' ? ['--no-sandbox', '--password-store=basic'] : [];
+
 async function open(executable, profile, extension, more = []) {
-  const child = spawn(executable, [`--user-data-dir=${profile}`, '--remote-debugging-pipe', '--enable-unsafe-extension-debugging', `--load-extension=${extension}`, '--no-sandbox', '--no-first-run', '--no-default-browser-check', '--password-store=basic', ...more], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  const way = PORT ? [`--remote-debugging-port=${PORT}`, '--remote-allow-origins=*'] : ['--remote-debugging-pipe', '--enable-unsafe-extension-debugging'];
+  const child = spawn(executable, [`--user-data-dir=${profile}`, ...way, `--load-extension=${extension}`, ...LINUX, '--no-first-run', '--no-default-browser-check', ...more], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  for (const stream of child.stdio.slice(3)) stream.on('error', () => {}); // it has gone
   const waiting = new Map();
   let [last, rest] = [0, ''];
-  child.stdio[4].on('data', (data) => {
-    const parts = (rest + data).split('\0');
-    rest = parts.pop();
-    for (const part of parts) { const { id, result, error } = JSON.parse(part); if (waiting.has(id)) { waiting.get(id)(error ? { error: error.message } : result); waiting.delete(id); } }
-  });
+  const heard = (part) => { const { id, result, error } = JSON.parse(part); if (waiting.has(id)) { waiting.get(id)(error ? { error: error.message } : result); waiting.delete(id); } };
+  child.stdio[4].on('data', (data) => { const parts = (rest + data).split('\0'); rest = parts.pop(); parts.forEach(heard); });
+  let socket = null;
+  if (PORT) {
+    const { webSocketDebuggerUrl } = await until(() => fetch(`http://127.0.0.1:${PORT}/json/version`).then(answer => answer.json()).catch(() => null), Boolean, 30000);
+    socket = new WebSocket(webSocketDebuggerUrl);
+    socket.addEventListener('message', ({ data }) => heard(data));
+    await new Promise(resolve => socket.addEventListener('open', resolve));
+  }
   const send = (method, params = {}, sessionId) => new Promise((resolve) => {
     const id = ++last;
     waiting.set(id, resolve);
     setTimeout(() => { if (waiting.delete(id)) resolve({ error: 'no answer' }); }, 20000);
-    child.stdio[3].write(`${JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })}\0`);
+    const words = JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) });
+    if (socket) socket.send(words); else child.stdio[3].write(`${words}\0`);
   });
   const targets = async () => (await send('Target.getTargets')).targetInfos || [];
   const sessions = new Map();
@@ -90,7 +111,7 @@ main('Sash in this browser', async () => {
   const executable = fs.realpathSync(process.env.CHROME_BIN);
   showWords(executable);
   const web = await pages();
-  const extension = withClosedList();
+  const extension = allowing(['sessions', 'nativeMessaging']);
   const profile = temporaryFolder('wlm-other-');
   fs.mkdirSync(path.join(profile, 'Default'));
   fs.writeFileSync(path.join(profile, 'Default', 'Preferences'), JSON.stringify({ brave: { enable_window_closing_confirm: false } }));
@@ -98,13 +119,13 @@ main('Sash in this browser', async () => {
   try {
     let worker = await sash(b, extension);
     const ev = expression => b.run(worker, expression);
-    console.log('  calls itself', await ev('return JSON.stringify((navigator.userAgentData || {}).brands)'), '| Sash calls it', await ev('return I18N.browser()'), '| Vivaldi adds to its tabs:', await ev("const [tab] = await chrome.tabs.query({}); return tab ? Object.keys(tab).filter(key => /viv/i.test(key)).join() : 'no tab'"));
+    console.log('  calls itself', await ev('return JSON.stringify((navigator.userAgentData || {}).brands)'), '| Sash calls it', await ev('return I18N.browser()'));
     console.log('  not there:', JSON.stringify(await ev(`return ${JSON.stringify(USED)}.filter(name => name.split('.').reduce((o, key) => (o ? o[key] : undefined), chrome) === undefined)`)));
     await ev('if (!await hasConsent()) await agree();');
     check('settings are kept', await ev("await chrome.storage.sync.set({ probe: 1 }); const { probe } = await chrome.storage.sync.get('probe'); await chrome.storage.sync.remove('probe'); return probe === 1;"));
 
     // ---- Windows go where they are told ----
-    const PLACES = { '/mail': [40, 40, 640, 460], '/docs': [300, 160, 640, 460], '/news': [560, 280, 640, 460] };
+    const PLACES = { '/mail': [20, 30, 640, 460], '/docs': [190, 130, 640, 460], '/news': [360, 230, 640, 460] };
     const all = () => ev(`return (await chrome.windows.getAll({ populate: true })).map(w => ({ id: w.id, type: w.type, state: w.state, box: [w.left, w.top, w.width, w.height], tabs: w.tabs.map(t => t.url || t.pendingUrl).filter(u => u.startsWith('${web.base}')).map(u => u.slice(${web.base.length})) })).filter(w => w.tabs.length)`);
     const near = (a, b) => a.every((side, i) => Math.abs(side - b[i]) <= 12);
     for (const [at, [left, top, width, height]] of Object.entries(PLACES)) await ev(`await chrome.windows.create({ url: '${web.base + at}', left: ${left}, top: ${top}, width: ${width}, height: ${height} });`);
@@ -141,11 +162,17 @@ main('Sash in this browser', async () => {
     check('the panel opens', panel.length > 0, await b.targets().then(list => list.map(({ type, url }) => `${type} ${url}`)));
     console.log('  the panel is', window ? 'a window of its own' : 'at the side');
     if (process.env.SHOW) { // what a person would see, small enough for a log
-      await wait(1500);
-      const { stdout } = spawnSync('import', ['-window', 'root', '-resize', '1000x', '-quality', '40', 'jpg:-'], { maxBuffer: 1e7 });
-      if (stdout && stdout.length) console.log(`SCREEN ${stdout.toString('base64')}`);
+      await ev("for (const win of await chrome.windows.getAll({ populate: true })) if (win.tabs.some(t => (t.url || '').endsWith('/popup.html'))) await chrome.windows.remove(win.id);"); await wait(1500);
+      showScreen();
     }
     for (const url of ['chrome://settings/onStartup', 'chrome://extensions/shortcuts']) { await ev(`await chrome.tabs.create({ url: '${url}' });`); await wait(2000); console.log(`  ${url} ->`, await ev("const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); return `${tab.url} ${tab.title}`")); }
+
+    // ---- The other programs of the computer ----
+    if (process.platform === 'win32' && await ev('return Boolean(WLM_CONFIG.programsUrl)')) {
+      const programs = await ev("return { state: await answer({ action: 'getProgramsState' }), seen: (await answer({ action: 'listPrograms' })).windows }");
+      check('Sash Programs answers in this browser', programs.state.state === 'ready' && Array.isArray(programs.seen), programs);
+      console.log('  it sees', JSON.stringify((programs.seen || []).map(({ name, title }) => `${name}: ${title}`)));
+    }
 
     // ---- Closed one at a time, and the browser started again ----
     await ev("for (const win of await chrome.windows.getAll({ populate: true })) if (win.type === 'popup') await chrome.windows.remove(win.id);");
