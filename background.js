@@ -434,7 +434,7 @@ function dispatch(request) {
 // The toolbar icon opens the popup (save and apply in two clicks); the side
 // panel is for managing presets and is opened from the popup. Set on every
 // start so the behaviour never depends on when onInstalled last ran.
-// Browsers built on Chrome without a side panel (Opera, Vivaldi) just skip it.
+// A browser without a side panel gets a small window instead (openPanel in lib/ui.js).
 if (chrome.sidePanel) {
   chrome.sidePanel
     .setPanelBehavior({ openPanelOnActionClick: false })

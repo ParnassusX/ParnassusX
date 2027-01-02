@@ -30,7 +30,8 @@ function copy(config) {
       note: 'Chrome 123 or later. No account.',
       problemTitle: 'You know the drill',
       problem: 'You shut the laptop down at home. In the morning you turn it on at your desk, and Chrome opens everything on the small screen. You drag the windows to the monitor one by one. Again.',
-      howTitle: 'It starts learning at once',
+      howTitle: 'It learns from you',
+      howLead: 'No method to follow, no workspaces to build, nothing to press at the end of the day. You go on working the way you do.',
       how: [
         ['Install it and forget it', 'It shows what it keeps and starts when you agree. Then arrange your windows as you like: the places are remembered as you work.'],
         ['Shut down, move, turn on', 'Each set of screens has its own arrangement: desk, home, laptop only.'],
@@ -131,7 +132,8 @@ function copy(config) {
       note: 'Chrome 123 o successivo. Nessun account.',
       problemTitle: 'La scena la conosci',
       problem: 'A casa spegni il portatile. La mattina lo accendi alla scrivania, e Chrome riapre tutto sullo schermo piccolo. Tu trascini le finestre sul monitor una per una. Di nuovo.',
-      howTitle: 'Comincia subito a imparare',
+      howTitle: 'Impara da te',
+      howLead: 'Nessun metodo da seguire, nessuno spazio di lavoro da costruire, niente da premere a fine giornata. Tu continui a lavorare come fai già.',
       how: [
         ['La installi e te ne dimentichi', 'Mostra cosa conserva e parte quando accetti. Poi disponi le finestre come vuoi: le posizioni si ricordano mentre lavori.'],
         ['Spegni, ti sposti, accendi', 'Ogni postazione ha la sua disposizione: scrivania, casa, solo portatile.'],
@@ -317,7 +319,7 @@ function landing(c, config) {
 </div></div></div>
 <div class="wrap">
 <section><h2>${esc(c.problemTitle)}</h2><p class="lead">${esc(c.problem)}</p></section>
-<section id="how"><h2>${esc(c.howTitle)}</h2><div class="steps">
+<section id="how"><h2>${esc(c.howTitle)}</h2><p class="lead">${esc(c.howLead)}</p><div class="steps">
 ${c.how.map(([title, text], i) => `<div class="step"><span class="n" aria-hidden="true">${i + 1}</span><div><h3>${esc(title)}</h3><p>${esc(text)}</p></div></div>`).join('\n')}
 </div></section>
 <section><h2>${esc(c.galleryTitle)}</h2><div class="gallery">

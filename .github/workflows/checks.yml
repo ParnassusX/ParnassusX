@@ -167,7 +167,7 @@ jobs:
 
   # The other browsers made from Chromium, each from its maker, on a screen.
   browsers:
-    if: "!contains(github.event.head_commit.message, '[only ') || contains(github.event.head_commit.message, '[only browsers]')"
+    if: "!contains(github.event.head_commit.message, '[only ') || contains(github.event.head_commit.message, '[only browsers')"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -177,7 +177,14 @@ jobs:
     env:
       BROWSER: ${{ matrix.browser }}
     steps:
+      - name: Is it one of those asked for
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          only=$(sed -n 's/.*\[only browsers \([a-z ]*\)\].*/\1/p' <<< "$MESSAGE" | head -n 1)
+          case " ${only:-$BROWSER} " in *" $BROWSER "*) echo "ASKED=yes" >> "$GITHUB_ENV" ;; esac
       - name: Get the code
+        if: env.ASKED
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -186,6 +193,7 @@ jobs:
             fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
       - name: The browser, a display, a window manager
+        if: env.ASKED
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
@@ -209,21 +217,23 @@ jobs:
           npm run -s package
           npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
       - name: The main things, through the browser's own pipe
+        if: env.ASKED
         timeout-minutes: 4
         run: SHOW=1 EXTENSION_DIR=dist/extension xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tools/check-browser.js"
       - name: The same together with Google Chrome, on the same screen
-        if: always()
+        if: env.ASKED && !cancelled()
         timeout-minutes: 4
         run: EXTENSION_DIR=dist/extension xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; BROWSER=chrome CHROME_BIN=/opt/google/chrome/chrome node tools/check-browser.js > chrome.txt & chrome=\$!; node tools/check-browser.js > other.txt; code=\$?; wait \$chrome; second=\$?; grep -hE 'PASS|FAIL|failed|calls itself' other.txt chrome.txt; exit \$((code + second))"
       - name: Every flow that needs one screen, where the usual tool works
-        if: always() && (matrix.browser == 'edge' || matrix.browser == 'brave')
+        if: env.ASKED && !cancelled() && (matrix.browser == 'edge' || matrix.browser == 'brave')
         timeout-minutes: 8
         run: EXTENSION_DIR=dist/extension HEADED=1 AT_ONCE=1 xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tests/run-e2e.js consent layouts reopen ui safety"
 
   # The same browsers on Windows, with Sash Programs. Only when the commit message has
-  # [only browsers] or [all browsers]: they come from somebody else's shelf.
+  # [only browsers] or [all browsers]: they come from somebody else's shelf. For some of
+  # them: [only browsers opera vivaldi].
   browsers-windows:
-    if: contains(github.event.head_commit.message, 'browsers]')
+    if: contains(github.event.head_commit.message, '[only browsers') || contains(github.event.head_commit.message, '[all browsers]')
     runs-on: windows-2025
     timeout-minutes: 15
     strategy:
@@ -236,7 +246,14 @@ jobs:
       run:
         shell: bash
     steps:
+      - name: Is it one of those asked for
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          only=$(sed -n 's/.*\[only browsers \([a-z ]*\)\].*/\1/p' <<< "$MESSAGE" | head -n 1)
+          case " ${only:-$BROWSER} " in *" $BROWSER "*) echo "ASKED=yes" >> "$GITHUB_ENV" ;; esac
       - name: Get the code
+        if: env.ASKED
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -245,6 +262,7 @@ jobs:
             fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
       - name: The browser
+        if: env.ASKED
         timeout-minutes: 7
         run: |
           case "$BROWSER" in chrome|edge) ;; *) choco install "$BROWSER" -y --no-progress --ignore-checksums | tail -n 15 ;; esac
@@ -257,11 +275,13 @@ jobs:
           echo "CHROME_BIN=$(cygpath -w "$file")" >> "$GITHUB_ENV"
           node tools/trial-build.js
           MSYS_NO_PATHCONV=1 dist/prova/SashPrograms.exe /quiet
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
       - name: The main things, and the programs of the computer
+        if: env.ASKED
         timeout-minutes: 4
         run: SHOW=1 EXTENSION_DIR=dist/prova/estensione node tools/check-browser.js
       - name: The same together with Google Chrome, on the same screen
-        if: matrix.browser != 'chrome' && always()
+        if: env.ASKED && !cancelled() && matrix.browser != 'chrome'
         timeout-minutes: 4
         run: |
           export EXTENSION_DIR=dist/prova/estensione

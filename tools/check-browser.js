@@ -48,7 +48,9 @@ const LINUX = process.platform === 'linux' ? ['--no-sandbox', '--password-store=
 
 async function open(executable, profile, extension, more = []) {
   const way = PORT ? [`--remote-debugging-port=${PORT}`, '--remote-allow-origins=*'] : ['--remote-debugging-pipe', '--enable-unsafe-extension-debugging'];
-  const child = spawn(executable, [`--user-data-dir=${profile}`, ...way, `--load-extension=${extension}`, ...LINUX, '--no-first-run', '--no-default-browser-check', ...more], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  const says = path.join(profile, 'says.txt');
+  const child = spawn(executable, [`--user-data-dir=${profile}`, ...way, `--load-extension=${extension}`, ...LINUX, '--no-first-run', '--no-default-browser-check', ...more], { stdio: ['ignore', fs.openSync(says, 'a'), fs.openSync(says, 'a'), 'pipe', 'pipe'] });
+  child.on('exit', (code, signal) => { child.gone = `${code} ${signal || ''}`; });
   for (const stream of child.stdio.slice(3)) stream.on('error', () => {}); // it has gone
   const waiting = new Map();
   let [last, rest] = [0, ''];
@@ -56,8 +58,14 @@ async function open(executable, profile, extension, more = []) {
   child.stdio[4].on('data', (data) => { const parts = (rest + data).split('\0'); rest = parts.pop(); parts.forEach(heard); });
   let socket = null;
   if (PORT) {
-    const { webSocketDebuggerUrl } = await until(() => fetch(`http://127.0.0.1:${PORT}/json/version`).then(answer => answer.json()).catch(() => null), Boolean, 30000);
-    socket = new WebSocket(webSocketDebuggerUrl);
+    const way = await until(() => fetch(`http://127.0.0.1:${PORT}/json/version`).then(answer => answer.json()).catch(() => null), Boolean, 25000);
+    if (!way) {
+      console.log(`  does not answer on the port; ended: ${child.gone || 'no'}; it says:\n${fs.readFileSync(says, 'utf8').split('\n').slice(-40).join('\n')}`);
+      if (process.env.SHOW) showScreen();
+      child.kill('SIGKILL');
+      throw new Error('the browser does not answer');
+    }
+    socket = new WebSocket(way.webSocketDebuggerUrl);
     socket.addEventListener('message', ({ data }) => heard(data));
     await new Promise(resolve => socket.addEventListener('open', resolve));
   }
