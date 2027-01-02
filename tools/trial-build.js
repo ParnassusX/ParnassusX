@@ -21,12 +21,15 @@ const GUIDE = `${CONFIG.brand}, la prova sul tuo computer
    - Premi "Accetto, inizia" nella pagina che si apre.
    Subito non si sposta niente. Le finestre si muovono quando applichi un layout o dividi lo
    schermo, e quando ricolleghi un monitor tornano dov'erano. "Annulla" rimette tutto com'era.
+   - Va anche in Edge, Brave, Opera e Vivaldi. Se usi più browser o più profili, ripeti questi
+     passi in ognuno: ciascuno pensa alle sue finestre.
 
 2. I PROGRAMMI DEL PC (solo Windows, se vuoi)
    - Apri SashPrograms.exe, qui accanto. Si installa solo per il tuo utente e te lo dice.
    - In ${CONFIG.brand} apri un layout salvato, i tre puntini, "Altri programmi...".
    - Premi "Permetti a Chrome di parlarci" e poi "Consenti".
-   - Scegli i programmi: si apriranno dove sono in quel momento.
+   - Scegli i programmi: si apriranno dove sono in quel momento. Anche un altro browser o un
+     altro profilo, se è aperto: ha il suo nome, per esempio "Lavoro - Edge".
 
 3. PER TOGLIERE TUTTO
    - L'estensione: chrome://extensions, "Rimuovi". Se ne vanno anche i layout salvati.
