@@ -299,12 +299,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderUndo();
   });
 
-  // The side panel reads the tab to open from the session storage.
-  async function openPanel(tab) {
-    const windowId = await lastFocusedWindowId();
-    chrome.storage.session.set({ openTab: tab });
-    chrome.sidePanel.open({ windowId }).catch(error => toast(t('Could not open the side panel: {error}', { error: error.message }), 'error'));
-  }
+  const openPanel = async tab => UI.openPanel(tab, await lastFocusedWindowId());
   openManager.addEventListener('click', () => openPanel('presets'));
   screensStatus.addEventListener('click', () => openPanel('screens'));
 

@@ -366,8 +366,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function showLink(name) {
     const { links = [] } = await send({ action: 'getLinks' });
     const address = ({ code }) => chrome.runtime.getURL(`open.html#${code}`);
-    const { platform, brands = [] } = navigator.userAgentData || {};
-    const [, browser] = [['Microsoft Edge', 'msedge'], ['Brave', 'brave']].find(([brand]) => brands.some(known => known.brand === brand)) || ['', 'chrome'];
+    const { platform } = navigator.userAgentData || {};
+    const browser = { Edge: 'msedge' }[I18N.browser()] || I18N.browser().toLowerCase();
     const command = link => `cmd /c start ${browser} "${address(link)}"`;
     const onWindows = platform === 'Windows';
     const link = links.find(one => one.name === name);

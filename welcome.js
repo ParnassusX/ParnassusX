@@ -37,10 +37,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Opening the side panel needs a user gesture, which this click provides.
   for (const id of ['library', 'split']) {
-    document.getElementById(id).addEventListener('click', async () => {
-      chrome.storage.session.set({ openTab: 'library' });
-      const win = await chrome.windows.getCurrent();
-      chrome.sidePanel.open({ windowId: win.id });
-    });
+    document.getElementById(id).addEventListener('click', async () => UI.openPanel('library', (await chrome.windows.getCurrent()).id));
   }
 });

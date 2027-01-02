@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
 // EXTENSION_DIR=dist/extension runs the same tests on what goes to the store.
 // HEADED=1 opens a visible Chrome, for versions too old to simulate monitors.
 const EXT_DIR = path.resolve(process.env.EXTENSION_DIR || path.join(__dirname, '..'));
+const { BROWSER } = process.env; // another one than Chrome: edge, brave, opera, vivaldi
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const LAPTOP = { left: 0, top: 0, width: 1920, height: 1080 };
@@ -63,16 +64,25 @@ function extensionCopy(edits, from = EXT_DIR) {
 // extension as it is right after the installation (tests/e2e-consent.js).
 async function start({ extension = EXT_DIR, screens = [LAPTOP], headed = process.env.HEADED === '1', profile = null, args = [], locale, env, agreed = true } = {}) {
   const userData = profile || temporaryFolder('wlm-profile-');
+  // Brave and Edge ask before they close a window with several tabs: nobody is here to answer.
+  const settings = path.join(userData, 'Default', 'Preferences');
+  if (BROWSER && !fs.existsSync(settings)) {
+    fs.mkdirSync(path.dirname(settings), { recursive: true });
+    fs.writeFileSync(settings, JSON.stringify({ brave: { enable_window_closing_confirm: false }, browser: { show_prompt_before_closing_tabs: false } }));
+  }
   const ctx = await chromium.launchPersistentContext(userData, {
     headless: false, executablePath: process.env.CHROME_BIN || undefined, viewport: null, locale, env,
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--no-first-run',
-      ...(process.env.BROWSER ? ['--disable-features=DisableLoadExtensionCommandLineSwitch'] : []), // refused by some, as by Chrome
+      ...(BROWSER ? ['--enable-unsafe-extension-debugging'] : []),
       // The new headless mode is the whole browser without a visible window, and
       // the only one that can simulate monitors.
       ...(headed ? [] : ['--headless=new', `--screen-info=${screens.map(s => `{${s.left},${s.top} ${s.width}x${s.height}${s.ratio ? ` devicePixelRatio=${s.ratio}` : ''}}`).join('')}`]),
       ...args],
   });
-  const first = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 45000 }).catch(async () => {
+  const started = timeout => (ctx.serviceWorkers()[0] ? Promise.resolve(ctx.serviceWorkers()[0]) : ctx.waitForEvent('serviceworker', { timeout }));
+  // Opera does not take it from the command line.
+  if (BROWSER && !await started(6000).catch(() => null)) await (await ctx.browser().newBrowserCDPSession()).send('Extensions.loadUnpacked', { path: extension });
+  const first = await started(45000).catch(async () => {
     // Says what the browser thinks of the extension, or the reason stays a mystery.
     const page = await ctx.newPage();
     const said = await page.goto('chrome://extensions-internals').then(() => page.locator('body').innerText()).catch(error => error.message);

@@ -83,7 +83,6 @@
   "Could not apply the layout.": "Impossibile applicare il layout.",
   "Could not load layouts.": "Impossibile caricare i layout.",
   "Could not load the library: {error}": "Impossibile caricare la libreria: {error}",
-  "Could not open the side panel: {error}": "Impossibile aprire il riquadro laterale: {error}",
   "Could not read that file.": "Impossibile leggere quel file.",
   "Could not save the layout.": "Impossibile salvare il layout.",
   "Created \"{name}\".": "Creato \"{name}\".",
