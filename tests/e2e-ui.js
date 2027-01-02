@@ -253,9 +253,9 @@ main('Interface', async () => {
     await welcome.locator('#automatic').check(); await wait(300);
     check('and on again', (await sw.evaluate(() => chrome.storage.sync.get('screenMode'))).screenMode === 'auto');
     await welcome.locator('#startup').click();
-    const setting = () => ctx.pages().some(p => /^(chrome|edge):\/\/settings\/(onStartup|getStarted|startHomeNTP)$/.test(p.url())); // as Brave and Edge call it
-    await until(setting, Boolean);
-    check('the button opens the Chrome setting that reopens windows', setting(), ctx.pages().map(p => p.url()));
+    const settings = () => sw.evaluate(() => chrome.tabs.query({}).then(ts => ts.map(t => t.pendingUrl || t.url).filter(url => url.includes('://settings'))));
+    await until(settings, list => list.length > 0);
+    check('the button opens the Chrome setting that reopens windows', /^(chrome|edge):\/\/settings\/(onStartup|getStarted|startHomeNTP)$/.test((await settings())[0]), await settings()); // as Brave and Edge call it
     check('no placeholder is left in the page', !/[{}]/.test(await welcome.locator('main').textContent()) && !/[{}]/.test(await welcome.title()), await welcome.title());
     await welcome.close();
 

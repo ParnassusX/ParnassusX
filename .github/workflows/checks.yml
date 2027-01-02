@@ -197,15 +197,24 @@ jobs:
             opera) package=opera-stable; from https://deb.opera.com/archive.key "https://deb.opera.com/opera-stable/ stable non-free" ;;
             vivaldi) package=vivaldi-stable; from https://repo.vivaldi.com/archive/linux_signing_key.pub "https://repo.vivaldi.com/archive/deb/ stable main" ;;
           esac
-          sudo apt-get update -q && sudo -E apt-get install -y -q xvfb openbox "$package"
-          for file in /opt/microsoft/msedge/msedge /opt/brave.com/brave/brave /usr/lib/x86_64-linux-gnu/opera/opera /opt/vivaldi/vivaldi-bin; do
-            case "$file" in *"$BROWSER"*) if [ -x "$file" ]; then echo "CHROME_BIN=$file" >> "$GITHUB_ENV"; "$file" --version || true; fi ;; esac
-          done
+          sudo apt-get update -q && sudo -E apt-get install -y -q xvfb openbox imagemagick "$package"
+          case "$BROWSER" in
+            edge) file=/opt/microsoft/msedge/msedge ;;
+            brave) file=/opt/brave.com/brave/brave ;;
+            opera) file=$(readlink -f "$(command -v opera)") ;;
+            vivaldi) file=/opt/vivaldi/vivaldi-bin ;;
+          esac
+          test -x "$file" # GitHub's own CHROME_BIN is Google Chrome
+          echo "CHROME_BIN=$file" >> "$GITHUB_ENV"; "$file" --version || true
           npm run -s package
           npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.63.0
       - name: The main things, through the browser's own pipe
         timeout-minutes: 4
-        run: EXTENSION_DIR=dist/extension xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tools/check-browser.js"
+        run: SHOW=1 EXTENSION_DIR=dist/extension xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tools/check-browser.js"
+      - name: The same together with Google Chrome, on the same screen
+        if: always()
+        timeout-minutes: 4
+        run: EXTENSION_DIR=dist/extension xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; BROWSER=chrome CHROME_BIN=/opt/google/chrome/chrome node tools/check-browser.js > chrome.txt & node tools/check-browser.js > other.txt; code=\$?; wait %1; second=\$?; grep -hE 'PASS|FAIL|failed|calls itself' other.txt chrome.txt; exit \$((code + second))"
       - name: Every flow that needs one screen, where the usual tool works
         if: always() && (matrix.browser == 'edge' || matrix.browser == 'brave')
         timeout-minutes: 8

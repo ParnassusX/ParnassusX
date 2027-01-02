@@ -50,7 +50,7 @@ main('Layouts', async () => {
     // ---- Apply restores URLs and the pinned flag ----
     await sw.evaluate(async b => {
       const spare = await chrome.windows.create({ url: b + '/spare' });
-      for (const w of await chrome.windows.getAll({ windowTypes: ['normal'] })) if (w.id !== spare.id) await chrome.windows.remove(w.id);
+      for (const w of await chrome.windows.getAll({ windowTypes: ['normal'] })) if (w.id !== spare.id) await chrome.tabs.remove((await chrome.tabs.query({ windowId: w.id })).map(t => t.id)); // Edge asks before it closes a window with a pinned tab
     }, base);
     const applied = await send(panel, { action: 'applyPreset', presetName: 'Work' });
     check('apply succeeds', applied.status === 'success', applied);

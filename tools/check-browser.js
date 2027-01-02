@@ -3,7 +3,7 @@
 // its own functions: windows go where they are told, a layout opens and is undone, windows
 // are put back, and after a start those that are missing come back.
 //   CHROME_BIN=/path/to/browser [BROWSER=opera] node tools/check-browser.js      (needs a screen)
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { check, wait, until, pages, temporaryFolder, withClosedList, main } = require('../tests/harness.js');
@@ -69,7 +69,7 @@ async function sash(b, extension) {
     }
     return null;
   };
-  let worker = await until(find, Boolean, 8000);
+  let worker = await until(find, Boolean, process.env.BROWSER === 'edge' ? 30000 : 10000);
   if (!worker) {
     console.log('  not taken from the command line; asked through the pipe:', JSON.stringify(await b.send('Extensions.loadUnpacked', { path: extension })));
     worker = await until(find, Boolean, 10000);
@@ -98,7 +98,7 @@ main('Sash in this browser', async () => {
   try {
     let worker = await sash(b, extension);
     const ev = expression => b.run(worker, expression);
-    console.log('  calls itself', await ev('return JSON.stringify((navigator.userAgentData || {}).brands)'), '| Sash calls it', await ev('return I18N.browser()'));
+    console.log('  calls itself', await ev('return JSON.stringify((navigator.userAgentData || {}).brands)'), '| Sash calls it', await ev('return I18N.browser()'), '| Vivaldi adds to its tabs:', await ev("const [tab] = await chrome.tabs.query({}); return tab ? Object.keys(tab).filter(key => /viv/i.test(key)).join() : 'no tab'"));
     console.log('  not there:', JSON.stringify(await ev(`return ${JSON.stringify(USED)}.filter(name => name.split('.').reduce((o, key) => (o ? o[key] : undefined), chrome) === undefined)`)));
     await ev('if (!await hasConsent()) await agree();');
     check('settings are kept', await ev("await chrome.storage.sync.set({ probe: 1 }); const { probe } = await chrome.storage.sync.get('probe'); await chrome.storage.sync.remove('probe'); return probe === 1;"));
@@ -140,6 +140,11 @@ main('Sash in this browser', async () => {
     const window = await ev("return (await chrome.windows.getAll({ populate: true })).some(w => w.tabs.some(t => (t.url || t.pendingUrl || '').endsWith('/sidepanel.html')))");
     check('the panel opens', panel.length > 0, await b.targets().then(list => list.map(({ type, url }) => `${type} ${url}`)));
     console.log('  the panel is', window ? 'a window of its own' : 'at the side');
+    if (process.env.SHOW) { // what a person would see, small enough for a log
+      await wait(1500);
+      const { stdout } = spawnSync('import', ['-window', 'root', '-resize', '1000x', '-quality', '40', 'jpg:-'], { maxBuffer: 1e7 });
+      if (stdout && stdout.length) console.log(`SCREEN ${stdout.toString('base64')}`);
+    }
     for (const url of ['chrome://settings/onStartup', 'chrome://extensions/shortcuts']) { await ev(`await chrome.tabs.create({ url: '${url}' });`); await wait(2000); console.log(`  ${url} ->`, await ev("const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); return `${tab.url} ${tab.title}`")); }
 
     // ---- Closed one at a time, and the browser started again ----
@@ -151,6 +156,7 @@ main('Sash in this browser', async () => {
     const missing = await until(() => ev('return (await getScreens()).missing'), Boolean, 15000);
     const back = await all();
     console.log('  after the start', JSON.stringify(back.map(({ tabs }) => tabs)), 'missing', JSON.stringify(missing));
+    console.log('  everything open:', await ev('return JSON.stringify((await chrome.windows.getAll({ populate: true })).map(w => [w.type, ...w.tabs.map(t => t.url || t.pendingUrl)]))'));
     const reopened = missing ? await ev('return (await reopenWindows()).message') : null; await wait(2500);
     check('the missing windows come back, in place', home(await all()), { reopened, now: await all() });
   } finally { await b.close(); web.close(); }
