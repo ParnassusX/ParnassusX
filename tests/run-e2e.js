@@ -5,7 +5,7 @@ const { spawn } = require('child_process');
 const os = require('os');
 const path = require('path');
 
-const ALL = ['consent', 'restart', 'baddays', 'elsewhere', 'choose', 'sites', 'compact', 'library', 'programs', 'layouts', 'apply', 'screens', 'setups', 'devices', 'pro', 'early', 'safety', 'ui', 'it'];
+const ALL = ['consent', 'restart', 'reopen', 'baddays', 'elsewhere', 'choose', 'sites', 'compact', 'library', 'programs', 'layouts', 'apply', 'screens', 'setups', 'devices', 'pro', 'early', 'safety', 'ui', 'it'];
 const chosen = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const queue = [...chosen];
 const slots = Math.min(queue.length, Number(process.env.AT_ONCE) || os.cpus().length * 3); // they mostly wait
@@ -20,7 +20,7 @@ function next() {
     child.stdout.on('data', data => { output += data; });
     child.stderr.on('data', data => { output += data; });
     child.on('close', code => {
-      const lines = output.split('\n').filter(line => /^FAIL|checks passed$/.test(line) || (code === 2 && line.trim()));
+      const lines = output.split('\n').filter(line => /^(FAIL|NOTE)|checks passed$/.test(line) || (code === 2 && line.trim()));
       console.log(lines.join('\n'));
       if (code !== 0) failed = true;
       resolve(next());

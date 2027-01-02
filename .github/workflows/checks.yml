@@ -102,7 +102,7 @@ jobs:
           CHROME_BIN: ''
           HEADED: 1
           AT_ONCE: 3
-        run: node tests/run-e2e.js consent sites ui it layouts safety
+        run: node tests/run-e2e.js consent sites ui it layouts safety reopen
       - name: Chrome closed and opened again, and eight windows when it starts
         if: always()
         env:

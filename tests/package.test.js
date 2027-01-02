@@ -33,7 +33,7 @@ test('the way to install Sash Programs ships only when there is something to dow
   assert.ok(!shipped.has('sidepanel-programs.js') && !contents('sidepanel.html').includes('sidepanel-programs'));
   const offered = { ...CONFIG, programsUrl: 'https://x.test/SashPrograms.exe' };
   assert.ok(shippedFiles(offered).includes('sidepanel-programs.js') && contents('sidepanel.html', offered).includes('sidepanel-programs.js'));
-  assert.deepEqual(shippedManifest(offered).optional_permissions, ['nativeMessaging']);
+  assert.deepEqual([shippedManifest(), shippedManifest(offered)].map(manifest => manifest.optional_permissions), [['sessions'], ['sessions', 'nativeMessaging']]);
 });
 
 test('nothing that is not needed is in the package', () => {

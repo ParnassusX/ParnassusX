@@ -8,8 +8,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.querySelector('.welcome-ready').focus(); // where the question was, for who cannot see it change
 
   // Putting windows back has nothing to do yet for who has one screen.
-  const [{ mode, pro, missing }, { displays = [] }, { os }] = await Promise.all([send({ action: 'getScreens' }), send({ action: 'getDisplays' }), chrome.runtime.getPlatformInfo()]);
-  document.getElementById('missing').classList.toggle('hidden', !missing);
+  const [{ mode, pro, missing, reopen }, { displays = [] }, { os }] = await Promise.all([send({ action: 'getScreens' }), send({ action: 'getDisplays' }), chrome.runtime.getPlatformInfo()]);
+  const allowed = Boolean(reopen && reopen.allowed);
+  const missed = document.getElementById('missing');
+  missed.classList.toggle('hidden', !missing);
+  if (missing) document.getElementById('missing-title').textContent = t('Chrome did not reopen {windows}', { windows: plural(missing.count, 'window') });
+  document.getElementById('reopen').addEventListener('click', async () => missed.classList.toggle('hidden', (await UI.reopenWindows({ allowed })).success));
+  const always = document.getElementById('always');
+  const agreed = () => { always.disabled = true; always.textContent = t('Done'); };
+  if (reopen && reopen.always) agreed();
+  always.addEventListener('click', async () => { if ((await UI.reopenWindows({ allowed, always: true })).success) agreed(); });
   document.getElementById('linux-note').classList.toggle('hidden', os !== 'linux');
   document.getElementById('one-screen').classList.toggle('hidden', displays.length !== 1);
   automatic.checked = mode === 'auto';

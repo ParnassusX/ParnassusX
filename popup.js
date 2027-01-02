@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---- Screens ------------------------------------------------------------
   // On top of everything when windows are waiting to go back, or just did.
   async function renderScreens() {
-    const { status, mode, pro, current, setups, offer, done, missing, checked } = await send({ action: 'getScreens' });
+    const { status, mode, pro, current, setups, offer, done, missing, reopened, reopen, checked } = await send({ action: 'getScreens' });
     if (status !== 'success') return;
     const here = setups.find(setup => setup.key === current);
     const title = here ? here.title : '';
@@ -71,8 +71,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         mode === 'auto' && pro.tier === 'free' ? t('Pro does this for you, every time: {price}, once.', { price: WLM_CONFIG.priceLabel }) : '');
       screensActions.firstChild.focus(); // more pressing than a name for a new layout
     } else if (missing) {
-      show(t('Chrome did not reopen your windows'), t('There were {windows}. If Chrome offers to restore them, accept, or press {keys}: they go back in place. To have them at every start, choose “Continue where you left off”.', { windows: plural(missing.count, 'window'), keys: navigator.platform.startsWith('Mac') ? '⌘⇧T' : 'Ctrl+Shift+T' }),
-        [h('button', { class: 'btn btn-primary', type: 'button', onclick: UI.openStartupSetting }, t('Open the setting')), button(t('Leave it so'), 'startsEmpty')]);
+      show(t('Chrome did not reopen {windows}', { windows: plural(missing.count, 'window') }),
+        t('Sash can open them again, with their pages, where they were.'),
+        [h('button', { class: 'btn btn-primary', type: 'button', onclick: () => again(reopen) }, t('Reopen them')),
+          ...(missing.some ? [] : [h('button', { class: 'btn', type: 'button', onclick: UI.openStartupSetting }, t('Open the setting'))]), button(t('Leave it so'), 'startsEmpty')],
+        reopen.allowed ? '' : t('Chrome asks for a permission that it calls “Read your browsing history on all your signed-in devices”. Sash looks only at the list of windows closed on this computer.'));
+    } else if (reopened && isRecent(reopened)) {
+      show(t('Open again'), t('{windows}, at {time}.', { windows: plural(reopened.count, 'window'), time: UI.formatTime(reopened.at) }),
+        reopen.always ? [] : [h('button', { class: 'btn', type: 'button', onclick: () => again({ ...reopen, always: true }) }, t('Do it every time'))]);
     } else if (done && done.kept && isRecent(done)) {
       show(t('Kept as they are'), t('On {title}, at {time}.', { title, time: UI.formatTime(done.at) }), [button([icon('undo'), t('Undo')], 'undoPutBack')]);
     } else if (done && isRecent(done) && (done.count || done.layout)) {
@@ -91,6 +97,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? t('Window places are not being remembered.')
       : checked && isRecent(checked) ? t('{windows} already in place when Chrome started, at {time}.', { windows: plural(checked.count, 'window'), time: UI.formatTime(checked.at) })
         : title ? t('Remembering your windows: {title}.', { title }) : t('Remembering your windows.') }));
+  }
+
+  async function again(how) {
+    for (const button of screensActions.children) button.disabled = true;
+    const response = await UI.reopenWindows({ allowed: how.allowed, always: how.always });
+    if (response.message) toast(response.message, response.success ? 'success' : 'error');
+    renderScreens();
   }
 
   async function answer(action) {

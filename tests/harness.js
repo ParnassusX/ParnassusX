@@ -177,6 +177,12 @@ async function desk(options = {}) {
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+// With the permission to see Chrome's list of closed windows from the start: Chrome's
+// question can only be answered with a window in front (e2e-permission.js).
+const withClosedList = () => extensionCopy({
+  'manifest.json': (text) => { const { optional_permissions: extra, ...rest } = JSON.parse(text); return JSON.stringify({ ...rest, permissions: [...rest.permissions, 'sessions'] }); },
+});
+
 // Everything that changes from now on, with the time, for what fails only now and then:
 //   const stop = film(look); ...; console.log(await stop());
 function film(look, every = 150) {
@@ -219,4 +225,4 @@ function main(name, test) {
   });
 }
 
-module.exports = { temporaryFolder, EXT_DIR, REPO, SHOTS: process.env.SCREENSHOT_DIR, LAPTOP, DESK, wait, until, film, check, same, start, desk, pages, extensionCopy, main };
+module.exports = { temporaryFolder, EXT_DIR, REPO, SHOTS: process.env.SCREENSHOT_DIR, LAPTOP, DESK, wait, until, film, check, same, start, desk, pages, extensionCopy, withClosedList, main };

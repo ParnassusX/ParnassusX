@@ -331,6 +331,47 @@ test('after a start it is known which windows did not come back', () => {
   assert.deepEqual([one.here, one.gone], [1, [ids[2]]]);
 });
 
+test('windows closed one after the other just before the end are missed too, those closed on purpose are not', () => {
+  const MINUTE = 60 * 1000;
+  const page = (id, url) => S.sketch({ id, left: 0, top: 0, width: 800, height: 600, state: 'normal', type: 'normal', tabs: [{ url }] });
+  const all = ['mail', 'docs', 'news', 'chat'].map((name, i) => page(i + 1, `https://${name}.test/`));
+  // times: when each of the first windows was closed. The others are open until the end.
+  const evening = (...times) => {
+    const memory = S.emptyMemory();
+    let n = 0;
+    let ids = S.bind(memory, {}, all, () => `t${n++}`, 1000);
+    times.forEach((at, i) => {
+      const next = S.bind(memory, ids, all.slice(i + 1), () => `t${n++}`, at);
+      S.noteClosed(memory, ids, next, at);
+      ids = next;
+    });
+    return { memory, last: S.lastBoxes(memory), ids };
+  };
+  const at = 10 * MINUTE;
+  const one = evening(at, at + 2000, at + 4000);
+  assert.deepEqual(S.cameBack(one.memory, one.last, { 9: 't3' }), { here: 1, gone: ['t2', 't1', 't0'] });
+  assert.deepEqual(S.cameBack(one.memory, one.last, {}), { here: 0, gone: ['t3', 't2', 't1', 't0'] }, 'Chrome reopens nothing at all');
+  const slow = evening(at, at + 5 * MINUTE, at + 5 * MINUTE + 30000);
+  assert.deepEqual(S.cameBack(slow.memory, slow.last, { 9: 't3' }).gone, ['t2', 't1'], 'the first was closed well before');
+  const tidy = evening(at, at + 2000);
+  assert.deepEqual(S.cameBack(tidy.memory, tidy.last, { 8: 't2', 9: 't3' }), { here: 2, gone: [] }, 'two were open at the end and both are back');
+  one.memory.since = at + 1000;
+  assert.deepEqual(S.cameBack(one.memory, one.last, { 9: 't3' }).gone, ['t2', 't1'], 'the first was closed before Chrome was started the last time');
+  S.bind(one.memory, { 5: 't0' }, [page(5, 'https://mail.test/')], () => 'new', at + MINUTE);
+  assert.equal(one.memory.windows.t0.closed, undefined, 'open again');
+});
+
+test('the missing windows are found in what Chrome lists as closed, each once', () => {
+  const memory = S.emptyMemory();
+  let n = 0;
+  const page = (id, ...urls) => S.sketch({ id, left: 0, top: 0, width: 800, height: 600, state: 'normal', type: 'normal', tabs: urls.map(url => ({ url })) });
+  S.bind(memory, {}, [page(1, 'https://mail.test/inbox'), page(2, 'https://docs.test/a', 'https://docs.test/b'), page(3, 'https://news.test/')], () => `t${n++}`, 1000);
+  const entry = (id, at, ...urls) => ({ id, at, tabs: urls.map(url => ({ url })) });
+  const closed = [entry('new mail', 90, 'https://mail.test/inbox'), entry('docs', 80, 'https://docs.test/a', 'https://docs.test/b', 'https://docs.test/c'), entry('old mail', 20, 'https://mail.test/inbox'), entry('other', 95, 'https://elsewhere.test/')];
+  assert.deepEqual([...S.findClosed(memory, ['t0', 't1', 't2'], closed)].sort(), [['t0', 'new mail'], ['t1', 'docs']]);
+  assert.equal(S.findClosed(memory, ['t2'], closed).size, 0, 'nothing else is opened in its place');
+});
+
 test('which window is which in a layout can be noted and put back', () => {
   const memory = S.emptyMemory();
   memory.windows = { a: { of: { Day: 0 } }, b: { of: { Day: 1, Night: 0 } }, c: { of: { Day: 2 } } };

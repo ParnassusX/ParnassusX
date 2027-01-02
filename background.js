@@ -3,7 +3,7 @@
 importScripts(
   'lib/config.js', 'lib/i18n.js', 'locales/it.js',
   'lib/pages.js', 'lib/sites.js', 'lib/programs.js', 'lib/layout.js', 'lib/arrange.js', 'lib/shapes.js', 'lib/screens.js', 'lib/pro.js',
-  'background/windows.js', 'background/programs.js', 'background/license.js', 'background/screens.js', 'background/consent.js', 'background/elsewhere.js',
+  'background/windows.js', 'background/programs.js', 'background/license.js', 'background/screens.js', 'background/reopen.js', 'background/consent.js', 'background/elsewhere.js',
 );
 
 const UNDO_LIMIT = 10;
@@ -399,6 +399,10 @@ function dispatch(request) {
       return dismissOffer();
     case 'startsEmpty':
       return startsEmpty();
+    case 'reopen':
+      return reopenWindows();
+    case 'setReopen':
+      return setReopen(request.always === true);
     case 'undoPutBack':
       return undoPutBack();
     case 'renameSetup':

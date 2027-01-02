@@ -27,6 +27,7 @@
     "alarms"
   ],
   "optional_permissions": [
+    "sessions",
     "nativeMessaging"
   ],
   "optional_host_permissions": [

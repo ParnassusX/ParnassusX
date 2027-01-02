@@ -8,6 +8,7 @@ const ScreensTab = (() => {
   // What is on the page. The memory is refreshed all the time while people work;
   // drawing it again when nothing moved would only restart the animations.
   let shown = null;
+  let allowed = false; // to read Chrome's list of closed windows
 
   async function report(message) {
     const response = await send(message);
@@ -139,7 +140,14 @@ const ScreensTab = (() => {
 
   // ---- What has just happened, and how to take it back --------------------
 
-  function renderNews({ offer, missing, done, forgotten }) {
+  async function again(how) {
+    const response = await UI.reopenWindows(how);
+    if (response.message) toast(response.message, response.success ? 'success' : 'error');
+    shown = null;
+    await render();
+  }
+
+  function renderNews({ offer, missing, reopened, reopen, done, forgotten }) {
     const banner = byId('screen-offer');
     const button = (label, action, ghost) => h('button', { class: ghost ? 'btn btn-ghost' : 'btn', type: 'button', onclick: () => report({ action }) }, label);
     const undo = action => button(t('Undo'), action);
@@ -147,9 +155,10 @@ const ScreensTab = (() => {
       h('p', { text: offer.count ? t('{windows} can go back in place.', { windows: plural(offer.count, 'window') }) : t('"{layout}" can open on these screens.', { layout: offer.layout }) }),
       button(t('Put back'), 'putBack'), button(t('Keep as is'), 'keepAsIs', true)]
       : missing ? [icon('warning'),
-        h('p', { text: t('Chrome did not reopen your {windows}. It does if you choose “Continue where you left off”.', { windows: plural(missing.count, 'window') }) }),
-        h('button', { class: 'btn', type: 'button', onclick: UI.openStartupSetting }, t('Open the setting')), button(t('Leave it so'), 'startsEmpty', true)]
+        h('p', { text: `${t('Chrome did not reopen {windows}', { windows: plural(missing.count, 'window') })}.` }),
+        h('button', { class: 'btn', type: 'button', onclick: () => again({ allowed: reopen.allowed }) }, t('Reopen them')), button(t('Leave it so'), 'startsEmpty', true)]
         : forgotten ? [icon('trash'), h('p', { text: t('Forgot "{name}".', { name: forgotten }) }), undo('undoForgetSetup')]
+          : reopened && (!done || reopened.at > done.at) ? [icon('check'), h('p', { text: t('Reopened: {windows}.', { windows: plural(reopened.count, 'window') }) })]
           : done ? [icon('undo'), h('p', { text: `${done.kept ? t('Kept as they are') : done.count ? t('Back in place: {windows}.', { windows: plural(done.count, 'window') }) : t('Applied "{name}".', { name: done.layout })} ${formatTime(done.at)}` }), undo('undoPutBack')]
             : null;
     banner.classList.toggle('hidden', !news);
@@ -159,19 +168,22 @@ const ScreensTab = (() => {
   // ---- Everything together ------------------------------------------------
 
   async function render() {
-    const { status, mode, pro, current, setups, offer, missing, done, forgotten, pinned } = await send({ action: 'getScreens' });
+    const { status, mode, pro, current, setups, offer, missing, reopened, reopen, done, forgotten, pinned } = await send({ action: 'getScreens' });
     if (status !== 'success') return;
     byId('pin-note').classList.toggle('hidden', mode !== 'ask' || pinned);
-    const signature = JSON.stringify([mode, pro, current, offer, missing, done, forgotten, setups.map(setup => ({ ...setup, lastSeen: formatDate(setup.lastSeen) })), layoutNames()]);
+    const signature = JSON.stringify([mode, pro, current, offer, missing, reopened, reopen, done, forgotten, setups.map(setup => ({ ...setup, lastSeen: formatDate(setup.lastSeen) })), layoutNames()]);
     if (signature === shown) return;
     shown = signature;
-    UI.redraw(byId('panel-screens'), () => draw({ mode, pro, current, setups, offer, missing, done, forgotten }));
+    UI.redraw(byId('panel-screens'), () => draw({ mode, pro, current, setups, offer, missing, reopened, reopen, done, forgotten }));
   }
 
-  function draw({ mode, pro, current, setups, offer, missing, done, forgotten }) {
+  function draw({ mode, pro, current, setups, offer, missing, reopened, reopen, done, forgotten }) {
     const here = setups.find(setup => setup.key === current);
     renderCurrent(mode === 'off' ? null : here);
-    renderNews({ offer, missing, done, forgotten });
+    renderNews({ offer, missing, reopened, reopen, done, forgotten });
+    byId('reopen').checked = reopen.always;
+    byId('reopen').disabled = mode === 'off';
+    allowed = reopen.allowed;
 
     for (const radio of document.querySelectorAll('input[name="screen-mode"]')) radio.checked = radio.value === mode;
     const others = setups.filter(setup => setup !== here);
@@ -181,6 +193,7 @@ const ScreensTab = (() => {
 
   function init(options) {
     layoutNames = options.layoutNames;
+    byId('reopen').addEventListener('change', ({ target }) => (target.checked ? again({ allowed, always: true }) : report({ action: 'setReopen', always: false })));
     for (const radio of document.querySelectorAll('input[name="screen-mode"]')) {
       radio.addEventListener('change', () => report({ action: 'setScreenMode', mode: radio.value }));
     }

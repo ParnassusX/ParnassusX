@@ -65,7 +65,7 @@ function shippedManifest(config = CONFIG) {
   const sale = PRO.forSale(config);
   return {
     ...rest,
-    ...(config.programsUrl ? { optional_permissions } : {}),
+    optional_permissions: optional_permissions.filter(name => name !== 'nativeMessaging' || config.programsUrl),
     ...(sale ? { optional_host_permissions } : {}),
     content_security_policy: { extension_pages: sale ? policy : policy.replace(/ https:[^; ]+/g, '') },
     ...(config.siteUrl ? { homepage_url: config.siteUrl } : {}),
