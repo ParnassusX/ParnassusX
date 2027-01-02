@@ -34,6 +34,27 @@ Ma Chrome tiene anche un elenco delle finestre chiuse, che resta dopo il riavvio
 
 La misura è della versione 0.9; la 0.10 è stata provata sulle macchine di GitHub, non ancora su questo PC. Per rifarla: `node tools/live-check.js unplug`.
 
+## Gli altri browser, e più di uno insieme
+
+Aggiunto il 2 gennaio. I browser veri, ognuno scaricato da chi lo fa, sulle macchine di GitHub, con uno schermo solo. In ciascuno: finestre aperte dove si chiede e rimesse a posto, un layout aperto, annullato e richiamato da fuori con il suo indirizzo, il pannello, le finestre chiuse una alla volta che tornano dopo un riavvio e, su Windows, Sash Programs che risponde.
+
+| Browser | Windows | Linux |
+|---|---|---|
+| Chrome | sì | sì, tutti i percorsi |
+| Edge | sì | sì, più i percorsi a uno schermo |
+| Brave | sì | sì, più i percorsi a uno schermo |
+| Opera | sì | non provato: su quelle macchine si chiude da solo appena aperto |
+| Vivaldi | sì, VIVALDI | sì |
+| Ognuno insieme a Chrome, sullo stesso schermo | sì | sì |
+| Safari, Firefox | no | no |
+
+- **Due browser, o due profili.** Un'estensione vede solo le finestre del suo browser e del suo profilo: si installa Sash in ognuno, e ciascuna pensa alle sue.
+- **Un clic per tutti, su Windows.** Con Sash Programs un layout può anche avviare gli altri. Provati quattro profili insieme, due di Chrome e due di Edge: PROFILI
+- **Opera** non stringe una finestra sotto i 676 pixel, Chrome sotto i 500: su uno schermo piccolo Sash propone metà e quarti, non terzi.
+- **Safari e Firefox no.** Secondo [Mozilla](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Browser_support_for_JavaScript_APIs) lì un'estensione non viene avvisata quando una finestra si sposta (`windows.onBoundsChanged`) e non sa quali schermi ci sono (`system.display`). Sash è fatta di queste due cose.
+
+**Provando Vivaldi è uscito un difetto che avevano tutti, Chrome compreso.** Su un computer lento, se all'avvio il browser impiega più di mezzo secondo a elencare le sue finestre, Sash scambiava l'avvio per normale lavoro e non si accorgeva di quelle mancanti. Riprodotto, corretto, e ora è una prova fissa (`tests/e2e-reopen.js`).
+
 ## Cosa ha trovato la squadra del 29 dicembre
 
 Quindici agenti: nove a cercare, sei a smentire i primi. Due hanno letto il codice per romperlo, uno facendo il cliente. **Ventisei casi ripetuti in Chrome vero prima di correggerli**, tutti in `tests/e2e-baddays.js`. I più seri:
@@ -56,7 +77,7 @@ Quindici agenti: nove a cercare, sei a smentire i primi. Due hanno letto il codi
 
 | Prova | Dove | Esito |
 |---|---|---|
-| Logica | ovunque, a ogni modifica | 204 su 204 |
+| Logica | ovunque, a ogni modifica | 206 su 206 |
 | Tutti i percorsi in Chrome vero, con monitor simulati | GitHub, Linux | vedi l'ultima esecuzione in Actions |
 | Consenso, siti lenti, layout, interfaccia, Chrome chiuso e riaperto, otto finestre all'avvio in 5,5 secondi | GitHub, Windows vero | tutte riuscite |
 | Tasti veri: barra degli indirizzi, riga di comando, Ctrl+Maiusc+T, permesso di Chrome | GitHub, Linux con uno schermo | 18 su 18 |
@@ -73,7 +94,7 @@ Prima ancora: pacchetto identico due volte, centomila backup ostili respinti, co
 |---|---|---|
 | Chi segue i mercati con 8 finestrelle | Le salva una volta. La mattina parte Chrome e si aprono tutte al loro posto, senza un clic | Sì, anche sul PC Windows 11 |
 | Chi tiene aperti posta, WhatsApp, Slack e Claude Code | Lo stesso, come pagine web, o scrivendolo a parole | Sì |
-| Chi usa due profili di Chrome | Va installata in tutti e due | Sì, provato con due profili insieme |
+| Chi usa due browser, o due profili | Va installata in ognuno | Sì, [provati insieme](#gli-altri-browser-e-più-di-uno-insieme) |
 | Chi vuole aprire anche i programmi del PC | Serve un piccolo programma per Windows, già scritto | **Funziona, non è pubblicato**: senza una firma Windows avvisa di non fidarsi |
 
 ## Il verdetto
@@ -90,7 +111,7 @@ Prima ancora: pacchetto identico due volte, centomila backup ostili respinti, co
 ## Cosa non sappiamo ancora
 
 1. **La 0.10 sul tuo PC**, con il monitor vero e i tuoi account.
-2. **macOS e Windows 10.** Mai provati: né cosa fanno da soli, né cosa fa Sash.
+2. **macOS e Windows 10.** Mai provati: né cosa fanno da soli, né cosa fa Sash. Gli altri browser sono stati provati con uno schermo solo.
 3. **I concorrenti fianco a fianco.** Li abbiamo letti, non usati.
 4. **Discord, WhatsApp e Teams** come programmi del PC: provati programmi dello stesso tipo, non loro.
 5. **Gumroad vero**: chiave reale, acquisto reale. Non serve finché è gratis.
@@ -102,5 +123,5 @@ Prima ancora: pacchetto identico due volte, centomila backup ostili respinti, co
 - L'estensione da sola sposta solo le finestre del browser.
 - Due postazioni con schermi della stessa misura nello stesso punto si distinguono solo se il sistema dice il nome del monitor. Su Windows spesso non lo dice.
 - I gruppi di schede in un layout non si conservano, solo le loro schede.
-- Con più profili di Chrome, un link o un comando apre il layout nel profilo usato per ultimo.
+- Con più profili dello stesso browser, un link o un comando apre il layout nel profilo usato per ultimo.
 - Su Linux serve X11: con Wayland Chrome non dice dove sono le sue finestre.

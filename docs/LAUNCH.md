@@ -50,6 +50,8 @@ Solo tu puoi: aprire l'account (meglio uno nuovo, perché l'indirizzo non si cam
 
 Quando è approvata, metti l'indirizzo in `storeUrl` e ricostruisci il sito.
 
+**Gli altri browser non chiedono altro lavoro.** Edge, Brave, Opera e Vivaldi prendono le estensioni dal Chrome Web Store, e il pacchetto è lo stesso. Microsoft ha anche un suo store, dove [registrarsi è gratis](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/create-dev-account): è un secondo posto dove farsi trovare, o il primo se non vuoi spendere i 5 dollari.
+
 **Le regole di Google che hanno cambiato il prodotto** (lette il 28 dicembre 2026 su developer.chrome.com, sezione Chrome Web Store):
 
 - [Consenso](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq): prima di usare i dati, l'estensione stessa deve dire quali e chiedere un sì, anche se restano sul computer. Ora lo fa la pagina di benvenuto. Se un giorno conserverà qualcosa di nuovo, alza `NOTICE` in `background/consent.js`: lo chiederà di nuovo a tutti.

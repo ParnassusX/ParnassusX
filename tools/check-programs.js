@@ -167,7 +167,7 @@ main('Sash Programs on Windows', async () => {
     // ---- Work and private in two browsers: four profiles, each in its place ----
     const google = path.join(process.env.ProgramFiles || '', 'Google', 'Chrome', 'Application', 'chrome.exe');
     const people = [edge, google].filter(file => file && fs.existsSync(file)).flatMap(file => ['Default', 'Profile 1'].map(profile => [file, profile]));
-    const isPerson = win => /^(microsoft edge|google chrome)/i.test(win.name);
+    const isPerson = win => win.kind === 'command' && /\b(edge|chrome)$/i.test(win.name); // "Google Chrome", and with several profiles "Work - Chrome"
     close('msedge.exe'); close('chrome.exe');
     await until(list, all => !all.some(isPerson), 10000, 500);
     for (const home of ['Microsoft\\Edge', 'Google\\Chrome'].map(name => path.join(process.env.LOCALAPPDATA, name, 'User Data'))) { // as on a computer where both are in use
@@ -188,14 +188,14 @@ main('Sash Programs on Windows', async () => {
     const wanted = [...new Map(met.map(win => [win.id, win])).keys()].map((id, i) => ({ id, monitor, x: corners[i][0], y: corners[i][1], w: 0.5, h: 0.45, state: 'normal' }));
     await ask({ do: 'open', programs: wanted });
     const together = all => wanted.every(place => near(all.find(win => win.id === place.id), place));
-    check('each goes to its own corner', together(await until(persons, together, 6000, 500)), (await persons()).map(win => ({ id: win.id, ...brief(win) })));
+    check('each goes to its own corner', wanted.length === 4 && together(await until(persons, together, 6000, 500)), (await persons()).map(win => ({ id: win.id, ...brief(win) })));
     close('msedge.exe'); close('chrome.exe');
     await until(persons, all => all.length === 0, 10000, 500);
     const began = Date.now();
     const four = await ask({ do: 'open', programs: wanted });
-    console.log(`  four profiles started in ${Date.now() - began} ms:`, JSON.stringify(four.programs.map(({ name, result }) => [name, result])));
+    console.log(`  ${wanted.length} profiles started in ${Date.now() - began} ms:`, JSON.stringify(four.programs.map(({ name, result }) => [name, result])));
     console.log('  kept as', JSON.stringify(wanted.map(({ id }) => JSON.parse(fs.readFileSync(path.join(HOME, 'programs.json'), 'utf8'))[id])));
-    check('closed, all four are started again, each with its profile and in its corner', together(await until(persons, together, 25000, 700)), (await persons()).map(win => ({ id: win.id, ...brief(win) })));
+    check('closed, all four are started again, each with its profile and in its corner', wanted.length === 4 && together(await until(persons, together, 25000, 700)), (await persons()).map(win => ({ id: win.id, ...brief(win) })));
     close('msedge.exe'); close('chrome.exe');
 
     // ---- In Chrome ----

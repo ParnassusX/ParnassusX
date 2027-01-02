@@ -150,8 +150,6 @@ main('Sash in this browser', async () => {
     await ev('if (!await hasConsent()) await agree();');
     check('settings are kept', await ev("await chrome.storage.sync.set({ probe: 1 }); const { probe } = await chrome.storage.sync.get('probe'); await chrome.storage.sync.remove('probe'); return probe === 1;"));
 
-    await wait(Number(process.env.FIRST_WAIT) || 0);
-
     // ---- Windows go where they are told ----
     const PLACES = { '/mail': [20, 30, 700, 460], '/docs': [160, 130, 700, 460], '/news': [300, 230, 700, 460] }; // Opera's are at least 676 wide
     const all = () => ev(`return (await chrome.windows.getAll({ populate: true })).map(w => ({ id: w.id, type: w.type, state: w.state, box: [w.left, w.top, w.width, w.height], tabs: w.tabs.map(t => t.url || t.pendingUrl).filter(u => u.startsWith('${web.base}')).map(u => u.slice(${web.base.length})) })).filter(w => w.tabs.length)`);
@@ -180,6 +178,17 @@ main('Sash in this browser', async () => {
     await ev('await undoLastApply();'); await wait(800);
     check('and Undo closes it again', (await all()).length === 1, await all());
     await ev("await applyPreset('Day', {});"); await wait(2500);
+
+    // ---- From outside: a shortcut on the desktop, a script, an assistant ----
+    const address = await ev("const { links } = await answer({ action: 'getLinks' }); return chrome.runtime.getURL(`open.html#${links[0].code}`);");
+    await ev(`const [tab] = await chrome.tabs.query({ url: '${web.base}/mail' }); await chrome.windows.remove(tab.windowId);`);
+    spawn(executable, [`--user-data-dir=${profile}`, ...LINUX, address], { stdio: 'ignore' });
+    check('the address of a layout opens it from outside', home(await until(all, home, 15000, 500)), await all());
+    if (process.platform === 'win32') { // the command in the panel is: start "" <name> <address>
+      const name = await ev("return { Edge: 'msedge' }[I18N.browser()] || I18N.browser().toLowerCase();");
+      const known = ['HKCU', 'HKLM'].filter(root => spawnSync('reg', ['query', `${root}\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\${name}.exe`]).status === 0);
+      check(`Windows knows what "start ${name}" is`, known.length > 0, known);
+    }
 
     // ---- The panel, from a click in the popup ----
     await ev("await chrome.windows.create({ url: 'popup.html', type: 'popup', width: 400, height: 640 });"); await wait(1800);

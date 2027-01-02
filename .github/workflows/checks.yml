@@ -279,10 +279,6 @@ jobs:
         if: env.ASKED
         timeout-minutes: 4
         run: SHOW=1 EXTENSION_DIR=dist/prova/estensione node tools/check-browser.js
-      - name: Vivaldi, three times, left alone for a while first
-        if: env.ASKED && !cancelled() && matrix.browser == 'vivaldi'
-        timeout-minutes: 6
-        run: for i in 1 2 3; do for first in 0 12000; do echo "== $first"; FIRST_WAIT=$first EXTENSION_DIR=dist/prova/estensione node tools/check-browser.js | grep -E 'FAIL|left open|by itself|empty|everything open|passed' || true; done; done
       - name: The same together with Google Chrome, on the same screen
         if: env.ASKED && !cancelled() && matrix.browser != 'chrome'
         timeout-minutes: 4
