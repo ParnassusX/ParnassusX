@@ -24,11 +24,13 @@ function wordsOf(file) {
   return words;
 }
 function showWords(browser) {
-  const folder = ['locales', 'localization'].map(name => path.join(path.dirname(browser), name)).find(name => fs.existsSync(name));
-  if (!folder) return console.log('  no language files beside', browser);
+  const beside = path.dirname(browser);
+  const folder = [beside, ...fs.readdirSync(beside).filter(name => /^\d+(\.\d+)+$/.test(name)).map(name => path.join(beside, name))] // on Windows in the folder of the version
+    .flatMap(home => ['locales', 'localization'].map(name => path.join(home, name))).find(name => fs.existsSync(name));
+  if (!folder || !fs.existsSync(path.join(folder, 'it.pak'))) return console.log('  no language files beside', browser);
   const [english, italian] = ['en-US.pak', 'it.pak'].map(name => wordsOf(path.join(folder, name)));
   console.log(`  ${english.size} texts in ${folder}`);
-  for (const [id, text] of english) if (/^(continue where you left off|on start-?up|.*\b(previous|last) session\b.*|e&?xit|close (microsoft edge|opera|vivaldi)|read your browsing history.*|when .* starts)$/i.test(text.trim()) && text.length < 90) console.log(`  word ${id} | ${text} | ${italian.get(id)}`);
+  for (const [id, text] of english) if (/^(continue where you left off|on start-?up|.*\b(previous|last) session\b.*|e&?xit|close (microsoft edge|opera|vivaldi)|read your browsing history.*|when .* starts|.*\bstart.*\b(windows|computer|device)\b.*|.*\b(windows|computer|device) starts?\b.*)$/i.test(text.trim()) && text.length < 90) console.log(`  word ${id} | ${text} | ${italian.get(id)}`);
 }
 
 // ---- The screen, small enough for a log ----------------------------------------------------
@@ -147,6 +149,8 @@ main('Sash in this browser', async () => {
     console.log('  not there:', JSON.stringify(await ev(`return ${JSON.stringify(USED)}.filter(name => name.split('.').reduce((o, key) => (o ? o[key] : undefined), chrome) === undefined)`)));
     await ev('if (!await hasConsent()) await agree();');
     check('settings are kept', await ev("await chrome.storage.sync.set({ probe: 1 }); const { probe } = await chrome.storage.sync.get('probe'); await chrome.storage.sync.remove('probe'); return probe === 1;"));
+
+    await wait(Number(process.env.FIRST_WAIT) || 0);
 
     // ---- Windows go where they are told ----
     const PLACES = { '/mail': [20, 30, 700, 460], '/docs': [160, 130, 700, 460], '/news': [300, 230, 700, 460] }; // Opera's are at least 676 wide

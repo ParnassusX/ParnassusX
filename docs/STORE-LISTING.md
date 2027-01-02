@@ -12,7 +12,7 @@ Arrange browser windows and tabs on the user's screens: put them back where they
 
 Every browser window back in its place, on every set of screens, even after Chrome was closed.
 
-You shut the laptop down at home. In the morning you turn it on at your desk, and Chrome opens everything on the small screen. You drag the windows to the monitor one by one. Again. Sash does that part. It learns where you keep your windows on each set of screens (desk, home, laptop only) and in a few seconds puts them back when those screens return.
+You shut the laptop down at home. In the morning you turn it on at your desk, and Chrome opens everything on the small screen. You drag the windows to the monitor one by one. Again. Sash does that part. No method to follow and no workspaces to build: it learns where you keep your windows on each set of screens (desk, home, laptop only) and in a few seconds puts them back when those screens return.
 
 Does Windows 11 not do this? While Chrome stays open, yes, and then Sash stays out of the way. Once Chrome has been closed, Windows no longer knows which window is which. Sash does. Measured on a Windows 11 laptop with one monitor; not tried on macOS yet.
 
@@ -49,6 +49,8 @@ Chrome shows this sentence when you install. It means the addresses and titles o
 FREE
 Everything is unlocked and nothing is for sale.
 
+Do you use more than one browser, or more than one profile? Install it in each: it also works in Edge, Brave, Opera and Vivaldi, and each one looks after its own windows.
+
 Sash moves browser windows only. It cannot move the windows of other programs. On Linux it needs an X11 session: with Wayland, Chrome does not say where its windows are.
 
 *Once Pro is for sale, the part called FREE becomes:*
@@ -60,7 +62,7 @@ Everything above is free, with one click to put windows back. Pro makes it autom
 
 Ogni finestra del browser di nuovo al suo posto, su ogni postazione, anche dopo aver chiuso Chrome.
 
-A casa spegni il portatile. La mattina lo accendi alla scrivania, e Chrome riapre tutto sullo schermo piccolo. Tu trascini le finestre sul monitor una per una. Di nuovo. Quella parte la fa Sash. Impara dove tieni le finestre su ogni postazione (scrivania, casa, solo portatile) e in pochi secondi le rimette a posto quando quegli schermi tornano.
+A casa spegni il portatile. La mattina lo accendi alla scrivania, e Chrome riapre tutto sullo schermo piccolo. Tu trascini le finestre sul monitor una per una. Di nuovo. Quella parte la fa Sash. Nessun metodo da seguire e nessuno spazio di lavoro da costruire: impara dove tieni le finestre su ogni postazione (scrivania, casa, solo portatile) e in pochi secondi le rimette a posto quando quegli schermi tornano.
 
 Windows 11 non lo fa già? Finché Chrome resta aperto sì, e allora Sash si fa da parte. Quando Chrome è stato chiuso, Windows non sa più quale finestra è quale. Sash sì. Misurato su un portatile Windows 11 con un monitor; su macOS non ancora provato.
 
@@ -96,6 +98,8 @@ Chrome mostra questa frase quando la installi. Vuol dire gli indirizzi e i titol
 
 GRATIS
 È tutto sbloccato e non c'è niente in vendita.
+
+Usi più di un browser, o più di un profilo? Installala in ognuno: funziona anche in Edge, Brave, Opera e Vivaldi, e ciascuna si occupa delle sue finestre.
 
 Sash sposta solo le finestre del browser, non quelle degli altri programmi. Su Linux serve una sessione X11: con Wayland, Chrome non dice dove sono le sue finestre.
 

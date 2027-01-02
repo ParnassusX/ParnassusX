@@ -205,7 +205,7 @@ jobs:
             opera) package=opera-stable; from https://deb.opera.com/archive.key "https://deb.opera.com/opera-stable/ stable non-free" ;;
             vivaldi) package=vivaldi-stable; from https://repo.vivaldi.com/archive/linux_signing_key.pub "https://repo.vivaldi.com/archive/deb/ stable main" ;;
           esac
-          sudo apt-get update -q && sudo -E apt-get install -y -q xvfb openbox imagemagick "$package"
+          sudo apt-get update -q && sudo -E apt-get install -y -q xvfb openbox imagemagick dbus "$package"
           case "$BROWSER" in
             edge) file=/opt/microsoft/msedge/msedge ;;
             brave) file=/opt/brave.com/brave/brave ;;
@@ -219,7 +219,7 @@ jobs:
       - name: The main things, through the browser's own pipe
         if: env.ASKED
         timeout-minutes: 4
-        run: SHOW=1 EXTENSION_DIR=dist/extension xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tools/check-browser.js"
+        run: SHOW=1 EXTENSION_DIR=dist/extension dbus-run-session -- xvfb-run -a -s "-screen 0 1400x900x24" sh -c "openbox & sleep 1; node tools/check-browser.js" # Opera ends at once without a session bus
       - name: The same together with Google Chrome, on the same screen
         if: env.ASKED && !cancelled()
         timeout-minutes: 4
@@ -280,6 +280,10 @@ jobs:
         if: env.ASKED
         timeout-minutes: 4
         run: SHOW=1 EXTENSION_DIR=dist/prova/estensione node tools/check-browser.js
+      - name: Vivaldi, three times, left alone for a while first
+        if: env.ASKED && !cancelled() && matrix.browser == 'vivaldi'
+        timeout-minutes: 6
+        run: for i in 1 2 3; do FIRST_WAIT=12000 EXTENSION_DIR=dist/prova/estensione node tools/check-browser.js | grep -E 'FAIL|left open|by itself|empty|everything open|passed'; done
       - name: The same together with Google Chrome, on the same screen
         if: env.ASKED && !cancelled() && matrix.browser != 'chrome'
         timeout-minutes: 4

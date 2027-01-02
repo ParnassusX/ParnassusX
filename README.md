@@ -6,6 +6,8 @@ Version 0.10.0, not in the store yet. Measured on a Windows 11 laptop with an ex
 
 ## What it does
 
+It asks for no method: no workspaces to build and nothing to press at the end of the day. It learns from how the windows already are.
+
 **When your screens change.** Each set of screens (desk, home, laptop only) has its own arrangement, recorded as you work. When a set returns, windows go back to the same screen, position, size and state. It also works after Chrome was closed, when windows are recognised by the pages they show. Full-screen windows are left alone. Windows you minimized go to their place when you open them; those that Windows 11 minimized because their screen went away come back with it. A window left out of sight is brought back. Installed web apps, which Chrome does not reopen, go to their place when they are opened. Closing every window while Chrome keeps running, as on a Mac, counts as closing Chrome. A move can be undone from the popup and from the Screens tab. It can also ask first, or be switched off.
 
 **Windows that Chrome does not reopen.** It reopens them only if it is set to, of those closed one at a time only the last, and on a slow computer it forgets one now and then. Sash notices how many are missing and opens them from Chrome's own list of closed windows, with their tabs and history, each once, in their places: with a click, or by itself at every start. The permission (`sessions`) is optional, asked on the click and given back when this is turned off (`background/reopen.js`).
@@ -23,6 +25,8 @@ Version 0.10.0, not in the store yet. Measured on a Windows 11 laptop with an ex
 **Ready-made.** 45 layouts for 22 kinds of work, drawn on the screens of whoever is looking: laptops, monitors, ultrawide, upright, 49 inch, one to three at a time. The open windows can take their shape, each where its kind of page belongs (`lib/shapes.js`, `lib/sites.js`).
 
 **Also.** Split View pairs (where Chrome offers them to extensions), scaling to screens of another size, search, earlier versions, undo for the last ten edits, backup to a file, light and dark themes.
+
+**Other browsers, several at once.** The same package runs in Edge, Brave, Opera and Vivaldi, and its texts call each by its name. Installed in two browsers or two profiles, each copy looks after its own windows. Not in Safari or Firefox: [there](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Browser_support_for_JavaScript_APIs) an extension is not told when a window moves (`windows.onBoundsChanged`) or which screens are connected (`system.display`).
 
 **Other programs, on Windows.** A small helper (`helper/windows`) lets a layout open and place WhatsApp, a folder, another browser. It works and is checked on Windows at every push, but it is not part of the package: it is not signed, so Windows warns about it.
 

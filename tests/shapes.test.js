@@ -93,6 +93,19 @@ test('a window too narrow for an ordinary one becomes compact, or the template i
   assert.ok(SHAPES.fit(quarters(3), [LARGE]));
 });
 
+test('Opera does not make windows as narrow as Chrome does, so a small screen is divided into fewer parts', () => {
+  const file = require.resolve('../lib/shapes.js');
+  delete require.cache[file];
+  globalThis.I18N = { browser: () => 'Opera' };
+  const opera = require(file);
+  delete globalThis.I18N;
+  delete require.cache[file];
+  const names = (shapes, width) => shapes.divisions({ id: '1', isPrimary: true, bounds: { left: 0, top: 0, width, height: 1040 }, workArea: { left: 0, top: 0, width, height: 1000 } }).map(({ id }) => id).join();
+  assert.equal(names(SHAPES, 1536), 'halves,large-and-narrow,thirds,one-and-two,quarters');
+  assert.equal(names(opera, 1536), 'halves,one-and-two,quarters');
+  assert.equal(names(opera, 1920), names(SHAPES, 1920));
+});
+
 test('as drawn, a template keeps its own screens', () => {
   const { windows, displays } = SHAPES.asDrawn(halves(WIDE));
   assert.equal(displays.length, 1);
