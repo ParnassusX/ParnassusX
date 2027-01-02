@@ -125,7 +125,7 @@ main('Real sites', async () => {
     await wait(1200);
     const evening = show(await open());
     // On a slow computer Chrome itself forgets a window now and then, when it writes down
-    // what to open again: thirteen times out of ninety-six. Sash opens that one.
+    // what to open again: twenty-two times out of 144. Sash opens that one.
     await d.ask({ action: 'setReopen', always: true });
     await d.ctx.close();
     const written = historyOf(userData, '//chat.');

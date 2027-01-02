@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const allowed = Boolean(reopen && reopen.allowed);
   const missed = document.getElementById('missing');
   missed.classList.toggle('hidden', !missing);
+  document.getElementById('one-by-one').classList.toggle('hidden', Boolean(missing)); // the same question
   if (missing) document.getElementById('missing-title').textContent = t('Chrome did not reopen {windows}', { windows: plural(missing.count, 'window') });
   document.getElementById('reopen').addEventListener('click', async () => missed.classList.toggle('hidden', (await UI.reopenWindows({ allowed })).success));
   const always = document.getElementById('always');

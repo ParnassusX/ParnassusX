@@ -17,7 +17,7 @@ Chi spegne e riaccende **alla stessa scrivania** con Chrome impostato per riapri
 
 ## Le finestre che Chrome non riapre
 
-Aggiunto il 2 gennaio. Chrome riapre tutto solo se è impostato per farlo, e di finestre chiuse una alla volta con la X riapre solo l'ultima. In più, su un computer lento, ogni tanto ne dimentica una da solo: su GitHub è successo 13 volte su 96, e il suo file di sessione mostra che non l'aveva scritta.
+Aggiunto il 2 gennaio. Chrome riapre tutto solo se è impostato per farlo, e di finestre chiuse una alla volta con la X riapre solo l'ultima. In più, su un computer lento, ogni tanto ne dimentica una da solo: sulle macchine di GitHub è successo 22 volte in 144 riavvii, e il suo file di sessione mostra che non l'aveva scritta.
 
 Ma Chrome tiene anche un elenco delle finestre chiuse, che resta dopo il riavvio. Sash si accorge di quante ne mancano e le riapre da lì: con le loro schede, una volta sola ciascuna, al posto che hanno su quegli schermi. Con un clic, o da sola a ogni avvio. Chiede un permesso in più, facoltativo, e lo restituisce se spegni la funzione.
 
@@ -26,6 +26,7 @@ Ma Chrome tiene anche un elenco delle finestre chiuse, che resta dopo il riavvio
 | Cinque finestre, quattro chiuse una alla volta: un clic | tornano tutte, a posto, con le loro schede |
 | La volta dopo, da sola, con un solo schermo; poi si collega il monitor | tutte, e ognuna va al suo posto sul monitor |
 | Chrome non impostato per riaprire | tornano lo stesso |
+| 48 riavvii su macchine lente, in cui Chrome ne ha dimenticata una 9 volte | recuperata 9 volte su 9, sulla pagina giusta |
 | Finestre chiuse apposta prima di finire, o in un'altra sessione | restano chiuse |
 | Con un layout automatico | nessun doppione |
 | La domanda vera di Chrome, con un sì dato da tastiera | funziona subito |
