@@ -145,7 +145,7 @@ main('Sash in this browser', async () => {
   try {
     let worker = await sash(b, extension);
     const ev = expression => b.run(worker, expression);
-    console.log('  calls itself', await ev('return JSON.stringify((navigator.userAgentData || {}).brands)'), '| Sash calls it', await ev('return I18N.browser()'));
+    console.log('  calls itself', await ev('return JSON.stringify((navigator.userAgentData || {}).brands)'), '| Sash calls it', await ev('return browserName()'));
     console.log('  not there:', JSON.stringify(await ev(`return ${JSON.stringify(USED)}.filter(name => name.split('.').reduce((o, key) => (o ? o[key] : undefined), chrome) === undefined)`)));
     await ev('if (!await hasConsent()) await agree();');
     check('settings are kept', await ev("await chrome.storage.sync.set({ probe: 1 }); const { probe } = await chrome.storage.sync.get('probe'); await chrome.storage.sync.remove('probe'); return probe === 1;"));
@@ -188,7 +188,7 @@ main('Sash in this browser', async () => {
     check('the address of a layout opens it from outside', outside, await all());
     if (!outside) console.log('  instead:', await everything(), JSON.stringify((await b.targets()).filter(({ url }) => url.includes('open.html'))), address);
     if (process.platform === 'win32') { // the command in the panel is: start "" <name> <address>
-      const name = await ev("return { Edge: 'msedge' }[I18N.browser()] || I18N.browser().toLowerCase();");
+      const name = await ev("await browserName(); return { Edge: 'msedge' }[I18N.browser()] || I18N.browser().toLowerCase();");
       const known = ['HKCU', 'HKLM'].filter(root => spawnSync('reg', ['query', `${root}\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\${name}.exe`]).status === 0);
       check(`Windows knows what "start ${name}" is`, known.length > 0, known);
     }
