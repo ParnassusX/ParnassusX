@@ -16,7 +16,7 @@ const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 function copy(config) {
   const { brand, priceLabel: price, trialDays, refundDays, contactEmail, sellerName } = config;
   const sale = PRO.forSale(config);
-  const updated = { en: 'Last updated: 29 December 2026', it: 'Ultimo aggiornamento: 29 dicembre 2026' };
+  const updated = { en: 'Last updated: 2 January 2027', it: 'Ultimo aggiornamento: 2 gennaio 2027' };
   return {
     en: {
       lang: 'en', other: { code: 'it', label: 'Italiano' },
@@ -32,16 +32,16 @@ function copy(config) {
       problem: 'You shut the laptop down at home. In the morning you turn it on at your desk, and Chrome opens everything on the small screen. You drag the windows to the monitor one by one. Again.',
       howTitle: 'It starts learning at once',
       how: [
-        ['Install it and forget it', 'It shows what it keeps and starts when you agree. Then arrange your windows as you like: the places are remembered as you work. One thing to check: Chrome has to continue where you left off when it starts.'],
+        ['Install it and forget it', 'It shows what it keeps and starts when you agree. Then arrange your windows as you like: the places are remembered as you work.'],
         ['Shut down, move, turn on', 'Each set of screens has its own arrangement: desk, home, laptop only.'],
         ['Everything goes back', 'In a few seconds: same screen, same position, same size, maximized windows included. Not what you wanted? Undo.'],
       ],
-      featuresTitle: 'And when one arrangement is not enough',
+      featuresTitle: 'And while you work',
       features: [
+        ['No window lost', 'You close them one at a time, and Chrome reopens only the last. Sash says how many are missing and opens them again with one click, with their tabs, or by itself every time.'],
         ['Split screen with one click', 'Halves, thirds, quarters: for the windows you have open. If there is only one, its tabs come out.'],
-        ['Layouts you can name', 'Save the windows and tabs of a task and choose which ones. Open them again with a click, a shortcut, a link or at a set time.'],
+        ['Layouts you can name', 'Save the windows and tabs of a task and choose which ones. Open them again with a click, a shortcut, a link, at a set time, or by themselves when you connect those screens.'],
         ['Nothing is reloaded', 'What is already open moves to its place, with whatever you were typing. Only what is missing opens.'],
-        ['Automatic, if you like', 'Choose a layout for a set of screens and it opens when Chrome starts there, or when you connect them.'],
         ['Say it in words', '“Mail large on the left, calendar and WhatsApp on the right”: you see the drawing before anything moves. Or start from one of the 45 ready-made layouts.'],
         ['Discreet', 'A full-screen presentation is left alone. A window you minimized waits until you open it. And there is an Undo.'],
       ],
@@ -58,7 +58,7 @@ function copy(config) {
       faqTitle: 'Questions',
       faq: [
         ['Does Windows not do this already?', `Partly. While Chrome stays open, Windows 11 puts the windows back by itself when a monitor returns, and then ${brand} has nothing to do. Once Chrome has been closed, Windows no longer knows which window is which. On the Windows 11 computer where we measured it, Windows put back none of three windows and ${brand} all three. On other systems we have not measured it yet.`],
-        ['Does it reopen my windows?', `No, Chrome does. In its settings, under On startup, choose "Continue where you left off", and close Chrome with the menu ⋮ and Exit, or by shutting the computer down: of windows closed one by one with the X it reopens only the last. ${brand} then puts each window in its place. Chrome does not reopen installed web apps: they go to their place when you open them.`],
+        ['Does it reopen my windows?', `Chrome does, if in its settings, under On startup, you choose "Continue where you left off". When it does not, because that is not chosen or because you closed the windows one at a time with the X, ${brand} says how many are missing and opens them, with their tabs and where they were: with one click, or by itself every time. For this Chrome asks you for one more permission. Installed web apps go to their place when you open them.`],
         ['Can it have everything open when I start the computer?', `Everything that lives in the browser: mail, WhatsApp, Slack, charts, documents. Save the windows as a layout and press "Open automatically here". In Chrome for Windows, the settings page called On startup also has a switch to start Chrome with the computer.`],
         ['Can another program open my layouts?', `Yes. In the menu of a layout, "Open it from elsewhere" gives its address and, on Windows, a command: for a shortcut on the desktop, a scheduled task, a script, or an AI assistant that can run commands. In the address bar, write sash and the name. No website can use them.`],
         ['Does it work on Mac and Linux?', `On a Mac it has not been measured yet. On Linux it needs an X11 session: with Wayland, Chrome does not tell extensions where its windows are, so ${brand} can open your pages again but not put windows in place.`],
@@ -84,7 +84,8 @@ function copy(config) {
             'Undo. The last layout you applied can be undone, so the addresses of the windows it closed are kept on this computer until you undo it or apply another one.',
             `${sale ? 'Settings, the start of the trial, the license key and, if you had the extension before it had a price, a note that says so' : 'Settings, and a note that you had the extension before it had a price'}. Kept in Chrome's sync storage, so they follow you if Chrome Sync is on.`]],
           ['What it reads without keeping it', [
-            'When you open its popup or its side panel, it looks at the addresses and titles of the tabs that are open: to say how many windows a layout would take, to suggest a name, to put first the ready-made layouts that suit them, and to draw a layout that you describe in words. It does this on your computer, at that moment.']],
+            'When you open its popup or its side panel, it looks at the addresses and titles of the tabs that are open: to say how many windows a layout would take, to suggest a name, to put first the ready-made layouts that suit them, and to draw a layout that you describe in words. It does this on your computer, at that moment.',
+            'If you ask it to open the windows that Chrome did not reopen, it looks at the list that Chrome keeps of the windows closed on this computer, finds the missing ones and opens those. Chrome calls this permission "Read your browsing history on all your signed-in devices"; the other devices are never looked at. Chrome asks you first, and the permission is given back when you turn this off.']],
           ['What it never does', [
             'It does not send your windows, tabs, layouts or habits to anyone. It has no analytics, no advertising and no remote code, and it does not read the content of pages.',
             'Private (Incognito) windows are never saved in a layout, and no fingerprint of their pages is taken.',
@@ -132,16 +133,16 @@ function copy(config) {
       problem: 'A casa spegni il portatile. La mattina lo accendi alla scrivania, e Chrome riapre tutto sullo schermo piccolo. Tu trascini le finestre sul monitor una per una. Di nuovo.',
       howTitle: 'Comincia subito a imparare',
       how: [
-        ['La installi e te ne dimentichi', 'Mostra cosa conserva e parte quando accetti. Poi disponi le finestre come vuoi: le posizioni si ricordano mentre lavori. Una sola cosa da controllare: quando si avvia, Chrome deve continuare dal punto in cui avevi interrotto.'],
+        ['La installi e te ne dimentichi', 'Mostra cosa conserva e parte quando accetti. Poi disponi le finestre come vuoi: le posizioni si ricordano mentre lavori.'],
         ['Spegni, ti sposti, accendi', 'Ogni postazione ha la sua disposizione: scrivania, casa, solo portatile.'],
         ['Tutto torna al suo posto', 'In pochi secondi: stesso schermo, stessa posizione, stesse dimensioni, finestre ingrandite comprese. Non era quello che volevi? Annulla.'],
       ],
-      featuresTitle: 'E quando una disposizione sola non basta',
+      featuresTitle: 'E mentre lavori',
       features: [
+        ['Nessuna finestra persa', 'Le chiudi una alla volta, e Chrome riapre solo l\'ultima. Sash dice quante ne mancano e le riapre con un clic, con le loro schede, o da sola ogni volta.'],
         ['Dividi lo schermo con un clic', 'Metà, terzi, quarti: con le finestre che hai aperte. Se ce n\'è una sola, si staccano le sue schede.'],
-        ['Layout con un nome', "Salva le finestre e le schede di un'attività, scegliendo quali. Le riapri con un clic, una scorciatoia, un link o a un orario fisso."],
+        ['Layout con un nome', "Salva le finestre e le schede di un'attività, scegliendo quali. Le riapri con un clic, una scorciatoia, un link, a un orario fisso, o da sole quando colleghi quegli schermi."],
         ['Niente viene ricaricato', 'Ciò che è già aperto va al suo posto, con quello che stavi scrivendo. Si apre solo ciò che manca.'],
-        ['Automatico, se vuoi', 'Scegli un layout per una postazione e si apre quando avvii Chrome lì, o quando colleghi quegli schermi.'],
         ['Dillo a parole', '«Posta grande a sinistra, calendario e WhatsApp a destra»: vedi il disegno prima che si muova qualcosa. Oppure parti da uno dei 45 layout pronti.'],
         ['Discreta', 'Una presentazione a schermo intero non si tocca. Una finestra che hai ridotto a icona aspetta che la riapra tu. E c\'è Annulla.'],
       ],
@@ -158,7 +159,7 @@ function copy(config) {
       faqTitle: 'Domande',
       faq: [
         ['Windows non lo fa già?', `In parte. Finché Chrome resta aperto, Windows 11 rimette a posto le finestre da solo quando il monitor torna, e allora ${brand} non ha niente da fare. Quando però Chrome è stato chiuso, Windows non sa più quale finestra è quale. Sul computer con Windows 11 dove l'abbiamo misurato, Windows ne ha rimesse a posto zero su tre e ${brand} tutte e tre. Su altri sistemi non l'abbiamo ancora misurato.`],
-        ['Riapre lei le mie finestre?', `No, le riapre Chrome. Nelle sue impostazioni, alla voce «All'avvio», scegli «Continua dal punto in cui avevi interrotto», e chiudi Chrome dal menu ⋮ con Esci, o spegnendo il computer: delle finestre chiuse una a una con la X riapre solo l'ultima. ${brand} poi mette ogni finestra al suo posto. Le app web installate Chrome non le riapre: vanno al loro posto quando le apri tu.`],
+        ['Riapre lei le mie finestre?', `Le riapre Chrome, se nelle sue impostazioni, alla voce «All'avvio», scegli «Continua dal punto in cui avevi interrotto». Quando non lo fa, perché non è scelto o perché hai chiuso le finestre una alla volta con la X, ${brand} dice quante ne mancano e le riapre, con le loro schede e dov'erano: con un clic, o da sola ogni volta. Per questo Chrome ti chiede un permesso in più. Le app web installate vanno al loro posto quando le apri tu.`],
         ['Può farmi trovare tutto aperto quando accendo il computer?', `Tutto quello che vive nel browser: posta, WhatsApp, Slack, grafici, documenti. Salva le finestre come layout e premi «Apri automaticamente qui». In Chrome per Windows, la pagina delle impostazioni «All'avvio» permette anche di far partire Chrome insieme al computer.`],
         ['Un altro programma può aprire i miei layout?', `Sì. Nel menu di un layout, «Aprilo da altri programmi» dà il suo indirizzo e, su Windows, un comando: per un collegamento sul desktop, un'attività pianificata, uno script, o un assistente AI che può eseguire comandi. Dalla barra degli indirizzi scrivi sash e il nome. Nessun sito può usarli.`],
         ['Funziona su Mac e Linux?', `Su Mac non è ancora stato misurato. Su Linux serve una sessione X11: con Wayland, Chrome non dice alle estensioni dove sono le sue finestre, quindi ${brand} può riaprire le pagine ma non rimettere a posto le finestre.`],
@@ -184,7 +185,8 @@ function copy(config) {
             "Annulla. L'ultimo layout applicato si può annullare, quindi gli indirizzi delle finestre che ha chiuso restano su questo computer finché non lo annulli o ne applichi un altro.",
             `${sale ? "Impostazioni, inizio della prova, chiave di licenza e, se avevi l'estensione prima che avesse un prezzo, un'annotazione che lo dice" : "Impostazioni, e un'annotazione che dice che avevi l'estensione prima che avesse un prezzo"}. Stanno nella memoria di sincronizzazione di Chrome, così ti seguono se la sincronizzazione è attiva.`]],
           ['Cosa legge senza conservarlo', [
-            "Quando apri il suo popup o il suo riquadro laterale guarda indirizzi e titoli delle schede aperte: per dire quante finestre prenderebbe un layout, per suggerire un nome, per mettere prima i layout pronti che fanno per te e per disegnare un layout che descrivi a parole. Lo fa sul tuo computer, in quel momento."]],
+            "Quando apri il suo popup o il suo riquadro laterale guarda indirizzi e titoli delle schede aperte: per dire quante finestre prenderebbe un layout, per suggerire un nome, per mettere prima i layout pronti che fanno per te e per disegnare un layout che descrivi a parole. Lo fa sul tuo computer, in quel momento.",
+            "Se le chiedi di aprire le finestre che Chrome non ha riaperto, guarda l'elenco che Chrome tiene delle finestre chiuse su questo computer, trova quelle che mancano e apre quelle. Chrome chiama questo permesso «Leggere la cronologia di navigazione su tutti i dispositivi su cui viene eseguito l'accesso»; gli altri dispositivi non vengono mai guardati. Prima te lo chiede Chrome, e il permesso viene restituito quando spegni questa funzione."]],
           ['Cosa non fa mai', [
             "Non invia alcun dato su finestre, schede, layout o abitudini a nessuno. Non ha statistiche, pubblicità né codice remoto, e non legge il contenuto delle pagine.",
             "Le finestre in incognito non finiscono mai in un layout, e delle loro pagine non viene presa nemmeno l'impronta.",

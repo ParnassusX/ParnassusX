@@ -18,7 +18,8 @@ Does Windows 11 not do this? While Chrome stays open, yes, and then Sash stays o
 
 WHEN YOUR SCREENS CHANGE
 • Same screen, same position, same size, maximized windows included.
-• After a restart too. Two things to know: Chrome has to be set to "Continue where you left off", and close it with the menu ⋮ > Exit or by shutting the computer down. Of windows closed one by one with the X, Chrome reopens only the last.
+• After a restart too: in Chrome's settings, under On startup, choose "Continue where you left off".
+• You close your windows one at a time, and Chrome reopens only the last? Sash says how many are missing and opens them again with one click, with their tabs, or by itself every time. For this Chrome asks you for one more permission.
 • Installed web apps (mail, calendar, chat) have their place too, and go there when you open them.
 • A full-screen window is left alone, and what you minimized waits until you open it.
 • Prefer to decide? Choose "Ask me first": the icon shows how many windows can go back.
@@ -43,7 +44,7 @@ WHAT IT REMEMBERS
 It asks before it starts. All of it stays on your computer: no account, no analytics, no tracking. Private windows are never saved.
 
 "READ YOUR BROWSING HISTORY"
-Chrome shows this sentence when you install. It means the addresses and titles of the tabs you have open: Sash needs them to open your layouts again, to recognise your windows and to show first the ready-made layouts that suit you. It does not read the history of the pages you visited, nor the content of the pages.
+Chrome shows this sentence when you install. It means the addresses and titles of the tabs you have open: Sash needs them to open your layouts again, to recognise your windows and to show first the ready-made layouts that suit you. It does not read the history of the pages you visited, nor the content of the pages. If you ask Sash to open windows that Chrome did not reopen, Chrome adds "on all your signed-in devices": Sash looks only at the list of windows closed on this computer.
 
 FREE
 Everything is unlocked and nothing is for sale.
@@ -65,7 +66,8 @@ Windows 11 non lo fa già? Finché Chrome resta aperto sì, e allora Sash si fa 
 
 QUANDO CAMBIANO GLI SCHERMI
 • Stesso schermo, stessa posizione, stesse dimensioni, finestre ingrandite comprese.
-• Anche dopo un riavvio. Due cose da sapere: Chrome va impostato su "Continua dal punto in cui avevi interrotto", e va chiuso dal menu ⋮ > Esci o spegnendo il computer. Delle finestre chiuse una a una con la X, Chrome riapre solo l'ultima.
+• Anche dopo un riavvio: nelle impostazioni di Chrome, alla voce All'avvio, scegli "Continua dal punto in cui avevi interrotto".
+• Chiudi le finestre una alla volta, e Chrome riapre solo l'ultima? Sash dice quante ne mancano e le riapre con un clic, con le loro schede, o da sola ogni volta. Per questo Chrome ti chiede un permesso in più.
 • Anche le app web installate (posta, calendario, chat) hanno il loro posto, e ci vanno quando le apri.
 • Una finestra a schermo intero non si tocca, e quelle che hai ridotto a icona aspettano che le riapra tu.
 • Preferisci decidere? Scegli "Chiedimelo prima": l'icona mostra quante finestre possono tornare.
@@ -90,7 +92,7 @@ COSA RICORDA
 Lo chiede prima di cominciare. Resta tutto sul tuo computer: nessun account, nessuna statistica, nessun tracciamento. Le finestre in incognito non vengono mai salvate.
 
 "LEGGERE LA CRONOLOGIA DI NAVIGAZIONE"
-Chrome mostra questa frase quando la installi. Vuol dire gli indirizzi e i titoli delle schede che hai aperte: a Sash servono per riaprire i tuoi layout, per riconoscere le finestre e per mostrarti prima i layout pronti che fanno per te. Non legge la cronologia delle pagine visitate, né il contenuto delle pagine.
+Chrome mostra questa frase quando la installi. Vuol dire gli indirizzi e i titoli delle schede che hai aperte: a Sash servono per riaprire i tuoi layout, per riconoscere le finestre e per mostrarti prima i layout pronti che fanno per te. Non legge la cronologia delle pagine visitate, né il contenuto delle pagine. Se chiedi a Sash di aprire le finestre che Chrome non ha riaperto, Chrome aggiunge "su tutti i dispositivi": Sash guarda solo l'elenco delle finestre chiuse su questo computer.
 
 GRATIS
 È tutto sbloccato e non c'è niente in vendita.
@@ -111,6 +113,7 @@ Tutto quello che hai letto è gratis, con un clic per rimettere a posto le fines
 | `system.display` | Tells which screens are connected, where they are and when that changes, so that each window can go back to its screen. This is the core of the extension. |
 | `sidePanel` | Shows the list of layouts and the settings next to the page, so the user can arrange windows while looking at them. |
 | `alarms` | Opens a layout at the time the user has set for it, for example at 9:00 from Monday to Friday. Without such a time no alarm is set. |
+| `sessions` (optional) | Requested only when the user presses "Reopen them" or turns on "Open the windows that Chrome does not reopen". Chrome reopens only the last of the windows closed one at a time, and none unless it is set to. The extension reads Chrome's list of windows closed on this computer, finds those it remembers as missing, and opens them. Sessions of other devices are never read. Given back when the user turns it off. |
 | `https://api.gumroad.com/*` (optional) | **Only in the package built once Pro is for sale**; until then the package asks for no website at all. Requested when the user presses Activate, to check a license key they bought. Given back right after. |
 
 Moving windows needs no permission.

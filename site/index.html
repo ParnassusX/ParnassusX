@@ -31,7 +31,7 @@
 <div class="wrap">
 <section><h2>You know the drill</h2><p class="lead">You shut the laptop down at home. In the morning you turn it on at your desk, and Chrome opens everything on the small screen. You drag the windows to the monitor one by one. Again.</p></section>
 <section id="how"><h2>It starts learning at once</h2><div class="steps">
-<div class="step"><span class="n" aria-hidden="true">1</span><div><h3>Install it and forget it</h3><p>It shows what it keeps and starts when you agree. Then arrange your windows as you like: the places are remembered as you work. One thing to check: Chrome has to continue where you left off when it starts.</p></div></div>
+<div class="step"><span class="n" aria-hidden="true">1</span><div><h3>Install it and forget it</h3><p>It shows what it keeps and starts when you agree. Then arrange your windows as you like: the places are remembered as you work.</p></div></div>
 <div class="step"><span class="n" aria-hidden="true">2</span><div><h3>Shut down, move, turn on</h3><p>Each set of screens has its own arrangement: desk, home, laptop only.</p></div></div>
 <div class="step"><span class="n" aria-hidden="true">3</span><div><h3>Everything goes back</h3><p>In a few seconds: same screen, same position, same size, maximized windows included. Not what you wanted? Undo.</p></div></div>
 </div></section>
@@ -40,11 +40,11 @@
 <img src="img/en/screens.png" alt="The Screens tab, with a drawing of the desk and its five windows." loading="lazy">
 <img src="img/en/layouts.png" alt="The list of saved layouts, right after one was applied." loading="lazy">
 </div></section>
-<section><h2>And when one arrangement is not enough</h2><div class="grid">
+<section><h2>And while you work</h2><div class="grid">
+<div class="card"><h3>No window lost</h3><p>You close them one at a time, and Chrome reopens only the last. Sash says how many are missing and opens them again with one click, with their tabs, or by itself every time.</p></div>
 <div class="card"><h3>Split screen with one click</h3><p>Halves, thirds, quarters: for the windows you have open. If there is only one, its tabs come out.</p></div>
-<div class="card"><h3>Layouts you can name</h3><p>Save the windows and tabs of a task and choose which ones. Open them again with a click, a shortcut, a link or at a set time.</p></div>
+<div class="card"><h3>Layouts you can name</h3><p>Save the windows and tabs of a task and choose which ones. Open them again with a click, a shortcut, a link, at a set time, or by themselves when you connect those screens.</p></div>
 <div class="card"><h3>Nothing is reloaded</h3><p>What is already open moves to its place, with whatever you were typing. Only what is missing opens.</p></div>
-<div class="card"><h3>Automatic, if you like</h3><p>Choose a layout for a set of screens and it opens when Chrome starts there, or when you connect them.</p></div>
 <div class="card"><h3>Say it in words</h3><p>“Mail large on the left, calendar and WhatsApp on the right”: you see the drawing before anything moves. Or start from one of the 45 ready-made layouts.</p></div>
 <div class="card"><h3>Discreet</h3><p>A full-screen presentation is left alone. A window you minimized waits until you open it. And there is an Undo.</p></div>
 </div></section>
@@ -53,7 +53,7 @@
 </div><p class="small">The automatic part may get a price later, for new users only.</p></section>
 <section id="faq"><h2>Questions</h2><div class="faq">
 <details><summary>Does Windows not do this already?</summary><p>Partly. While Chrome stays open, Windows 11 puts the windows back by itself when a monitor returns, and then Sash has nothing to do. Once Chrome has been closed, Windows no longer knows which window is which. On the Windows 11 computer where we measured it, Windows put back none of three windows and Sash all three. On other systems we have not measured it yet.</p></details>
-<details><summary>Does it reopen my windows?</summary><p>No, Chrome does. In its settings, under On startup, choose &quot;Continue where you left off&quot;, and close Chrome with the menu ⋮ and Exit, or by shutting the computer down: of windows closed one by one with the X it reopens only the last. Sash then puts each window in its place. Chrome does not reopen installed web apps: they go to their place when you open them.</p></details>
+<details><summary>Does it reopen my windows?</summary><p>Chrome does, if in its settings, under On startup, you choose &quot;Continue where you left off&quot;. When it does not, because that is not chosen or because you closed the windows one at a time with the X, Sash says how many are missing and opens them, with their tabs and where they were: with one click, or by itself every time. For this Chrome asks you for one more permission. Installed web apps go to their place when you open them.</p></details>
 <details><summary>Can it have everything open when I start the computer?</summary><p>Everything that lives in the browser: mail, WhatsApp, Slack, charts, documents. Save the windows as a layout and press &quot;Open automatically here&quot;. In Chrome for Windows, the settings page called On startup also has a switch to start Chrome with the computer.</p></details>
 <details><summary>Can another program open my layouts?</summary><p>Yes. In the menu of a layout, &quot;Open it from elsewhere&quot; gives its address and, on Windows, a command: for a shortcut on the desktop, a scheduled task, a script, or an AI assistant that can run commands. In the address bar, write sash and the name. No website can use them.</p></details>
 <details><summary>Does it work on Mac and Linux?</summary><p>On a Mac it has not been measured yet. On Linux it needs an X11 session: with Wayland, Chrome does not tell extensions where its windows are, so Sash can open your pages again but not put windows in place.</p></details>

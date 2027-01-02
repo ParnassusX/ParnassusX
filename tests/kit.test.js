@@ -17,8 +17,8 @@ test('every text the store asks for is there, and none has a blank to fill in', 
 });
 
 test('the package asks only for permissions that have a reason to paste', () => {
-  const { permissions, optional_host_permissions = [] } = shippedManifest();
-  assert.deepEqual(texts.permissions.map(p => p.name), [...permissions, ...optional_host_permissions]);
+  const { permissions, optional_permissions, optional_host_permissions = [] } = shippedManifest();
+  assert.deepEqual(texts.permissions.map(p => p.name), [...permissions, ...optional_permissions, ...optional_host_permissions]);
   for (const { name, why } of texts.permissions) assert.ok(why && why.length > 30 && why.length <= 1000, `${name}: ${why}`);
 });
 

@@ -25,13 +25,13 @@ function listing(text = read('docs/STORE-LISTING.md')) {
   // The part in italics is for the day Pro is for sale, and has names to fill in.
   const description = language => section(`Description, ${language}`).split(/\n\*(?:Once|Quando) /)[0].trim();
   const reasons = new Map([...section('Permission justifications').matchAll(/^\| `([^`]+)`[^|]*\| (.+) \|$/gm)].map(([, name, why]) => [name, why.replace(/\*\*/g, '')]));
-  const { permissions, optional_host_permissions = [] } = shippedManifest();
+  const { permissions, optional_permissions = [], optional_host_permissions = [] } = shippedManifest();
   return {
     category: text.match(/\*\*Category:\*\* ([^,.]+)/)[1],
     purpose: section('Single purpose'),
     english: description('English'),
     italian: description('Italian'),
-    permissions: [...permissions, ...optional_host_permissions].map(name => ({ name, why: reasons.get(name) })),
+    permissions: [...permissions, ...optional_permissions, ...optional_host_permissions].map(name => ({ name, why: reasons.get(name) })),
     test: section('Test instructions'),
     privacy: `${site}/privacy.html`,
   };
@@ -127,9 +127,10 @@ ${step('Provala un giorno con i tuoi siti', `
 ${paste('Apri questa pagina in Chrome', 'chrome://extensions')}
 <ol>
 <li>In alto a destra accendi <strong>Modalità sviluppatore</strong>, premi <strong>Carica estensione non pacchettizzata</strong> e scegli la cartella <code>${TRIAL}</code>.</li>
-<li>Premi <strong>Accetto, inizia</strong>, poi <strong>Apri l'impostazione</strong>: deve essere scelto «Continua dal punto in cui avevi interrotto». <strong>Senza, chiudendo Chrome perdi le schede aperte.</strong></li>
+<li>Premi <strong>Accetto, inizia</strong>, poi <strong>Apri l'impostazione</strong>: deve essere scelto «Continua dal punto in cui avevi interrotto».</li>
 <li>Clicca l'icona di ${esc(CONFIG.brand)}, poi <strong>Gestisci</strong>. Dalla <strong>Libreria</strong> aggiungi «Inizio giornata» e applicalo. Nel suo menu, i tre puntini, scegli <strong>Apri automaticamente su questi schermi</strong>.</li>
-<li>Chiudi Chrome dal suo menu ⋮ con <strong>Esci</strong> e riaprilo. Non con la X: di più finestre chiuse una alla volta, Chrome riapre solo l'ultima. Ogni sito deve esserci <strong>una volta sola</strong>, al suo posto.</li>
+<li>Chiudi Chrome dal suo menu ⋮ con <strong>Esci</strong> e riaprilo. Ogni sito deve esserci <strong>una volta sola</strong>, al suo posto.</li>
+<li>Ora chiudi le finestre una alla volta con la X e riapri Chrome: torna solo l'ultima. Clicca l'icona di ${esc(CONFIG.brand)} e premi <strong>Riaprile</strong>.</li>
 </ol>
 <p>Se qualcosa non torna, mandami una foto. Quando installerai quella dello store, togli questa: due copie insieme si danno fastidio.</p>`)}
 

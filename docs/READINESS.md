@@ -1,6 +1,6 @@
-# È pronta? Verdetto del 29 dicembre 2026
+# È pronta? Verdetto del 2 gennaio 2027
 
-**In una riga.** Funziona su un PC Windows 11 vero, e serve soprattutto in un caso: **Chrome chiuso su una postazione e riaperto su un'altra.** Finché Chrome resta aperto, Windows 11 fa già da solo la parte principale.
+**In una riga.** Funziona su un PC Windows 11 vero, e serve in due casi: **Chrome chiuso su una postazione e riaperto su un'altra**, e **finestre che Chrome non riapre**. Finché Chrome resta aperto, Windows 11 fa già da solo la parte principale.
 
 ## La misura
 
@@ -13,7 +13,23 @@ Portatile con Windows 11 (schermo al 125%) e un monitor esterno sopra (100%), Ch
 | Chrome riavviato nel frattempo, poi il monitor torna | **0 su 3** | **3 su 3** |
 | Chrome chiuso sul portatile, riaperto alla scrivania | **0 su 3** | **3 su 3** |
 
-Chi spegne e riaccende **alla stessa scrivania** non vede differenze: Chrome riapre ogni finestra dove l'aveva lasciata. E chi chiude le finestre una a una con la X ritrova solo l'ultima: Chrome non salva le altre. Ora Sash lo dice nella pagina di benvenuto.
+Chi spegne e riaccende **alla stessa scrivania** con Chrome impostato per riaprire non vede differenze: Chrome rimette ogni finestra dove l'aveva lasciata.
+
+## Le finestre che Chrome non riapre
+
+Aggiunto il 2 gennaio. Chrome riapre tutto solo se è impostato per farlo, e di finestre chiuse una alla volta con la X riapre solo l'ultima. In più, su un computer lento, ogni tanto ne dimentica una da solo: su GitHub è successo 13 volte su 96, e il suo file di sessione mostra che non l'aveva scritta.
+
+Ma Chrome tiene anche un elenco delle finestre chiuse, che resta dopo il riavvio. Sash si accorge di quante ne mancano e le riapre da lì: con le loro schede, una volta sola ciascuna, al posto che hanno su quegli schermi. Con un clic, o da sola a ogni avvio. Chiede un permesso in più, facoltativo, e lo restituisce se spegni la funzione.
+
+| Provato in Chrome vero | Esito |
+|---|---|
+| Cinque finestre, quattro chiuse una alla volta: un clic | tornano tutte, a posto, con le loro schede |
+| La volta dopo, da sola, con un solo schermo; poi si collega il monitor | tutte, e ognuna va al suo posto sul monitor |
+| Chrome non impostato per riaprire | tornano lo stesso |
+| Finestre chiuse apposta prima di finire, o in un'altra sessione | restano chiuse |
+| Con un layout automatico | nessun doppione |
+| La domanda vera di Chrome, con un sì dato da tastiera | funziona subito |
+| Chrome 123, il più vecchio accettato | 14 su 14 |
 
 La misura è della versione 0.9; la 0.10 è stata provata sulle macchine di GitHub, non ancora su questo PC. Per rifarla: `node tools/live-check.js unplug`.
 
@@ -39,10 +55,10 @@ Quindici agenti: nove a cercare, sei a smentire i primi. Due hanno letto il codi
 
 | Prova | Dove | Esito |
 |---|---|---|
-| Logica | ovunque, a ogni modifica | 202 su 202 |
+| Logica | ovunque, a ogni modifica | 204 su 204 |
 | Tutti i percorsi in Chrome vero, con monitor simulati | GitHub, Linux | vedi l'ultima esecuzione in Actions |
 | Consenso, siti lenti, layout, interfaccia, Chrome chiuso e riaperto, otto finestre all'avvio in 5,5 secondi | GitHub, Windows vero | tutte riuscite |
-| Tasti veri: barra degli indirizzi, riga di comando, Ctrl+Maiusc+T, permesso di Chrome | GitHub, Linux con uno schermo | 13 su 13 |
+| Tasti veri: barra degli indirizzi, riga di comando, Ctrl+Maiusc+T, permesso di Chrome | GitHub, Linux con uno schermo | 18 su 18 |
 | Altri programmi: Blocco note con il suo file, una cartella, Edge, un'app del Microsoft Store | GitHub, Windows vero | 29 su 29. Sul PC Windows 11 parte e vede i due schermi, non è installato |
 | Il comando per aprire un layout da un collegamento, da un file .bat, da un assistente | GitHub, Windows vero | 2 su 2 |
 | I 110 indirizzi dei layout pronti, sui siti veri senza accesso: applicati due volte, monitor staccato e riattaccato, Annulla | GitHub, Linux | 57 su 57, niente aperto due volte |
@@ -80,7 +96,8 @@ Prima ancora: pacchetto identico due volte, centomila backup ostili respinti, co
 
 ## Limiti
 
-- Le finestre le riapre Chrome, non Sash: va scelto "Continua dal punto in cui avevi interrotto", e Chrome va chiuso dal menu o spegnendo il computer.
+- Con "Continua dal punto in cui avevi interrotto" le finestre le riapre Chrome, e restano anche gli accessi ai siti. È ancora la strada migliore: quando riapre Sash, qualche sito può chiedere di nuovo la password.
+- Le finestre compatte e le app web installate non si riaprono così: le compatte tornano con un layout automatico.
 - L'estensione da sola sposta solo le finestre del browser.
 - Due postazioni con schermi della stessa misura nello stesso punto si distinguono solo se il sistema dice il nome del monitor. Su Windows spesso non lo dice.
 - I gruppi di schede in un layout non si conservano, solo le loro schede.

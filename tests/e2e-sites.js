@@ -135,7 +135,7 @@ main('Real sites', async () => {
     await wait(8000); // Chrome is opening its windows, then the layout has its turn
     const morning = show(await open());
     const seen = await stop();
-    if (!seen.some(frame => frame.includes('//chat.') && Number(frame.match(/\d+/)[0]) < 2500)) console.log('NOTE Chrome had forgotten the window of the chat');
+    if (!seen[0].includes('//chat.')) console.log(`NOTE Chrome had forgotten the window of the chat; afterwards: ${morning.find(url => url.startsWith('chat/'))}`);
     check('the next morning, no second one either', JSON.stringify(morning) === JSON.stringify(working), { working, evening, morning, film: show(seen), written: show(written) });
 
     // ---- What was closed does come back ----

@@ -6,7 +6,9 @@ Version 0.10.0, not in the store yet. Measured on a Windows 11 laptop with an ex
 
 ## What it does
 
-**When your screens change.** Each set of screens (desk, home, laptop only) has its own arrangement, recorded as you work. When a set returns, windows go back to the same screen, position, size and state. It also works after Chrome was closed, when windows are recognised by the pages they show; Chrome has to be set to continue where you left off. Full-screen windows are left alone. Windows you minimized go to their place when you open them; those that Windows 11 minimized because their screen went away come back with it. A window left out of sight is brought back. Installed web apps, which Chrome does not reopen, go to their place when they are opened. Closing every window while Chrome keeps running, as on a Mac, counts as closing Chrome. When Chrome starts without the windows of the last time, it says so. A move can be undone from the popup and from the Screens tab. It can also ask first, or be switched off.
+**When your screens change.** Each set of screens (desk, home, laptop only) has its own arrangement, recorded as you work. When a set returns, windows go back to the same screen, position, size and state. It also works after Chrome was closed, when windows are recognised by the pages they show. Full-screen windows are left alone. Windows you minimized go to their place when you open them; those that Windows 11 minimized because their screen went away come back with it. A window left out of sight is brought back. Installed web apps, which Chrome does not reopen, go to their place when they are opened. Closing every window while Chrome keeps running, as on a Mac, counts as closing Chrome. A move can be undone from the popup and from the Screens tab. It can also ask first, or be switched off.
+
+**Windows that Chrome does not reopen.** It reopens them only if it is set to, of those closed one at a time only the last, and on a slow computer it forgets one now and then. Sash notices how many are missing and opens them from Chrome's own list of closed windows, with their tabs and history, each once, in their places: with a click, or by itself at every start. The permission (`sessions`) is optional, asked on the click and given back when this is turned off (`background/reopen.js`).
 
 **One click.** The popup divides the screen of the window in use: halves, thirds, quarters, one large and one narrow. If there are not enough windows, tabs come out of it. Undo gives them back.
 
@@ -34,7 +36,7 @@ No account, no analytics, no server. For the screens it stores positions and 32-
 
 After the installation it shows what it keeps and waits: until the user agrees nothing is stored and nothing moves (`background/consent.js`).
 
-Permissions: `tabs`, `storage`, `system.display`, `sidePanel`, `alarms`; `api.gumroad.com` is optional, asked for at activation, and only in the package once Pro is for sale. Reasons in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
+Permissions: `tabs`, `storage`, `system.display`, `sidePanel`, `alarms`; `sessions` is optional, asked for when the user wants closed windows back; `api.gumroad.com` is optional, asked for at activation, and only in the package once Pro is for sale. Reasons in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
 
 ## Commands
 
